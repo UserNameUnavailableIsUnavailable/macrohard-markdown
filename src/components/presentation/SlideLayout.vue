@@ -23,14 +23,8 @@ import MathRenderer from '@/scripts/markdown/MathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
 import SlideWidgets from './SlideWidgets.vue';
-import LoadScript from '@/scripts/LoadScript';
 import References from '../RefList.vue';
-
-declare global {
-  interface Window {
-    RevealMenu: unknown;
-  }
-}
+import LoadScript from '@/scripts/LoadScript';
 
 const parser = computed(() => {
   return new Parser(props.metadata);
@@ -60,6 +54,11 @@ watch(() => props.metadata, mt => {
   immediate: true
 });
 
+declare global {
+  interface Window {
+    Reveal: typeof Reveal;
+  }
+}
 
 function isOverflowing(element: HTMLElement) {
   return element.scrollHeight > element.clientHeight;
@@ -84,14 +83,18 @@ const toggle_menu = ref();
 onMounted(() => {
   nextTick(async () => {
     try {
-      await LoadScript("node_modules/reveal.js-menu/menu.js").then(() => {
-        console.log("RevealMenu loaded");
+      await LoadScript("/assets/reveal.js-menu/menu.js")
+      .then(() => {
+        console.log("Reveal.js menu plugin loaded successfully.");
+      })
+      .catch(err => {
+        console.error("Failed to load Reveal.js menu plugin:", err);
       });
       code_highlighter.keep_compatibility_with_rmd();
       await code_highlighter.highlight_all();
       await math_renderer.render_all();
       Reveal.initialize({
-        // @ts-expect-error this plugin provides no type info
+        // @ts-expect-error RevealMenu is mounted on window
         plugins: [RevealMenu],
         controls: true,
         progress: true,

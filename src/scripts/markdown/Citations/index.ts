@@ -1,5 +1,7 @@
 import { BibLatexParser, CSLExporter, type CSLEntry } from 'biblatex-csl-converter';
+// @ts-expect-error this plugin provides no type info
 import CSL from 'citeproc';
+// @ts-expect-error this plugin provides no type info
 import parser from './parser';
 import ieee from '@/scripts/markdown/Citations/ieee.csl?raw';
 import enUS from '@/scripts/markdown/Citations/en-US.xml?raw';

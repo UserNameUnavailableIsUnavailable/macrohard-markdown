@@ -1,3 +1,4 @@
+// todo: transfer to typescript
 export default function(context) {
   const {
     suppressAuthorMark,

@@ -23,7 +23,9 @@
 
 <script setup lang="ts">
 import tippy from 'tippy.js';
-import { onMounted, ref } from 'vue';
+import 'tippy.js/dist/tippy.css';
+import 'tippy.js/themes/translucent.css';
+import { ref, watch } from 'vue';
 
 const props = defineProps<{
   toggleMenu?: (e?: Event) => void;
@@ -121,41 +123,50 @@ const toggle_full_screen = () => {
 }
 
 const leftWidgets = ref<HTMLDivElement | null>(null);
+
+watch(leftWidgets, widgets => {
+  if (widgets) {
+    // Initialize tippy.js for each widget
+    let widget = widgets.firstChild as HTMLElement | null;
+    while (widget) {
+      tippy(widget, {
+        appendTo: document.body,
+        content: (reference) => {
+          const description = reference.getAttribute("description");
+          return description ? description : "";
+        },
+        allowHTML: true,
+        interactive: true,
+        theme: 'translucent',
+        placement: "right",
+      });
+      widget = widget.nextElementSibling as HTMLElement | null;
+    }
+  }
+}, { immediate: true });
+
 const bottomWidgets = ref<HTMLDivElement | null>(null);
 
-onMounted(() => {
-  let widget;
-  widget = leftWidgets.value?.firstChild as HTMLElement | null;
-  while (widget) {
-    tippy(widget, {
-      appendTo: document.body,
-      content: (reference) => {
-        const description = reference.getAttribute("description");
-        return description ? description : "";
-      },
-      allowHTML: true,
-      interactive: true,
-      theme: 'translucent',
-      placement: "right",
-    });
-    widget = widget.nextElementSibling as HTMLElement | null;
+watch(bottomWidgets, widgets => {
+  if (widgets) {
+    // Initialize tippy.js for each widget
+    let widget = widgets.firstChild as HTMLElement | null;
+    while (widget) {
+      tippy(widget, {
+        appendTo: document.body,
+        content: (reference) => {
+          const description = reference.getAttribute("description");
+          return description ? description : "";
+        },
+        allowHTML: true,
+        interactive: true,
+        theme: 'translucent',
+        placement: "top",
+      });
+      widget = widget.nextElementSibling as HTMLElement | null;
+    }
   }
-  widget = bottomWidgets.value?.firstChild as HTMLElement | null;
-  while (widget) {
-    tippy(widget, {
-      appendTo: document.body,
-      content: (reference) => {
-        const description = reference.getAttribute("description");
-        return description ? description : "";
-      },
-      allowHTML: true,
-      interactive: true,
-      theme: 'translucent',
-      placement: "top",
-    });
-    widget = widget.nextElementSibling as HTMLElement | null;
-  }
-})
+}, {immediate: true});
 </script>
 
 <style scoped>

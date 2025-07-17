@@ -1,10 +1,10 @@
 :root {
   --main-font-size: 18px;
-  --r-main-font-size: var(--main-font-size);
+  --r-main-font-size: var(--main-font-size); // for reveal.js compatibility
 }
 
 body {
-  transition: 0.3s ease-in-out;
+  transition: font-size 0.25s ease-in-out;
 }
 
 html {

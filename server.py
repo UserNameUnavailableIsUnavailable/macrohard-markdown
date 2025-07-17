@@ -36,7 +36,7 @@ def get_parent_path(path: pathlib.Path):
 def generate_json(json_path: pathlib.Path):
     assert(json_path.is_absolute())
     assert(json_path.suffix == ".json") # 必须是对 json 文件的请求
-    obj: dict[str, str | None] = { "title": "404 Not Found", "content": "😱😱😱😱😱" } # 默认值
+    obj: dict[str, str | None] = { "title": "404 Not Found", "content": "🙂" } # 默认值
     rmd_path = json_path.with_suffix(".rmd") # 后缀替换为 rmd
     if (rmd_path.is_file()): # 文件存在
         obj["title"] = "Untitled" # 默认标题
@@ -67,7 +67,6 @@ def generate_json(json_path: pathlib.Path):
             break
         else:
             cd = parent
-    # 读取根目录的 metadata
     footer = obj.get("footer")
     if footer is not None:
         footer_path = get_absolute_path(pathlib.Path(footer))
@@ -77,6 +76,15 @@ def generate_json(json_path: pathlib.Path):
                 obj["footer"] = footer
         else:
             obj["footer"] = None
+    bibliography = obj.get("bibliography")
+    if bibliography is not None:
+        bibliography_path = get_absolute_path(pathlib.Path(bibliography))
+        if bibliography_path.is_file():
+            with bibliography_path.open(mode='r', encoding='utf-8') as file:
+                bibliography = file.read()
+                obj["bibliography"] = bibliography
+        else:
+            obj["bibliography"] = None
     return obj
 
 app = Flask(__name__)
