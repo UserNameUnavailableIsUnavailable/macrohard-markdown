@@ -19,6 +19,7 @@ if (metadata_tag) {
   metadata.value = JSON.parse(text_content) as Metadata;
 }
 
+// @ts-expect-error this plugin provides no type info
 import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.7.0/dist/mermaid.esm.min.mjs";
 
 mermaid.initialize({
