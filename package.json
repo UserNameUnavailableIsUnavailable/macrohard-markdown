@@ -12,6 +12,7 @@
     "lint": "eslint . --fix"
   },
   "dependencies": {
+    "@arothuis/markdown-it-biblatex": "^2.1.0",
     "@sindresorhus/slugify": "^2.2.1",
     "axios": "^1.10.0",
     "bootstrap": "^5.3.7",
@@ -37,6 +38,7 @@
     "reveal.js": "^5.2.1",
     "reveal.js-logo-plugin": "^1.0.0",
     "reveal.js-menu": "^2.1.0",
+    "tippy.js": "^6.3.7",
     "vue": "^3.5.13",
     "vue-router": "^4.5.1",
     "vue-sidebar-menu": "^5.7.0"

@@ -18,7 +18,7 @@
 
 <script lang="ts" setup>
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import { RevealJSParser } from '@/scripts/markdown/Parser';
+import { DefaultRevealJSParser } from '@/scripts/markdown/Parser';
 import { computed } from 'vue';
 
   const props = defineProps<{
@@ -26,31 +26,36 @@ import { computed } from 'vue';
   }>();
 
   const title_html = computed(() => {
-    RevealJSParser.parse(props.metadata.title);
-    return RevealJSParser.content;
+    DefaultRevealJSParser.parse(props.metadata.title);
+    let html = DefaultRevealJSParser.content;
+    const match = html.match(/<p>(.*?)<\/p>/);
+    if (match) {
+      html = match[1];
+    }
+    return html;
   });
 
   const author_html = computed(() => {
     if (!props.metadata.author) return null;
     if (typeof props.metadata.author === 'string') {
-      RevealJSParser.parse(props.metadata.author);
-      return [RevealJSParser.content];
+      DefaultRevealJSParser.parse(props.metadata.author);
+      return [DefaultRevealJSParser.content];
     }
     return props.metadata.author.map(author => {
-      RevealJSParser.parse(author);
-      return RevealJSParser.content;
+      DefaultRevealJSParser.parse(author);
+      return DefaultRevealJSParser.content;
     });
   });
 
   const institute_html = computed(() => {
     if (!props.metadata.institute) return null;
     if (typeof props.metadata.institute === 'string') {
-      RevealJSParser.parse(props.metadata.institute);
-      return [RevealJSParser.content];
+      DefaultRevealJSParser.parse(props.metadata.institute);
+      return [DefaultRevealJSParser.content];
     }
     return props.metadata.institute.map(institute => {
-      RevealJSParser.parse(institute);
-      return RevealJSParser.content;
+      DefaultRevealJSParser.parse(institute);
+      return DefaultRevealJSParser.content;
     });
   });
 

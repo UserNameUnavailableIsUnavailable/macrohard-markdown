@@ -16,13 +16,18 @@ export default defineComponent({
       container.innerHTML = props.html
 
       // 2. Convert each child into a VNode (text or element)
-      const children = Array.from(container.childNodes).map(node => {
+      const children = Array.from(container.childNodes).map(n => {
+        const node = n as HTMLElement;
         if (node.nodeType === Node.TEXT_NODE) {
           return node.textContent
         }
+const attrs: Record<string, string> = {};
+for (const attr of node.attributes) {
+  attrs[attr.name] = attr.value;
+}
         return h(
           node.tagName.toLowerCase(),
-          { innerHTML: node.innerHTML },
+          { innerHTML: node.innerHTML, ...attrs },
         )
       })
 

@@ -52,7 +52,7 @@ def generate_json(json_path: pathlib.Path):
                     obj = obj | metadata # 合并元数据
                 except yaml.YAMLError:
                     pass
-            obj["content"] = f"# {obj['title']}\n{content}"
+            obj["content"] = f"{content}"
     # 逐级读取 metadata 文件并合并
     cd = rmd_path.parent # 从 rmd 所在的目录开始
     while True:

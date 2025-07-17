@@ -8,27 +8,35 @@
     </div>
   </div>
   <SlideWidgets :toggle-menu="toggle_menu" />
+  <References v-if="references.length > 0" :container-id="'references'" :references="references" />
 </template>
 
 <script lang="ts" setup>
 import TitlePage from './SlideTitlePage.vue';
-import { computed, nextTick, onMounted, onUnmounted, ref } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
-import 'reveal.js/dist/reveal.css';
 // @ts-expect-error this plugin provides no type info
 import Reveal from 'reveal.js/dist/reveal.js';
-import { RevealJSParser } from '@/scripts/markdown/Parser';
+import 'reveal.js/dist/reveal.css';
+import { Parser } from '@/scripts/markdown/Parser';
 import MathRenderer from '@/scripts/markdown/MathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
 import SlideWidgets from './SlideWidgets.vue';
 import LoadScript from '@/scripts/LoadScript';
+import References from '../RefList.vue';
 
 declare global {
   interface Window {
     RevealMenu: unknown;
   }
 }
+
+const parser = computed(() => {
+  return new Parser(props.metadata);
+});
+
+const references = ref<Array<{ id: string, html: string }>>([]);
 
 const props = defineProps<{
   metadata: Metadata
@@ -42,10 +50,16 @@ const code_highlighter = new CodeHighlighter({
   theme: "themes/prism.min.css"
 });
 
-const content_html = computed(() => {
-  RevealJSParser.parse(props.metadata.content);
-  return RevealJSParser.content;
+const content_html = ref("");
+
+watch(() => props.metadata, mt => {
+  parser.value.parse(mt.content);
+  content_html.value = parser.value.content;
+  references.value = parser.value.references;
+}, {
+  immediate: true
 });
+
 
 function isOverflowing(element: HTMLElement) {
   return element.scrollHeight > element.clientHeight;
@@ -140,7 +154,6 @@ onUnmounted(() => {
 
 .reveal>.slides section {
   max-height: 100%;
-  height: auto;
   overflow: auto; // 允许滚动
 }
 

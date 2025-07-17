@@ -228,4 +228,15 @@ $$
 
 ![普通文本 `code` $f\left(x\right)$](./doro-maodie.gif){ .center }
 
+## 引用
+
+引用 [@shao2024explore; @fu2024featup] 引用[@zhou2022extract]
+
+[@shao2024explore]
+
+## 参考文献
+
+:::{#references}
+:::
+
 [^1]: Hello!

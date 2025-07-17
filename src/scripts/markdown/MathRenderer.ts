@@ -57,11 +57,14 @@ export default class MathRenderer {
     })
   }
   public async render_all(params?: any) {
-
     await this.load_promise_
     .then(() => {
-      document.querySelectorAll(".math.inline, .math.block").forEach((el) => {
-        window.MathJax.typeset([el])
+      const elements = document.querySelectorAll(".math.inline, .math.block");
+      elements.forEach((element) => {
+        // MathJax.typeset([element]); // ❌ may throw retry error
+        window.MathJax.typesetPromise([element]).catch((e: Error) => { // ✅ handles async loading
+          console.error("MathJax typeset error:", e);
+        });
       });
     })
     .catch(e => {

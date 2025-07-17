@@ -1,62 +1,59 @@
 <!-- 幻灯片使用的小组件 -->
 <template>
-  <div class="left-widgets">
-    <button class="tool" id="__FONT_SIZE_RESET__" description="reset font size" @mouseover="mouse_over"
-      @mouseleave="mouse_leave" @click="reset_font_size">↺</button>
-    <button class="tool" id="__FONT_SIZE_UP__" description="increase font size" @mouseover="mouse_over"
-      @mouseleave="mouse_leave" @click="increase_font_size">+</button>
-    <button class="tool" id="__FONT_SIZE_DOWN__" description="decrease font size" @mouseover="mouse_over"
-      @mouseleave="mouse_leave" @click="decrease_font_size">-</button>
-    <button class="tool" id="__FULL_SCREEN__" description="toggle full screen (F11)" @mouseover="mouse_over"
-      @mouseleave="mouse_leave" @click="toggle_full_screen">🖵</button>
-    <!-- 直接将描述文本放入 body 中，位置设为 fixed 并调整 z-index 确保能够显示在所有内容上方 -->
-    <Teleport to="body">
-      <button v-show="description" class="description" id="ToolDescription" ref="ToolDescription">{{ description }}</button>
-    </Teleport>
-  </div>
-  <div class="bottom-widgets" v-if="toggleMenu">
-    <button id="__MENU_BUTTON__" class="tool" @click="toggleMenu($event)">
-      <svg xmlns="http://www.w3.org/2000/svg" fill="rgb(42, 118, 221)" class="bi bi-list" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z"/>
-      </svg>
-    </button>
-  </div>
+  <Teleport to="body">
+    <div ref="leftWidgets" class="left-widgets">
+      <button class="tool" id="__FONT_SIZE_RESET__" description="reset font size" @click="reset_font_size">↺</button>
+      <button class="tool" id="__FONT_SIZE_UP__" description="increase font size" @click="increase_font_size">+</button>
+      <button class="tool" id="__FONT_SIZE_DOWN__" description="decrease font size"
+        @click="decrease_font_size">-</button>
+      <button class="tool" id="__FULL_SCREEN__" description="toggle full screen (F11)"
+        @click="toggle_full_screen">🖵</button>
+      <!-- 直接将描述文本放入 body 中，位置设为 fixed 并调整 z-index 确保能够显示在所有内容上方 -->
+    </div>
+    <div ref="bottomWidgets" class="bottom-widgets" v-if="toggleMenu">
+      <button id="__MENU_BUTTON__" class="tool" @click="toggleMenu($event)" description="menu">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="rgb(42, 118, 221)" class="bi bi-list" viewBox="0 0 16 16">
+          <path fill-rule="evenodd"
+            d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z" />
+        </svg>
+      </button>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import tippy from 'tippy.js';
+import { onMounted, ref } from 'vue';
 
 const props = defineProps<{
   toggleMenu?: (e?: Event) => void;
 }>();
 
-const description = ref("");
-const ToolDescription = ref<HTMLButtonElement | null>(null);
-
 const initial_main_font_size = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue("--main-font-size").trim());
 
 console.log(`Default font size: ${initial_main_font_size}px`);
 
-function mouse_over(event: MouseEvent) {
-  if (!ToolDescription.value) return;
-  const target = event.target as HTMLButtonElement;
-  description.value = target.getAttribute("description") || "";
-  const height = window.getComputedStyle(target).getPropertyValue("height");
-  console.log("height", height);
-  const h = parseFloat(height);
-  if (isNaN(h)) {
-    console.warn("Invalid height value:", height);
-    return;
-  }
-  const rect = target.getBoundingClientRect();
-  const bottom = `${window.innerHeight - (rect.bottom + rect.top + h) / 2}px`;
-  const left = `${rect.right}px`;
-  ToolDescription.value!.style.bottom = bottom;
-  ToolDescription.value!.style.left = left;
-}
+// function mouse_over(event: MouseEvent) {
+//   if (!ToolDescription.value) return;
+//   const target = event.target as HTMLButtonElement;
+//   description.value = target.getAttribute("description") || "";
+//   const height = window.getComputedStyle(target).getPropertyValue("height");
+//   console.log("height", height);
+//   const h = parseFloat(height);
+//   if (isNaN(h)) {
+//     console.warn("Invalid height value:", height);
+//     return;
+//   }
+//   const rect = target.getBoundingClientRect();
+//   const bottom = `${window.innerHeight - (rect.bottom + rect.top + h) / 2}px`;
+//   const left = `${rect.right}px`;
+//   ToolDescription.value!.style.bottom = bottom;
+//   ToolDescription.value!.style.left = left;
+// }
 
-function mouse_leave() {
-  description.value = "";
-}
+// function mouse_leave() {
+//   description.value = "";
+// }
 
 const increase_font_size = () => {
   const currentSize = parseFloat(
@@ -123,6 +120,42 @@ const toggle_full_screen = () => {
   }
 }
 
+const leftWidgets = ref<HTMLDivElement | null>(null);
+const bottomWidgets = ref<HTMLDivElement | null>(null);
+
+onMounted(() => {
+  let widget;
+  widget = leftWidgets.value?.firstChild as HTMLElement | null;
+  while (widget) {
+    tippy(widget, {
+      appendTo: document.body,
+      content: (reference) => {
+        const description = reference.getAttribute("description");
+        return description ? description : "";
+      },
+      allowHTML: true,
+      interactive: true,
+      theme: 'translucent',
+      placement: "right",
+    });
+    widget = widget.nextElementSibling as HTMLElement | null;
+  }
+  widget = bottomWidgets.value?.firstChild as HTMLElement | null;
+  while (widget) {
+    tippy(widget, {
+      appendTo: document.body,
+      content: (reference) => {
+        const description = reference.getAttribute("description");
+        return description ? description : "";
+      },
+      allowHTML: true,
+      interactive: true,
+      theme: 'translucent',
+      placement: "top",
+    });
+    widget = widget.nextElementSibling as HTMLElement | null;
+  }
+})
 </script>
 
 <style scoped>
@@ -205,6 +238,7 @@ button.description {
   border: none;
   border-radius: 5px;
   background: #b1c6f1;
-  z-index: 20; /* 只是描述文本，在按钮处悬停时弹出，故设置很高的 z-index 不会对主体内容产生影响 */
+  z-index: 20;
+  /* 只是描述文本，在按钮处悬停时弹出，故设置很高的 z-index 不会对主体内容产生影响 */
 }
 </style>

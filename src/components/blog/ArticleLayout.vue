@@ -12,17 +12,21 @@
     <footer v-if="footer_html" class="Footer">
       <Footer :html="footer_html" />
     </footer>
+    <References v-if="references && references.length > 0" :references="references" />
   </article>
 </template>
 
 <script lang="ts" setup>
 import Content from './ArticleContent.vue';
-import { HTMLParser, type TableOfContents } from '@/scripts/markdown/Parser';
+import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import ArticleSidebar from './ArticleList.vue';
 import ArticleTableOfContents from "./ArticleTableOfContents.vue";
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import Footer from './ArticleFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
+import References from '../RefList.vue';
+import tippy from 'tippy.js';
+import 'tippy.js/themes/translucent.css';
 
 const props = defineProps<{
   metadata: Metadata
@@ -34,23 +38,57 @@ const content = computed(() => {
 const content_html = ref("");
 const toc = ref<TableOfContents>([]);
 
+const parser = computed(() => {
+  return new Parser(props.metadata);
+});
+
+const references = ref<Array<{ id: string, html: string }>>();
+
 watch(content, (content) => {
-  HTMLParser.parse(content);
-  content_html.value = HTMLParser.content;
-  toc.value = HTMLParser.toc;
+  parser.value.parse(content);
+  content_html.value = parser.value.content;
+  toc.value = parser.value.toc;
+  references.value = parser.value.references;
 }, {
   immediate: true
 });
 
 const footer_html = computed(() => {
   if (!props.metadata.footer) return null;
-  HTMLParser.parse(props.metadata.footer);
-  return HTMLParser.content;
+  DefaultHTMLParser.parse(props.metadata.footer);
+  return DefaultHTMLParser.content;
+});
+
+onMounted(() => {
+  tippy('.citation', {
+    appendTo: document.body,
+    onShow(instance) {
+      const cites = instance.reference.getAttribute('data-cites');
+      if (cites) {
+        const ids = cites.split(' ');
+        const entries = ids.map(id => document.getElementById(`ref-${id}`));
+        const items = new Array<string>();
+        for (const entry of entries) {
+          if (entry) {
+            items.push(entry.outerHTML);
+          }
+        }
+        instance.setContent(items.join(''));
+      } else {
+        instance.setContent('No references found.');
+      }
+    },
+    allowHTML: true,
+    interactive: true,
+    theme: 'translucent',
+    placement: "bottom",
+  });
 });
 </script>
 
 <style lang="scss">
 @use "@/styles/blog.scss";
+
 .BlogLayout {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -104,7 +142,6 @@ const footer_html = computed(() => {
   grid-area: content;
   overflow: auto;
 }
-
 .Footer {
   grid-area: footer;
 }

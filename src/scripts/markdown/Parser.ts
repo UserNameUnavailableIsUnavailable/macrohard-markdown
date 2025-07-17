@@ -18,6 +18,7 @@ import MarkdownSup from "markdown-it-sup";
 import MarkdownUnderline from "markdown-it-underline";
 // @ts-expect-error external
 import MarkdownBracketedSpans from "markdown-it-bracketed-spans";
+import MarkdownBibliography from "@/scripts/markdown/Citations";
 import SmartTable from "./SmartTable";
 import type { SidebarItem } from "./Sidebar";
 
@@ -40,8 +41,14 @@ export class Parser {
   private parser_: MarkdownIt;
   private content_: string = "";
   private toc_: TableOfContents = [];
+  private references_: Array<{id: string, html: string}> = [];
 
-  public constructor(type: "html" | "revealjs") {
+  public constructor(options: {
+    format: "html" | "revealjs",
+    bibliography?: string | null,
+    csl?: string | null,
+    locale?: string | null
+  }) {
     this.parser_ = new MarkdownIt({ html: true, linkify: true, typographer: true });
     // 保护数学公式
     const math_renderer = new MathHandler({
@@ -51,7 +58,7 @@ export class Parser {
       inline_surrounding: ["<span class='math inline'>\n", "</span>\n"],
       block_surrounding: ["<div class='math block'>\n", "</div>\n"]
     });
-    if (type === "html") {
+    if (options.format === "html") {
       this.parser_
         .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
         .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
@@ -75,7 +82,7 @@ export class Parser {
         .use(MarkdownAccomodateFigure) // 图片增强功能
         .use(math_renderer.get_markdown_it_plugin());
       this.parser_.block.ruler.at("table", SmartTable);
-    } else if (type === "revealjs") {
+    } else if (options.format === "revealjs") {
       this.parser_
         .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
         .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
@@ -97,14 +104,21 @@ export class Parser {
         .use(math_renderer.get_markdown_it_plugin());
       this.parser_.block.ruler.at("table", SmartTable);
     }
+    if (options.bibliography) {
+      this.parser_.use(MarkdownBibliography, {
+        csl: options.csl,
+        bibliography: options.bibliography,
+        locale: options.locale
+      });
+    }
   }
 
   public parse(blob: string) {
     const env = {
-      toc: new Array<{level: number, html: string, href: string}>()
+      toc: new Array<{level: number, html: string, href: string}>(),
+      references: []
     };
     this.content_ = this.parser_.render(blob, env);
-
     const runtime_stack = new Array<TableOfContentsItem>();
     const toc = new Array<TableOfContentsItem>();
 
@@ -134,6 +148,7 @@ export class Parser {
       runtime_stack.push(node); // 当前节点作为最近处理过的节点，入栈
     }
     this.toc_ = toc;
+    this.references_ = env.references;
   }
 
   // 获取渲染后的 HTML
@@ -142,7 +157,11 @@ export class Parser {
   public get toc() {
     return this.toc_;
   }
+  // 获取参考文献
+  public get references() {
+    return this.references_;
+  }
 }
 
-export const HTMLParser = new Parser("html");
-export const RevealJSParser = new Parser("revealjs");
+export const DefaultHTMLParser = new Parser({format: "html" });
+export const DefaultRevealJSParser = new Parser({ format: "revealjs" });

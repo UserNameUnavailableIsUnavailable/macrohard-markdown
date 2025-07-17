@@ -1,7 +1,7 @@
 import { type Sidebar } from "./Sidebar";
 
 export type Metadata = {
-  format: "html" | "revealjs" | undefined, // 格式类型
+  format: "html" | "revealjs", // 格式类型
   title: string, // 标题
   author?: string | string[] | null, // 作者
   date?: string | null, // 日期
@@ -13,5 +13,8 @@ export type Metadata = {
   "citations": string | null, // 引用量
   logo?: string | null
   bibliography?: string | null // 参考文献
+  bibliography_url?: string | null // 参考文献的 URL
+  csl: string | null // 引用样式
+  csl_url?: string | null // 引用样式的 URL
 };
 

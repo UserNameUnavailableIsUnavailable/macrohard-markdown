@@ -1,16 +1,12 @@
-$main-font-size: 18px;
-$background-color: #1A1A1A;
-$text-color: #f3f3f3;
-
 :root {
-  --main-font-size: $main-font-size;
-  --background-color: $background-color;
-  --text-color: $text-color;
+  --main-font-size: 18px;
+  --background-color: #1A1A1A;
+  --text-color: #F3F3F3;
 }
 
 body {
-  background-color: $background-color;
-  color: $text-color;
+  background-color: var(--background-color);
+  color: var(--text-color);
   transition: 0.3s ease-in-out;
 }
 
