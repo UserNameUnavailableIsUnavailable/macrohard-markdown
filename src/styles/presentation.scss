@@ -1,41 +1,36 @@
-:root {
-  --main-font-size: 24px;
-  --r-main-font-size: var(--main-font-size); // for reveal.js compatibility
-}
-
-html {
-  font-size: var(--r-main-font-size);
+body.Presentation {
+  font-size: var(--main-font-size);
   transition: 0.3s ease-in-out;
 }
 
 .reveal>.slides h1 {
-  font-size: calc(var(--r-main-font-size) + 16px);
+  font-size: calc(var(--main-font-size) + 16px);
 }
 
 .reveal>.slides h2 {
-  font-size: calc(var(--r-main-font-size) + 12px);
+  font-size: calc(var(--main-font-size) + 12px);
 }
 
 .reveal>.slides h3 {
-  font-size: calc(var(--r-main-font-size) + 8px);
+  font-size: calc(var(--main-font-size) + 8px);
 }
 
 .reveal>.slides h4 {
-  font-size: calc(var(--r-main-font-size) + 4px);
+  font-size: calc(var(--main-font-size) + 4px);
 }
 
 .reveal>.slides h5 {
-  font-size: calc(var(--r-main-font-size) + 0px);
+  font-size: calc(var(--main-font-size) + 0px);
 }
 
 .reveal>.slides h6 {
-  font-size: calc(var(--r-main-font-size) + 0px);
+  font-size: calc(var(--main-font-size) + 0px);
 }
 
 .reveal>.slides p,
 .reveal>.slides ul,
 .reveal>.slides li {
-  font-size: calc(var(--r-main-font-size));
+  font-size: calc(var(--main-font-size));
 }
 
 .center {
@@ -62,7 +57,7 @@ html {
   border-radius: 5px;
 }
 
-.reveal>.slides div > blockquote {
+.reveal>.slides div>blockquote {
   display: block;
   background-color: gray;
   margin: 0;
@@ -80,7 +75,8 @@ img {
   max-width: 100%;
 }
 
-th, td {
+th,
+td {
   padding: 12px 15px;
   border: 1px solid #ddd;
 }

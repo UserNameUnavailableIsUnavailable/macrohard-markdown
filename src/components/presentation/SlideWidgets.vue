@@ -61,19 +61,19 @@ const increase_font_size = () => {
     getComputedStyle(document.documentElement).
       getPropertyValue('--main-font-size')
   );
-  document.documentElement.style.setProperty('--main-font-size', `${currentSize + 1}px`);
+  document.documentElement.style.setProperty('--r-main-font-size', `${currentSize + 1}px`);
 }
 
 const decrease_font_size = () => {
   const currentSize = parseFloat(
     getComputedStyle(document.documentElement).
-      getPropertyValue('--main-font-size')
+      getPropertyValue('--r-main-font-size')
   );
-  document.documentElement.style.setProperty('--main-font-size', `${currentSize - 1}px`);
+  document.documentElement.style.setProperty('--r-main-font-size', `${currentSize - 1}px`);
 }
 
 const reset_font_size = () => {
-  document.documentElement.style.setProperty('--main-font-size', `${initial_main_font_size}px`);
+  document.documentElement.style.setProperty('--r-main-font-size', `${initial_main_font_size}px`);
 }
 
 const toggle_full_screen = () => {

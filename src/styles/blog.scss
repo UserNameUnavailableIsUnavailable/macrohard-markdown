@@ -1,110 +1,105 @@
-:root {
-  --main-font-size: 16px;
-  --background-color: #1A1A1A;
-  --text-color: #F3F3F3;
-}
-
-html {
+body.Blog {
   background-color: var(--background-color);
   color: var(--text-color);
   transition: 0.3s ease-in-out;
   font-size: var(--main-font-size);
 }
 
-h1 {
+.Blog h1 {
   font-size: calc(var(--main-font-size) + 20px);
 }
 
-h2 {
+.Blog h2 {
   font-size: calc(var(--main-font-size) + 16px);
 }
 
-h3 {
+.Blog h3 {
   font-size: calc(var(--main-font-size) + 12px);
 }
 
-h4 {
+.Blog h4 {
   font-size: calc(var(--main-font-size) + 8px);
 }
 
-h4 {
+.Blog h5 {
   font-size: calc(var(--main-font-size) + 4px);
 }
 
-h5 h6 p {
+.Blog h6 {
+  font-size: calc(var(--main-font-size) + 0px);
+}
+
+.Blog p {
   font-size: var(--main-font-size);
 }
 
 /* 小节标题后跟随的锚点元素，默认处于隐藏状态 */
-h1 .header-anchor,
-h2 .header-anchor,
-h3 .header-anchor,
-h4 .header-anchor,
-h5 .header-anchor,
-h6 .header-anchor {
+.Blog h1 .header-anchor,
+.Blog h2 .header-anchor,
+.Blog h3 .header-anchor,
+.Blog h4 .header-anchor,
+.Blog h5 .header-anchor,
+.Blog h6 .header-anchor {
   visibility: hidden;
   text-decoration: none;
 }
 
 /* 指针悬停在小节标题上时，其后跟随的锚点元素变为可见 */
-h1:hover .header-anchor,
-h2:hover .header-anchor,
-h3:hover .header-anchor,
-h4:hover .header-anchor,
-h5:hover .header-anchor,
-h6:hover .header-anchor {
+.Blog h1:hover .header-anchor,
+.Blog h2:hover .header-anchor,
+.Blog h3:hover .header-anchor,
+.Blog h4:hover .header-anchor,
+.Blog h5:hover .header-anchor,
+.Blog h6:hover .header-anchor {
   visibility: visible;
 }
 
-.center {
-  text-align: center;
-}
-
-.left {
+.Blog .left {
   text-align: left;
 }
 
-.center {
+.Blog .center {
   text-align: center;
 }
 
-.right {
+.Blog .right {
   text-align: right;
 }
 
-div:has(> blockquote) {
+.Blog div:has(> blockquote) {
   background-color: gray;
   margin: 10px auto;
   padding: 15px;
   border-radius: 5px;
 }
 
-table {
+.Blog table {
   margin-left: auto;
   margin-right: auto;
   table-layout: auto;
   width: auto;
 }
 
-img {
-  display: inline-block;
+.Blog img {
+  display: inline;
   max-width: 100%;
 }
 
-th, td {
+.Blog th,
+.Blog td {
   padding: 12px 15px;
   border: 1px solid #ddd;
 }
 
-th {
+.Blog th {
   font-weight: bold;
 }
 
-tr:nth-child(0) {
+.Blog tr:nth-child(0) {
   background-color: gray;
 }
 
-a {
+.Blog a {
   color: #1E90FF;
   text-decoration: underline;
 }

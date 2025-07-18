@@ -1,6 +1,6 @@
 <template>
-  <li>
-    <div class="sidebar-item">
+  <li class="sidebar-item">
+    <div class="sidebar-item-content">
       <!-- 折叠/展开 -->
       <!-- 子元素初始化时若被激活会释放 expanded 事件，其父元素收到后展开 -->
       <!-- 点击 chevron 切换折叠/展开状态 -->
@@ -8,7 +8,7 @@
         :class="{ expanded: expanded }"></a>
       &nbsp;
       <!-- 当前文章链接 -->
-      <a :href="item.href" :class="{ activated: activated }">
+      <a :href="item.href" class="article-link" :class="{ activated: activated }">
         <span v-html="title">
         </span>
       </a>
@@ -16,7 +16,7 @@
   </li>
   <!-- 嵌套的子项 -->
   <!-- 子项是否展开由折叠状态 expanded 决定 -->
-  <ul v-if="item.children && item.children.length > 0" v-show="expanded" style="padding-left: 1em;">
+  <ul class="nested-list" v-if="item.children && item.children.length > 0" v-show="expanded" style="padding-left: 1em;">
     <Item v-for="(child, index) in item.children" :item="child" :key="index" @update:need-expand="on_need_expand" />
   </ul>
 </template>
@@ -57,36 +57,38 @@ const title = computed(() => {
   const match = parsed_title.match(/^\<p\>(.*)\<\/p\>$/);
   return match ? match[1] : props.item.title;
 });
+
 </script>
 
 <style lang="scss" scoped>
-.sidebar-item {
+div.sidebar-item-content {
   display: flex;
   flex-direction: flex-start;
   justify-content: baseline;
 }
 
-ul {
+ul.nested-list {
   list-style: none;
   padding: 0;
 }
 
-li {
-  margin-bottom: 8px;
+li.sidebar-item {
+  margin-top: 4px;
+  margin-bottom: 4px;
   position: relative;
 }
 
-a {
+a.article-link {
   display: inline-block;
   text-decoration: none;
   color: var(--text-color);
 }
 
-a:hover {
+a.article-link:hover {
   color: #777777;
 }
 
-a.activated {
+a.article-link.activated {
   background: #77777777;
   border-radius: 4px;
   padding: 2px 6px;

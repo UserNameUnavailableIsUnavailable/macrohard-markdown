@@ -17,6 +17,11 @@
 </template>
 
 <script lang="ts" setup>
+// 设置全局样式
+document.documentElement.style.setProperty('--main-font-size', '16px');
+document.documentElement.style.setProperty('--background-color', '#1A1A1A');
+document.documentElement.style.setProperty('--text-color', '#F3F3F3');
+
 import Content from './ArticleContent.vue';
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import ArticleSidebar from './ArticleList.vue';

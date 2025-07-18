@@ -26,6 +26,13 @@ import SlideWidgets from './SlideWidgets.vue';
 import References from '../RefList.vue';
 import LoadScript from '@/scripts/LoadScript';
 
+// 设置全局样式
+document.documentElement.style.setProperty('--r-main-font-size', '24px');
+document.documentElement.style.setProperty('--main-font-size', 'var(--r-main-font-size)');
+document.documentElement.style.setProperty('--background-color', 'white');
+document.documentElement.style.setProperty('--text-color', 'black');
+
+
 const parser = computed(() => {
   return new Parser(props.metadata);
 });
