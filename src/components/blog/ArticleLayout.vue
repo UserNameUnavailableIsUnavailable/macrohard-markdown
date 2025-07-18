@@ -3,12 +3,12 @@
     <nav class="SideNav" v-if="metadata.sidebar">
       <ArticleSidebar :items="metadata.sidebar" />
     </nav>
-    <nav v-if="toc.length > 0" class="SideToC">
-      <ArticleTableOfContents :items="toc" />
-    </nav>
     <div class="Content">
       <Content :html="content_html" />
     </div>
+    <nav v-if="toc.length > 0" class="SideToC">
+      <ArticleTableOfContents :items="toc" />
+    </nav>
     <footer v-if="footer_html" class="Footer">
       <Footer :html="footer_html" />
     </footer>
@@ -91,28 +91,19 @@ onMounted(() => {
 
 .BlogLayout {
   display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(90vh, 1fr) auto;
+  grid-template-columns: 1.5fr 7fr 1.5fr;
   grid-template-areas:
-    "nav content toc"
-    "nav footer toc";
-  min-height: 100vh;
-  gap: 1px;
-}
-
-.BlogLayout.NoSidebar {
-  grid-template-areas:
-    "content toc"
-    "footer toc";
+  "nav content toc"
+  "footer footer footer";
 }
 
 .SideNav {
+  height: 75vh;
   position: sticky;
   grid-area: nav;
-  top: 0;
+  top: 1rem;
   left: 0;
-  height: 75vh;
-  width: 300px;
   background-color: var(--background-color);
   color: var(--text-color);
   padding-left: 5px;
@@ -122,12 +113,11 @@ onMounted(() => {
 }
 
 .SideToC {
+  height: 75vh;
   position: sticky;
   grid-area: toc;
-  top: 0;
+  top: 1rem;
   right: 0;
-  height: 75vh;
-  width: 300px;
   background-color: var(--background-color);
   color: var(--text-color);
   padding-left: 10px;
@@ -140,9 +130,12 @@ onMounted(() => {
 .Content {
   margin-left: 5px;
   grid-area: content;
-  overflow: auto;
+  overflow: visible;
 }
+
 .Footer {
+  bottom: 0;
   grid-area: footer;
+  border-top: 1px solid var(--text-color);
 }
 </style>

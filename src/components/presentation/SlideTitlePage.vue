@@ -8,10 +8,8 @@
     <div class="columns" v-if="institute_html">
       <div class="column" v-for="institute in institute_html" :key="institute" v-html="institute"></div>
     </div>
-    <div class="additional-info">
-      <hr/>
-      <p v-if="metadata['work-source']">{{ metadata['work-source'] }}</p>
-      <p v-if="metadata['citations']">{{ metadata['citations'] }}</p>
+    <div class="additional" v-if="metadata['additional']">
+      <p v-for="item in metadata['additional']" :key="item">{{ item }}</p>
     </div>
   </section>
 </template>
@@ -70,24 +68,18 @@ import { computed } from 'vue';
   height: 100%;
   text-align: center;
 }
-.additional-info {
-  width: 80%;
-  position: fixed;
+
+.additional {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  align-content: space-between;
   text-align: left;
   padding-left: 5%;
   padding-right: 5%;
-  bottom: 2%;
-}
-
-.additional-info hr:only-child {
-  display: none;
-}
-
-.additional-info hr {
-  border: none;
-  margin: 24px 0;
-  width: 80%;
-  opacity: 1;
+  bottom: 0;
   border-top: 2px solid #3a74af;
 }
 </style>

@@ -9,8 +9,7 @@ export type Metadata = {
   content: string, // 主题内容
   sidebar?: Sidebar, // 边栏导航
   footer?: string // 页脚
-  "work-source": string | null, // 工作来源
-  "citations": string | null, // 引用量
+  additional?: string[] | null // 附加信息
   logo?: string | null
   bibliography?: string | null // 参考文献
   bibliography_url?: string | null // 参考文献的 URL

@@ -14,7 +14,7 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import mime from 'mime';
 
 const SERVER_ROOT = PATH.normalize(PATH.dirname(__filename));
-const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-blog"));
+const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-show"));
 
 function getRelativePath(path: string) {
   if (PATH.isAbsolute(path)) {
@@ -63,13 +63,14 @@ function generateMetadata(file_path: string) {
   assert(PATH.isAbsolute(file_path));
   assert(file_path.endsWith(".json")); // 必须是对 json 的请求
   const rmd_path = file_path.replace(/json$/, "rmd"); // 用于获取 rmd 文件
+  const qmd_path = file_path.replace(/json$/, "qmd"); // 用于获取 qmd 文件
   let json: Record<string, string | null> = {
     title: "404 Not Found",
     content: "😱😱😱😱😱"
   };
-  if (isFile(rmd_path)) {
+  if (isFile(rmd_path) || isFile(qmd_path)) {
     json.title = "Untitled"; // 默认标题
-    const content = FS.readFileSync(rmd_path, "utf-8");
+    const content = isFile(rmd_path) ? FS.readFileSync(rmd_path, "utf-8") : FS.readFileSync(qmd_path, "utf-8");
     json.content = content;
     const match = content.match(/^\s*---([\s\S]*?)---\s*/);
     if (match) {
@@ -105,14 +106,33 @@ function generateMetadata(file_path: string) {
       json.footer = null;
     }
   }
-  if (json.bibliography) {
-    const bibliography_path = getAbsolutePath(json.bibliography);
-    if (isFile(bibliography_path)) {
-      const bibliography = FS.readFileSync(bibliography_path, "utf-8");
-      json.bibliography = bibliography;
+  if (json.csl) {
+    let csl_path = json.csl
+    if (PATH.isAbsolute(csl_path)) {
+      csl_path = PATH.normalize(PATH.join(DOCUMENT_ROOT, json.csl));
     } else {
-      json.bibliography = null;
+      csl_path = PATH.join(PATH.dirname(rmd_path), json.csl);
     }
+    if (isFile(csl_path)) {
+      const csl = FS.readFileSync(csl_path, "utf-8");
+      json.csl = csl;
+    } else {
+      json.csl = null;
+    }
+  }
+  if (json.bibliography) {
+      let bibliography_path = json.bibliography;
+      if (PATH.isAbsolute(bibliography_path)) {
+        bibliography_path = PATH.normalize(PATH.join(DOCUMENT_ROOT, json.bibliography));
+      } else {
+        bibliography_path = PATH.join(PATH.dirname(rmd_path), json.bibliography);
+      }
+      if (isFile(bibliography_path)) {
+        const bibliography = FS.readFileSync(bibliography_path, "utf-8");
+        json.bibliography = bibliography;
+      } else {
+        json.bibliography = null;
+      }
   }
   return json;
 }

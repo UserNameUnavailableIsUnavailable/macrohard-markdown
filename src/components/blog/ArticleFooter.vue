@@ -1,6 +1,5 @@
 <!-- 页脚 -->
 <template>
-  <hr>
   <div v-html="props.html"></div>
 </template>
 

@@ -37,6 +37,9 @@ export default class MathRenderer {
             inlineMath: this.options_.inline_indicator,
             displayMath: this.options_.block_indicator,
             processEscapes: this.options_.processEscapes
+          },
+          chtml: {
+            scale: 1.25
           }
         }
         script.async = true

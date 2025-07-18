@@ -62,6 +62,8 @@ const title = computed(() => {
 <style lang="scss" scoped>
 .sidebar-item {
   display: flex;
+  flex-direction: flex-start;
+  justify-content: baseline;
 }
 
 ul {
@@ -92,6 +94,7 @@ a.activated {
 }
 
 .chevron {
+  margin-left: 0.5em;
   user-select: none;
   position: static;
   cursor: pointer;
@@ -99,7 +102,7 @@ a.activated {
   transform: rotate(0deg);
 }
 
-.chevron::before {
+.chevron::after {
   display: inline-block;
   transition: transform 0.5s;
   border-style: solid;
@@ -114,7 +117,7 @@ a.activated {
   vertical-align: top;
 }
 
-.chevron.expanded::before {
+.chevron.expanded::after {
   transform: rotate(135deg);
 }
 </style>

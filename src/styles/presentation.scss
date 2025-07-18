@@ -1,34 +1,31 @@
 :root {
-  --main-font-size: 18px;
+  --main-font-size: 24px;
   --r-main-font-size: var(--main-font-size); // for reveal.js compatibility
-}
-
-body {
-  transition: font-size 0.25s ease-in-out;
 }
 
 html {
   font-size: var(--r-main-font-size);
+  transition: 0.3s ease-in-out;
 }
 
 .reveal>.slides h1 {
-  font-size: calc(var(--r-main-font-size) + 20px);
-}
-
-.reveal>.slides h2 {
   font-size: calc(var(--r-main-font-size) + 16px);
 }
 
-.reveal>.slides h3 {
+.reveal>.slides h2 {
   font-size: calc(var(--r-main-font-size) + 12px);
 }
 
-.reveal>.slides h4 {
+.reveal>.slides h3 {
   font-size: calc(var(--r-main-font-size) + 8px);
 }
 
-.reveal>.slides h5 {
+.reveal>.slides h4 {
   font-size: calc(var(--r-main-font-size) + 4px);
+}
+
+.reveal>.slides h5 {
+  font-size: calc(var(--r-main-font-size) + 0px);
 }
 
 .reveal>.slides h6 {

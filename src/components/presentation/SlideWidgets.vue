@@ -4,8 +4,7 @@
     <div ref="leftWidgets" class="left-widgets">
       <button class="tool" id="__FONT_SIZE_RESET__" description="reset font size" @click="reset_font_size">↺</button>
       <button class="tool" id="__FONT_SIZE_UP__" description="increase font size" @click="increase_font_size">+</button>
-      <button class="tool" id="__FONT_SIZE_DOWN__" description="decrease font size"
-        @click="decrease_font_size">-</button>
+      <button class="tool" id="__FONT_SIZE_DOWN__" description="decrease font size" @click="decrease_font_size">-</button>
       <button class="tool" id="__FULL_SCREEN__" description="toggle full screen (F11)"
         @click="toggle_full_screen">🖵</button>
       <!-- 直接将描述文本放入 body 中，位置设为 fixed 并调整 z-index 确保能够显示在所有内容上方 -->
@@ -171,18 +170,19 @@ watch(bottomWidgets, widgets => {
 
 <style scoped>
 .left-widgets {
-  position: fixed;
+  position: absolute;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: end;
   left: 5px;
   bottom: 60px;
 }
 
 .bottom-widgets {
-  position: fixed;
+  position: absolute;
   display: flex;
-  flex-direction: row;
+  justify-content: flex-start;
   align-items: start;
   left: 5px;
   bottom: 10px;
@@ -203,7 +203,6 @@ button.tool {
 }
 
 #__FONT_SIZE_RESET__ {
-  bottom: 40px;
   background-color: #ad3434;
 }
 
@@ -212,7 +211,6 @@ button.tool {
 }
 
 #__FONT_SIZE_UP__ {
-  bottom: 80px;
   background-color: #34ad34;
 }
 
@@ -221,7 +219,6 @@ button.tool {
 }
 
 #__FONT_SIZE_DOWN__ {
-  bottom: 120px;
   background-color: #3446ad;
 }
 
@@ -230,7 +227,6 @@ button.tool {
 }
 
 #__FULL_SCREEN__ {
-  bottom: 160px;
   background-color: #fa0092;
 }
 

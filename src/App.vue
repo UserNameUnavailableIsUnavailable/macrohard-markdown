@@ -1,13 +1,13 @@
 <template>
   <ImageViewer />
-  <ArticleLayout v-if="metadata?.format==='html'" :metadata="metadata" />
-  <SlideLayout v-else-if="metadata?.format==='revealjs'" :metadata="metadata" />
+  <ArticleLayout v-if="metadata?.format === 'html'" :metadata="metadata" />
+  <SlideLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" />
 </template>
 
 <script lang="ts" setup>
 import ArticleLayout from '@/components/blog/ArticleLayout.vue';
 import ImageViewer from './components/ImageViewer.vue';
-import { onMounted, onUpdated, ref } from 'vue';
+import { nextTick, onMounted, onUpdated, ref } from 'vue';
 import SlideLayout from './components/presentation/SlideLayout.vue';
 import type { Metadata } from './scripts/markdown/Metadata';
 
@@ -20,33 +20,36 @@ if (metadata_tag) {
 }
 
 // @ts-expect-error this plugin provides no type info
-import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.7.0/dist/mermaid.esm.min.mjs";
+import mermaid from "https://cdn.bootcdn.net/ajax/libs/mermaid/11.7.0/mermaid.esm.mjs";
 
 mermaid.initialize({
-  startOnLoad: true,
-  theme: 'default',
+  startOnLoad: false,
+  theme: "default",
   flowchart: {
     useMaxWidth: true,
     htmlLabels: true
   },
-  securityLevel: 'loose'
+  themeVariables: {
+    fontSize: '24px'
+  },
+  securityLevel: "loose", // 允许使用外部资源
 });
 
 onMounted(() => {
-  document.querySelectorAll("pre:has(> code[mermaid])").forEach((block) => {
-    const codeEl = block.firstElementChild as HTMLElement;
-    const container = document.createElement("div");
+  document.querySelectorAll("pre:has(> code[mermaid])").forEach((pre) => {
+    const codeEl = pre.firstElementChild as HTMLElement;
     codeEl.getAttributeNames().forEach(attr => { // 保留所有属性
       if (attr !== "mermaid") { // 忽略 mermaid 属性
-        container.setAttribute(attr, codeEl.getAttribute(attr) || "");
+        pre.setAttribute(attr, codeEl.getAttribute(attr) || "");
       }
     });
+    pre.classList.add("mermaid");
     const code = codeEl.textContent || "";
-    container.className = "mermaid";
-    container.innerHTML = code;
-    block.replaceWith(container);
+    const uniqueId = 'mermaid-' + Date.now();
+    mermaid.render(uniqueId, code).then(({ svg }: { svg: string }) => {
+      pre.innerHTML = svg;
+    });
   });
-  mermaid.init(undefined, document.querySelectorAll(".mermaid"));
 });
 
 onUpdated(() => {
@@ -54,7 +57,7 @@ onUpdated(() => {
   document.body.querySelectorAll("[width]").forEach(e => {
     const width = e.getAttribute("width");
     if (width) {
-        (e as HTMLElement).style.setProperty("width", width);
+      (e as HTMLElement).style.setProperty("width", width);
     }
   });
   document.body.querySelectorAll("[height]").forEach(e => {

@@ -76,15 +76,30 @@ def generate_json(json_path: pathlib.Path):
                 obj["footer"] = footer
         else:
             obj["footer"] = None
-    bibliography = obj.get("bibliography")
-    if bibliography is not None:
-        bibliography_path = get_absolute_path(pathlib.Path(bibliography))
-        if bibliography_path.is_file():
-            with bibliography_path.open(mode='r', encoding='utf-8') as file:
-                bibliography = file.read()
-                obj["bibliography"] = bibliography
+    csl = obj.get("csl")
+    obj["csl"] = None
+    if csl is not None:
+        csl_path: pathlib.PurePosixPath | pathlib.Path = pathlib.PurePosixPath(csl)
+        if csl_path.is_absolute():
+            csl_path = DOCUMENT_ROOT / pathlib.Path(*csl_path.relative_to('/').parts)
         else:
-            obj["bibliography"] = None
+            csl_path = DOCUMENT_ROOT / pathlib.Path(*csl_path.parts)
+        if csl_path.is_file():
+            with csl_path.open(mode='r', encoding='utf-8') as file:
+                csl_content = file.read()
+                obj["csl"] = csl_content
+    bibliography = obj.get("bibliography")
+    obj["bibliography"] = None
+    if bibliography is not None:
+        bibliography_path: pathlib.PurePosixPath | pathlib.Path = pathlib.PurePosixPath(bibliography)
+        if bibliography_path.is_absolute():
+            bibliography_path = DOCUMENT_ROOT / pathlib.Path(*bibliography_path.relative_to('/').parts)
+        else:
+            bibliography_path = DOCUMENT_ROOT / pathlib.Path(*bibliography_path.parts)
+            if bibliography_path.is_file():
+                with bibliography_path.open(mode='r', encoding='utf-8') as file:
+                    bibliography = file.read()
+                    obj["bibliography"] = bibliography
     return obj
 
 app = Flask(__name__)
