@@ -7,10 +7,22 @@ from flask import Flask, send_file, redirect, request
 from flask_cors import CORS
 from bs4 import BeautifulSoup
 import re
+import argparse
 
 SCRIPT_ROOT = pathlib.Path(__file__).parent # 脚本文件所在路径
 SERVER_ROOT = SCRIPT_ROOT / "dist" # 服务器根目录
 DOCUMENT_ROOT = SCRIPT_ROOT.parent / "macrohard-blog" # 文档路径
+PORT = 8080
+
+parser = argparse.ArgumentParser(description="Start the server")
+parser.add_argument("--port", type=int, default=PORT, help="Port to run the server on")
+parser.add_argument("--server-root", type=str, default=str(SERVER_ROOT), help="Root directory for the server")
+parser.add_argument("--document-root", type=str, default=str(DOCUMENT_ROOT), help="Root directory for the documents")
+args = parser.parse_args()
+
+PORT = args.port
+SERVER_ROOT = pathlib.Path(args.server_root)
+DOCUMENT_ROOT = pathlib.Path(args.document_root)
 
 print(f"server root: {SERVER_ROOT}")
 print(f"document root: {DOCUMENT_ROOT}")
@@ -129,4 +141,4 @@ def handle(url_path=''):
     return "File Not Found", 404
 
 if __name__ == "__main__":
-    app.run(port=8080, debug=False)
+    app.run(port=PORT, debug=False)

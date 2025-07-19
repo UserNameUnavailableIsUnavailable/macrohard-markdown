@@ -83,17 +83,65 @@ export default function(context) {
       };
     });
 
+    if (!state.env.bib.precedingCitations) {
+      state.env.bib.precedingCitations = [];
+    }
+
+    if (!state.env.bib.formatted) {
+      state.env.bib.formatted = [];
+    }
+
+    const citation = {
+      citationItems,
+      properties: {
+        noteIndex: state.env.bib.refs.length,
+        mode: mode,
+        infix: infix
+      }
+    };
+
+    const [errors, clusters] = context.citeproc.processCitationCluster(
+      citation,
+      state.env.bib.precedingCitations,
+      []
+    );
+
+    let index = 0;
+    for (; index < state.env.bib.precedingCitations.length; index++) {
+      if (state.env.bib.precedingCitations[index][0] === clusters[0][2]) {
+        // 出现重复的 clusterID，说明从这一项开始（包含该项）往后要替换为 clusters 中的内容
+        state.env.bib.precedingCitations.length = index; // 截断
+        state.env.bib.formatted.length = index; // 截断
+        break;
+      }
+    }
+
+    for (const [noteIndex, formatted, clusterID] of clusters) {
+      state.env.bib.precedingCitations.push([clusterID, noteIndex]);
+      state.env.bib.formatted.push(formatted);
+    }
+
+    const [meta, bibEntries] = context.citeproc.makeBibliography();
+    const references = [];
+    state.env.references = (bibEntries).forEach((html, idx) => {
+      const id = meta.entry_ids[idx];
+      references.push({ id, html });
+    });
+    state.env.references = references;
+
     const token = state.push('biblatex_reference', '', 0);
     token.meta = {
       ref: `[${ref}]`,
-      citation: {
-        citationItems,
-        properties: {
-          noteIndex: 0,
-          mode,
-          infix,
-        },
-      },
+      index: state.env.bib.formatted.length - 1,
+      items: citationItems,
+      // citation: {
+      //   citationItems,
+      //   properties: {
+      //     noteIndex: 0,
+      //     mode,
+      //     infix,
+      //   },
+      // },
     };
 
     state.env.bib.refs.push(token.meta);

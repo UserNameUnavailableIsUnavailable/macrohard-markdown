@@ -87,6 +87,18 @@ function on_fullscreen_change() {
 
 const toggle_menu = ref();
 
+const onResize = () => {
+  document.body.querySelectorAll(".line-highlight").forEach((_) => {
+    const el = _ as HTMLElement;
+    el.classList.remove("line-highlight");
+    const pre = el.closest("pre");
+    if (pre) {
+      code_highlighter.highlight(pre);
+    }
+  });
+
+};
+
 onMounted(() => {
   nextTick(async () => {
     try {
@@ -99,6 +111,7 @@ onMounted(() => {
       });
       code_highlighter.keep_compatibility_with_rmd();
       await code_highlighter.highlight_all();
+      document.addEventListener("resize", onResize);
       await math_renderer.render_all();
       Reveal.initialize({
         // @ts-expect-error RevealMenu is mounted on window
@@ -130,6 +143,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('fullscreenchange', on_fullscreen_change);
+  document.removeEventListener("resize", onResize);
 });
 </script>
 

@@ -41,6 +41,18 @@ mermaid.initialize({
 });
 
 onMounted(() => {
+  document.body.querySelectorAll("[width]").forEach(el => {
+    const width = el.getAttribute("width");
+    if (width) {
+      (el as HTMLElement).style.width = width;
+    }
+  });
+  document.body.querySelectorAll("[height]").forEach(el => {
+    const height = el.getAttribute("height");
+    if (height) {
+      (el as HTMLElement).style.height = height;
+    }
+  });
   document.querySelectorAll("pre:has(> code[mermaid])").forEach((pre) => {
     const codeEl = pre.firstElementChild as HTMLElement;
     codeEl.getAttributeNames().forEach(attr => { // 保留所有属性
@@ -56,23 +68,6 @@ onMounted(() => {
     });
   });
 });
-
-onUpdated(() => {
-  // Initialize Mermaid diagrams
-  document.body.querySelectorAll("[width]").forEach(e => {
-    const width = e.getAttribute("width");
-    if (width) {
-      (e as HTMLElement).style.setProperty("width", width);
-    }
-  });
-  document.body.querySelectorAll("[height]").forEach(e => {
-    const height = e.getAttribute("height");
-    if (height) {
-      (e as HTMLElement).style.setProperty("height", height);
-    }
-  });
-});
-
 </script>
 
 <style lang="scss">

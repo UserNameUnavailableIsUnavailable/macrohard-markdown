@@ -3,3 +3,11 @@
   --background-color: #1A1A1A;
   --text-color: #F3F3F3;
 }
+
+[width] {
+  width: attr(width);
+}
+
+[height] {
+  height: attr(height);
+}

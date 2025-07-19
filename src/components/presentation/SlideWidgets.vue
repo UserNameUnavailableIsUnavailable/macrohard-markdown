@@ -62,6 +62,7 @@ const increase_font_size = () => {
       getPropertyValue('--main-font-size')
   );
   document.documentElement.style.setProperty('--r-main-font-size', `${currentSize + 1}px`);
+  window.dispatchEvent(new Event('resize'));
 }
 
 const decrease_font_size = () => {
@@ -70,10 +71,12 @@ const decrease_font_size = () => {
       getPropertyValue('--r-main-font-size')
   );
   document.documentElement.style.setProperty('--r-main-font-size', `${currentSize - 1}px`);
+  window.dispatchEvent(new Event('resize'));
 }
 
 const reset_font_size = () => {
   document.documentElement.style.setProperty('--r-main-font-size', `${initial_main_font_size}px`);
+  window.dispatchEvent(new Event('resize'));
 }
 
 const toggle_full_screen = () => {
@@ -119,6 +122,7 @@ const toggle_full_screen = () => {
       doc.msExitFullscreen();
     }
   }
+  window.dispatchEvent(new Event('resize'));
 }
 
 const leftWidgets = ref<HTMLDivElement | null>(null);

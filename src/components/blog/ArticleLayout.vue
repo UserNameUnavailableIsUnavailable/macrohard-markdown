@@ -97,7 +97,7 @@ onMounted(() => {
 .BlogLayout {
   display: grid;
   grid-template-rows: minmax(90vh, 1fr) auto;
-  grid-template-columns: 1.5fr 7fr 1.5fr;
+  grid-template-columns: 2fr 6fr 2fr;
   grid-template-areas:
   "nav content toc"
   "footer footer footer";

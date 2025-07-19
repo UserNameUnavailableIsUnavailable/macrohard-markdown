@@ -30,3 +30,4 @@ index_files
 *.tar
 *.tsbuildinfo
 /.venv/
+/.mypy_cache/

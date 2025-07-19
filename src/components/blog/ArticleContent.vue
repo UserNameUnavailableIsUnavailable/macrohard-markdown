@@ -22,8 +22,8 @@ watch(() => props.html, (html) => {
   body.value = html;
   nextTick(() => {
     math_renderer.render_all();
-    code_highlighter.highlight_all();
     code_highlighter.keep_compatibility_with_rmd();
+    code_highlighter.highlight_all();
   });
 }, { immediate: true });
 </script>

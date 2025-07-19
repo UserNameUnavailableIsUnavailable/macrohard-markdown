@@ -1,11 +1,11 @@
 <!-- 文章目录项，每个项对应于一个锚点元素 -->
 <template>
-  <li>
-    <a :href="item.href">
+  <li class="toc-item">
+    <a class="toc-link" :href="item.href">
       <span v-html="item.html"></span>
     </a>
   </li>
-  <ul v-for="(item, index) in props.item.children" :key="index" style="padding-left: 1em;">
+  <ul class="toc-list" v-for="(item, index) in props.item.children" :key="index" style="padding-left: 1em;">
     <Item :item="item" />
   </ul>
 </template>
@@ -21,22 +21,22 @@ const props = defineProps<{
 </script>
 
 <style lang="scss" scoped>
-ul {
+ul.toc-list {
   list-style: none;
   padding: 0;
 }
-li {
+li.toc-item {
   margin-bottom: 8px;
   position: relative;
 }
 
-a {
+a.toc-link {
   display: inline-block;
   text-decoration: none;
   color: var(--text-color);
 }
 
-a:hover {
+a.toc-link:hover {
   color: #777777;
 }
 

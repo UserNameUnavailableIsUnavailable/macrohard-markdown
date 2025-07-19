@@ -69,8 +69,9 @@ body.Blog {
 .Blog div:has(> blockquote) {
   background-color: gray;
   margin: 10px auto;
-  padding: 15px;
   border-radius: 5px;
+  padding-top: 1em;
+  padding-bottom: 1em;
 }
 
 .Blog table {

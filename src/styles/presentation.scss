@@ -53,15 +53,9 @@ body.Presentation {
   border: none;
   display: block;
   background-color: gray;
-  margin: 0;
+  padding-top: 1em;
+  padding-bottom: 1em;
   border-radius: 5px;
-}
-
-.reveal>.slides div>blockquote {
-  display: block;
-  background-color: gray;
-  margin: 0;
-  border: none;
 }
 
 table {
