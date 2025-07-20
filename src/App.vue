@@ -7,7 +7,7 @@
 <script lang="ts" setup>
 import ArticleLayout from '@/components/blog/ArticleLayout.vue';
 import ImageViewer from './components/ImageViewer.vue';
-import { onMounted, onUpdated, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import SlideLayout from './components/presentation/SlideLayout.vue';
 import type { Metadata } from './scripts/markdown/Metadata';
 
@@ -17,11 +17,6 @@ const metadata_tag = document.getElementById("__metadata__");
 if (metadata_tag) {
   const text_content = metadata_tag.textContent ? metadata_tag.textContent : "{}";
   metadata.value = JSON.parse(text_content) as Metadata;
-  if (metadata.value.format === "html") {
-    document.body.classList.add("Blog");
-  } else if (metadata.value.format === "revealjs") {
-    document.body.classList.add("Presentation");
-  }
 }
 
 // @ts-expect-error this plugin provides no type info

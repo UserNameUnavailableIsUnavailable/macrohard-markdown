@@ -1,6 +1,12 @@
 import { type Sidebar } from "./Sidebar";
 
 export type Metadata = {
+  website: {
+    name: string, // 网站名称
+    description?: string | null, // 网站描述
+    homepage?: string | null, // 网站 URL
+    favicon?: string | null, // 网站图标
+  }
   format: "html" | "revealjs", // 格式类型
   title: string, // 标题
   author?: string | string[] | null, // 作者

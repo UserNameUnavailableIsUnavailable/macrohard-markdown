@@ -148,8 +148,6 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss">
-@use "@/styles/presentation.scss";
-
 .reveal {
   width: 100vw;
   height: 100vh;
@@ -158,6 +156,8 @@ onUnmounted(() => {
 .reveal>.slides {
   width: 100%;
   height: 100%;
+  font-size: var(--main-font-size);
+  transition: 0.3s ease-in-out;
 }
 
 .reveal>.slides section {
@@ -184,4 +184,96 @@ onUnmounted(() => {
 .reveal>.slides section section {
   overflow: visible; // 对于嵌套的幻灯片，其内容保持可见，此时父级幻灯片可以滚动查看其内容
 }
+
+.reveal>.slides h1 {
+  font-size: calc(var(--main-font-size) + 16px);
+}
+
+.reveal>.slides h2 {
+  font-size: calc(var(--main-font-size) + 12px);
+}
+
+.reveal>.slides h3 {
+  font-size: calc(var(--main-font-size) + 8px);
+}
+
+.reveal>.slides h4 {
+  font-size: calc(var(--main-font-size) + 4px);
+}
+
+.reveal>.slides h5 {
+  font-size: calc(var(--main-font-size) + 0px);
+}
+
+.reveal>.slides h6 {
+  font-size: calc(var(--main-font-size) + 0px);
+}
+
+.reveal>.slides p,
+.reveal>.slides ul,
+.reveal>.slides li {
+  font-size: calc(var(--main-font-size));
+}
+
+.center {
+  text-align: center;
+}
+
+.left {
+  text-align: left;
+}
+
+.center {
+  text-align: center;
+}
+
+.right {
+  text-align: right;
+}
+
+.reveal>.slides div:has(>blockquote) {
+  border: none;
+  display: block;
+  background-color: gray;
+  padding-top: 1em;
+  padding-bottom: 1em;
+  border-radius: 5px;
+}
+
+.reveal>.slides table {
+  margin-left: auto;
+  margin-right: auto;
+  table-layout: auto;
+  width: auto;
+}
+
+.reveal>.slides figure {
+  display: block;
+  max-width: 100%;
+}
+
+.reveal>.slides img {
+  display: inline;
+  max-width: 100%;
+}
+
+.reveal>.slides th,
+.reveal>.slides td {
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+}
+
+.reveal>.slides th {
+  font-weight: bold;
+}
+
+.reveal>.slides tr:nth-child(0) {
+  background-color: gray;
+}
+
+.reveal>.slides a {
+  color: #1E90FF;
+  text-decoration: underline;
+}
+
 </style>

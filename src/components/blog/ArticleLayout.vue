@@ -1,15 +1,15 @@
 <template>
-  <article class="BlogLayout">
-    <nav class="SideNav" v-if="metadata.sidebar">
-      <ArticleSidebar :items="metadata.sidebar" />
+  <article class="blog">
+    <nav class="reading-list" v-if="metadata.sidebar">
+      <ArticleSidebar :metadata="metadata" />
     </nav>
-    <div class="Content">
+    <div class="content">
       <Content :html="content_html" />
     </div>
-    <nav v-if="toc.length > 0" class="SideToC">
+    <nav v-if="toc.length > 0" class="table-of-contents">
       <ArticleTableOfContents :items="toc" />
     </nav>
-    <footer v-if="footer_html" class="Footer">
+    <footer v-if="footer_html" class="footer">
       <Footer :html="footer_html" />
     </footer>
     <References v-if="references && references.length > 0" :references="references" />
@@ -92,21 +92,23 @@ onMounted(() => {
 </script>
 
 <style lang="scss">
-@use "@/styles/blog.scss";
-
-.BlogLayout {
+.blog {
+  background-color: var(--background-color);
+  color: var(--text-color);
+  transition: 0.3s ease-in-out;
+  font-size: var(--main-font-size);
   display: grid;
   grid-template-rows: minmax(90vh, 1fr) auto;
-  grid-template-columns: 2fr 6fr 2fr;
+  grid-template-columns: 20% 60% 20%;
   grid-template-areas:
-  "nav content toc"
+  "reading-list content table-of-contents"
   "footer footer footer";
 }
 
-.SideNav {
+.blog .reading-list {
   height: 75vh;
   position: sticky;
-  grid-area: nav;
+  grid-area: reading-list;
   top: 1rem;
   left: 0;
   background-color: var(--background-color);
@@ -117,10 +119,10 @@ onMounted(() => {
   overflow: auto;
 }
 
-.SideToC {
+.blog .table-of-contents {
   height: 75vh;
   position: sticky;
-  grid-area: toc;
+  grid-area: table-of-contents;
   top: 1rem;
   right: 0;
   background-color: var(--background-color);
@@ -132,15 +134,120 @@ onMounted(() => {
   margin-left: 5px;
 }
 
-.Content {
+.blog .content {
   margin-left: 5px;
   grid-area: content;
   overflow: visible;
 }
 
-.Footer {
+.blog .footer {
   bottom: 0;
   grid-area: footer;
   border-top: 1px solid var(--text-color);
+}
+
+.blog h1 {
+  font-size: calc(var(--main-font-size) + 20px);
+}
+
+.blog h2 {
+  font-size: calc(var(--main-font-size) + 16px);
+}
+
+.blog h3 {
+  font-size: calc(var(--main-font-size) + 12px);
+}
+
+.blog h4 {
+  font-size: calc(var(--main-font-size) + 8px);
+}
+
+.blog h5 {
+  font-size: calc(var(--main-font-size) + 4px);
+}
+
+.blog h6 {
+  font-size: calc(var(--main-font-size) + 0px);
+}
+
+.blog p {
+  font-size: var(--main-font-size);
+}
+
+/* 小节标题后跟随的锚点元素，默认处于隐藏状态 */
+.blog h1 .header-anchor,
+.blog h2 .header-anchor,
+.blog h3 .header-anchor,
+.blog h4 .header-anchor,
+.blog h5 .header-anchor,
+.blog h6 .header-anchor {
+  visibility: hidden;
+  text-decoration: none;
+}
+
+/* 指针悬停在小节标题上时，其后跟随的锚点元素变为可见 */
+.blog h1:hover .header-anchor,
+.blog h2:hover .header-anchor,
+.blog h3:hover .header-anchor,
+.blog h4:hover .header-anchor,
+.blog h5:hover .header-anchor,
+.blog h6:hover .header-anchor {
+  visibility: visible;
+}
+
+.blog .left {
+  text-align: left;
+}
+
+.blog .center {
+  text-align: center;
+}
+
+.blog .right {
+  text-align: right;
+}
+
+.blog div:has(> blockquote) {
+  background-color: gray;
+  margin: 10px auto;
+  border-radius: 5px;
+  padding-top: 1em;
+  padding-bottom: 1em;
+}
+
+.blog table {
+  margin-left: auto;
+  margin-right: auto;
+  table-layout: auto;
+  width: auto;
+}
+
+.blog figure {
+  display: block;
+  max-width: 100%;
+}
+
+.blog img {
+  display: inline;
+  max-width: 100%;
+}
+
+.blog th,
+.blog td {
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+}
+
+.blog th {
+  font-weight: bold;
+}
+
+.blog tr:nth-child(0) {
+  background-color: gray;
+}
+
+.blog a {
+  color: #1E90FF;
+  text-decoration: underline;
 }
 </style>

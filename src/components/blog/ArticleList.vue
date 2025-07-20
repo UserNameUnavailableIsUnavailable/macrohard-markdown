@@ -2,22 +2,22 @@
 <template>
   <div>
     <div style="text-align: center;">
-      <img src="/favicon.ico" style="width: 24px;">
+      <img v-if="metadata.website.favicon" :src="metadata.website.favicon" style="width: 1em;">
       &nbsp;
-      <span style="font-size: 24px;">Macrohard</span>
+      <a style="color: inherit; text-decoration: none;" v-if="metadata.website.homepage && metadata.website.name" :href="metadata.website.homepage">{{ metadata.website.name }}</a>
     </div>
     <ul>
-      <Item v-for="(child, index) in props.items?.children" :item="child" :key="index" />
+      <Item v-for="(child, index) in props.metadata?.sidebar?.children" :item="child" :key="index" />
     </ul>
   </div>
 </template>
 
 <script lang="ts" setup>
+import type { Metadata } from '@/scripts/markdown/Metadata';
 import Item from './ArticleListItem.vue';
-import { type Sidebar } from '@/scripts/markdown/Sidebar';
 
 const props = defineProps<{
-  items: Sidebar
+  metadata: Metadata
 }>();
 </script>
 
