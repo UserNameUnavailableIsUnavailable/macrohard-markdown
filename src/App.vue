@@ -1,4 +1,7 @@
 <template>
+  <Teleport v-if="metadata?.favicon" to="head">
+    <link rel="icon" type="image/x-icon" :href="metadata.favicon" />
+  </Teleport>
   <ImageViewer />
   <ArticleLayout v-if="metadata?.format === 'html'" :metadata="metadata" />
   <SlideLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" />

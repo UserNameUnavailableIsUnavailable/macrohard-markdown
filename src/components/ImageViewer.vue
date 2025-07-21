@@ -22,7 +22,7 @@ const image_src = ref("");
 const image_alt = ref("");
 
 const script_src = "https://cdn.bootcdn.net/ajax/libs/viewerjs/1.11.7/viewer.min.js";
-const style_src = "https://cdn.bootcdn.net/ajax/libs/viewerjs/1.11.7/viewer.min.css"
+const style_src = "https://cdn.bootcdn.net/ajax/libs/viewerjs/1.11.7/viewer.min.css";
 
 let viewer: Viewer|undefined;
 
@@ -51,7 +51,6 @@ function on_click(event: MouseEvent) {
 
 onMounted(() => {
   document.addEventListener("click", on_click);
-
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = style_src;

@@ -1,6 +1,6 @@
 <!-- 文章内容 -->
 <template>
-  <div v-html="body"></div>
+  <div v-html="content_html"></div>
 </template>
 
 <script lang="ts" setup>
@@ -17,9 +17,9 @@ const code_highlighter = new CodeHighlighter();
 const props = defineProps<{
   html: string
 }>();
-const body = ref("");
+const content_html = ref("");
 watch(() => props.html, (html) => {
-  body.value = html;
+  content_html.value = html;
   nextTick(() => {
     math_renderer.render_all();
     code_highlighter.keep_compatibility_with_rmd();

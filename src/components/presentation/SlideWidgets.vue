@@ -30,52 +30,47 @@ const props = defineProps<{
   toggleMenu?: (e?: Event) => void;
 }>();
 
-const initial_main_font_size = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue("--main-font-size").trim());
+const root = document.documentElement;
+const DEFAULT_FONT_SIZE = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue("--main-font-size").trim());
 
-console.log(`Default font size: ${initial_main_font_size}px`);
+console.info(`Default font size: ${DEFAULT_FONT_SIZE}px`);
 
-// function mouse_over(event: MouseEvent) {
-//   if (!ToolDescription.value) return;
-//   const target = event.target as HTMLButtonElement;
-//   description.value = target.getAttribute("description") || "";
-//   const height = window.getComputedStyle(target).getPropertyValue("height");
-//   console.log("height", height);
-//   const h = parseFloat(height);
-//   if (isNaN(h)) {
-//     console.warn("Invalid height value:", height);
-//     return;
-//   }
-//   const rect = target.getBoundingClientRect();
-//   const bottom = `${window.innerHeight - (rect.bottom + rect.top + h) / 2}px`;
-//   const left = `${rect.right}px`;
-//   ToolDescription.value!.style.bottom = bottom;
-//   ToolDescription.value!.style.left = left;
-// }
+function change_font_size(from: number, to: number, duration: number) {
+  const root = document.documentElement;
+  let start_time: number | null = null;
 
-// function mouse_leave() {
-//   description.value = "";
-// }
+  function step(timestamp: number) {
+    if (!start_time) start_time = timestamp;
+    const progress = Math.min((timestamp - start_time) / duration, 1);
+    const value = from + (to - from) * progress;
+    if (value >= 1) {
+      root.style.setProperty("--r-main-font-size", `${value}px`);
+    }
+    if (progress < 1) {
+      requestAnimationFrame(step);
+    }
+  }
+  requestAnimationFrame(step);
+}
 
 const increase_font_size = () => {
-  const currentSize = parseFloat(
-    getComputedStyle(document.documentElement).
-      getPropertyValue('--main-font-size')
-  );
-  document.documentElement.style.setProperty('--r-main-font-size', `${currentSize + 1}px`);
+  const currentSize = parseFloat(getComputedStyle(root).getPropertyValue('--main-font-size'));
+  change_font_size(currentSize, currentSize + 1, 150);
   window.dispatchEvent(new Event('resize'));
 }
 
 const decrease_font_size = () => {
   const currentSize = parseFloat(
-    getComputedStyle(document.documentElement).
+    getComputedStyle(root).
       getPropertyValue('--r-main-font-size')
   );
-  document.documentElement.style.setProperty('--r-main-font-size', `${currentSize - 1}px`);
+  change_font_size(currentSize, currentSize - 1, 150);
   window.dispatchEvent(new Event('resize'));
 }
 
 const reset_font_size = () => {
-  document.documentElement.style.setProperty('--r-main-font-size', `${initial_main_font_size}px`);
+  const currentSize = parseFloat(getComputedStyle(root).getPropertyValue('--main-font-size'));
+  change_font_size(currentSize, DEFAULT_FONT_SIZE, 150);
   window.dispatchEvent(new Event('resize'));
 }
 

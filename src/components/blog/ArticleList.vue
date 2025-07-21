@@ -2,9 +2,9 @@
 <template>
   <div>
     <div style="text-align: center;">
-      <img v-if="metadata.website.favicon" :src="metadata.website.favicon" style="width: 1em;">
+      <img v-if="metadata.website?.logo" :src="metadata.website.logo" style="width: 1.5em;">
       &nbsp;
-      <a style="color: inherit; text-decoration: none;" v-if="metadata.website.homepage && metadata.website.name" :href="metadata.website.homepage">{{ metadata.website.name }}</a>
+      <a style="color: inherit; text-decoration: none; font-size: 1.5em;" v-if="metadata.website?.homepage && metadata.website?.name" :href="metadata.website.homepage">{{ metadata.website.name }}</a>
     </div>
     <ul>
       <Item v-for="(child, index) in props.metadata?.sidebar?.children" :item="child" :key="index" />

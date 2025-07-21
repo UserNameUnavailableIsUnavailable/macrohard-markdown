@@ -70,16 +70,17 @@ import { computed } from 'vue';
 }
 
 .additional {
-  position: absolute;
+  width: 75%;
   display: flex;
+  position: absolute;
   flex-direction: column;
+  bottom: 0;
+  left: 0;
   justify-content: flex-end;
-  align-items: stretch;
-  align-content: space-between;
-  text-align: left;
+  align-items: flex-start; /* left align flex children */
+  text-align: left;        /* left align text */
   padding-left: 5%;
   padding-right: 5%;
-  bottom: 0;
-  border-top: 2px solid #3a74af;
+  border-top: 2px solid #0d4eff;
 }
 </style>

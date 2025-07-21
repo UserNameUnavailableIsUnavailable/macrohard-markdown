@@ -152,63 +152,9 @@ function loadFiles(options: Options): { bibData: BibData, citeproc: CSL.Engine }
 
 function GetRenderer(context: Context) {
   const render = (tokens: Token[], idx: number, options: MarkdownItOptions, env: any) => {
-    // Sanity check for when a different parser is being used
-    // if (env.bib === undefined) {
-    //   env.bib = {};
-    // }
-
-    // if (env.bib.currentRefs === undefined) {
-    //   env.bib.currentRefs = [];
-    // }
-
-    // if (env.bib.counter === undefined) {
-    //   env.bib.counter = 1;
-    // }
-
-    // if (!env.precedingCitations) {
-    //   env.precedingCitations = [];
-    // }
-
-    // if (!env.formatted) {
-    //   env.formatted = [];
-    // }
-
-    // const currentCitation = tokens[idx].meta.citation;
-    // const [errors, clusters] = context.citeproc.processCitationCluster(
-    //   currentCitation,
-    //   env.precedingCitations,
-    //   []
-    // );
-
-    // if (errors.length > 0) {
-    //   console.error("Errors processing citation cluster:", errors);
-    //   return `<span class="citation error">Error processing citation</span>`;
-    // }
-
-    // let index = 0;
-    // for (; index < env.precedingCitations.length; index++) {
-    //   if (env.precedingCitations[index][0] === clusters[0][2]) {
-    //     // 出现重复的 clusterID，说明从这一项开始（包含该项）往后要替换为 clusters 中的内容
-    //     env.precedingCitations.length = index; // 截断
-    //     env.formatted.length = index; // 截断
-    //     break;
-    //   }
-    // }
-    // for (const [noteIndex, formatted, clusterID] of clusters) {
-    //   env.precedingCitations.push([clusterID, noteIndex]);
-    //   env.formatted.push(formatted);
-    // }
-    // const [meta, bibEntries] = context.citeproc.makeBibliography();
-    // const references = new Array<{id: string, html: string}>();
-    // env.references = (bibEntries as Array<string>).forEach((html, idx) => {
-    //   const id = meta.entry_ids[idx];
-    //   references.push({ id, html });
-    // });
-    // env.references = references;
-
     const meta = tokens[idx].meta;
     const citationItems = meta.items as Array<{id: string}>; // citationItems contains the Ids and other information of the cited entries
-    return `<a class="citation" href="#references" data-cites="${citationItems.map(item => item.id).join(" ")}">${env.bib.formatted[meta.index]}</a>`; // build the HTML for the citation link
+    return `<a class="citation" data-cites="${citationItems.map(item => item.id).join(" ")}">${env.bib.formatted[meta.index]}</a>`; // build the HTML for the citation link
   }
   return render;
 }

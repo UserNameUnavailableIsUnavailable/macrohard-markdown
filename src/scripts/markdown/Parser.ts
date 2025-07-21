@@ -37,11 +37,14 @@ export type TableOfContentsItem = {
 
 export type TableOfContents = TableOfContentsItem[];
 
+const dom_parser = new DOMParser();
+
 export class Parser {
   private parser_: MarkdownIt;
   private content_: string = "";
   private toc_: TableOfContents = [];
   private references_: Array<{id: string, html: string}> = [];
+  private footnote_list_: Array<{id: string, html: string}> = [];
 
   public constructor(options: {
     format: "html" | "revealjs",
@@ -99,6 +102,7 @@ export class Parser {
             render: CustomContainer.render
           }
         ) // 使用 ::: {} ::: 自定义容器
+        .use(MarkdownFootnote) // 生成脚注
         .use(MarkdownSectionize, { max_allowed_level: 3 }) // revealjs 中 section 最多嵌套 2 层，其中一级标题用于 title page
         .use(MarkdownAccomodateFigure) // 图片增强功能
         .use(math_renderer.get_markdown_it_plugin());
@@ -149,6 +153,14 @@ export class Parser {
     }
     this.toc_ = toc;
     this.references_ = env.references;
+    // const dom = dom_parser.parseFromString(this.content_, "text/html");
+    // const footnoteList = dom.body.querySelector(".footnotes-list");
+    // this.footnote_list_ = footnoteList ? Array.from(footnoteList.children).map(child => ({
+    //   id: child.id.replace("fn", ""),
+    //   html: child.innerHTML
+    // })) : [];
+    // footnoteList?.remove();
+    // this.content_ = dom.body.innerHTML;
   }
 
   // 获取渲染后的 HTML
@@ -161,6 +173,10 @@ export class Parser {
   public get references() {
     return this.references_;
   }
+  // // 获取脚注列表
+  // public get footnote_list() {
+  //   return this.footnote_list_;
+  // }
 }
 
 export const DefaultHTMLParser = new Parser({format: "html" });

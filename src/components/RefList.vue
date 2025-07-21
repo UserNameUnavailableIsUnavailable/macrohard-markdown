@@ -1,18 +1,20 @@
 <template>
-  <Teleport v-if="targetExists" :to="`#${props.containerId ?? 'references'}`">
+  <Teleport v-if="props.containerId" :to="`#${props.containerId}`">
     <RawHTML :html="references_list" />
   </Teleport>
+  <div v-else style="display: none;" v-html="references_list">
+  </div>
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted } from 'vue';
 import RawHTML from './RawHTML.vue';
 import tippy from 'tippy.js';
 import 'tippy.js/dist/tippy.css';
 import 'tippy.js/themes/light-border.css';
 
 const props = defineProps<{
-  containerId?: string, // "references" by default
+  containerId?: string | null, // "references" by default
   references: Array<{
     id: string;
     html: string;
@@ -32,8 +34,6 @@ const references_list = computed(() => {
   return list.join("");
 });
 
-const targetExists = ref(false);
-
 onMounted(() => {
   const target = document.getElementById(props.containerId ?? 'references');
   if (target) {
@@ -41,8 +41,6 @@ onMounted(() => {
   } else {
     console.warn(`References container with id "${props.containerId ?? 'references'}" not found.`);
   }
-  targetExists.value = !!target;
-
   tippy('.citation', {
     appendTo: document.body,
     onShow(instance) {

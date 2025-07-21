@@ -1,23 +1,36 @@
 <template>
   <article class="blog">
+    <!-- The list of related articles. -->
     <nav class="reading-list" v-if="metadata.sidebar">
       <ArticleSidebar :metadata="metadata" />
     </nav>
+    <!-- The content of the article. -->
     <div class="content">
       <Content :html="content_html" />
     </div>
+    <!-- ToC for the article. -->
     <nav v-if="toc.length > 0" class="table-of-contents">
       <ArticleTableOfContents :items="toc" />
     </nav>
+    <!--
+      The references of the article.
+      If references-location is defined, then references are placed there;
+      otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
+    -->
+    <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
+    <Teleport v-if="metadata?.['references-location'] && references && mounted"
+      :to="`#${metadata['references-location']}`">
+      <div v-html="references"></div>
+    </Teleport>
+    <!-- The site's footer. -->
     <footer v-if="footer_html" class="footer">
       <Footer :html="footer_html" />
     </footer>
-    <References v-if="references && references.length > 0" :references="references" />
   </article>
 </template>
 
 <script lang="ts" setup>
-// 设置全局样式
+// global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--main-font-size', '16px');
 document.documentElement.style.setProperty('--background-color', '#1A1A1A');
 document.documentElement.style.setProperty('--text-color', '#F3F3F3');
@@ -26,10 +39,9 @@ import Content from './ArticleContent.vue';
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import ArticleSidebar from './ArticleList.vue';
 import ArticleTableOfContents from "./ArticleTableOfContents.vue";
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import Footer from './ArticleFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import References from '../RefList.vue';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/translucent.css';
 
@@ -37,23 +49,33 @@ const props = defineProps<{
   metadata: Metadata
 }>();
 
-const content = computed(() => {
-  return `# ${props.metadata.title}\n${props.metadata.content}`;
-});
-const content_html = ref("");
-const toc = ref<TableOfContents>([]);
-
-const parser = computed(() => {
+const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
+const content_html = ref(""); // 解析后的 HTML 内容
+const toc = ref<TableOfContents>([]); // 文章目录
+const references = ref(""); // 参考文献内容
+const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
+const dom_parser = new DOMParser();
 
-const references = ref<Array<{ id: string, html: string }>>();
-
-watch(content, (content) => {
+watch(content, content => {
   parser.value.parse(content);
   content_html.value = parser.value.content;
   toc.value = parser.value.toc;
-  references.value = parser.value.references;
+  references.value = parser.value.references.map(ref => {
+    const doc = dom_parser.parseFromString(ref.html, 'text/html');
+    const csl_entry = doc.body.firstChild as HTMLDivElement;
+    csl_entry.id = `ref-${ref.id}`;
+    return csl_entry.outerHTML;
+  }).join(""); // 更新参考文献内容
+  if (props.metadata["references-location"]) {
+    nextTick(() => { // 若定义了锚点位置，则更新引用链接
+      document.body.querySelectorAll("a.citation").forEach(el => {
+        const a = el as HTMLAnchorElement;
+        a.setAttribute("href", `#${props.metadata['references-location']}`);
+      });
+    });
+  }
 }, {
   immediate: true
 });
@@ -64,8 +86,41 @@ const footer_html = computed(() => {
   return DefaultHTMLParser.content;
 });
 
+const mounted = ref(false);
 onMounted(() => {
-  tippy('.citation', {
+  mounted.value = true;
+  const fl = document.querySelector(".footnote-list");
+  if (props.metadata["footnotes-location"] && fl) {
+    const container = document.getElementById(props.metadata["footnotes-location"]);
+    if (container) {
+      container.appendChild(fl);
+    } else {
+      console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
+    }
+  }
+  tippy("a.footnote-ref", { // preview footnotes by hovering on footnote links
+    appendTo: document.body,
+    theme: 'translucent',
+    allowHTML: true,
+    maxWidth: 500,
+    placement: 'top',
+    interactive: true,
+    onShow(instance) {
+      const href = instance.reference.getAttribute('href');
+      let content = "No footnote content available.";
+      if (href) {
+        const id = href.replace(/^#/, '');
+        const footnote = document.getElementById(id);
+        if (
+          footnote
+        ) {
+          content = footnote.innerHTML;
+        }
+      }
+      instance.setContent(content);
+    }
+  });
+  tippy('a.citation', { // preview references by hovering on citation links
     appendTo: document.body,
     onShow(instance) {
       const cites = instance.reference.getAttribute('data-cites');
@@ -93,7 +148,6 @@ onMounted(() => {
 
 <style lang="scss">
 .blog {
-  background-color: var(--background-color);
   color: var(--text-color);
   transition: 0.3s ease-in-out;
   font-size: var(--main-font-size);
@@ -101,8 +155,8 @@ onMounted(() => {
   grid-template-rows: minmax(90vh, 1fr) auto;
   grid-template-columns: 20% 60% 20%;
   grid-template-areas:
-  "reading-list content table-of-contents"
-  "footer footer footer";
+    "reading-list content table-of-contents"
+    "footer footer footer";
 }
 
 .blog .reading-list {
@@ -111,7 +165,6 @@ onMounted(() => {
   grid-area: reading-list;
   top: 1rem;
   left: 0;
-  background-color: var(--background-color);
   color: var(--text-color);
   padding-left: 5px;
   padding-right: 10px;
@@ -125,7 +178,6 @@ onMounted(() => {
   grid-area: table-of-contents;
   top: 1rem;
   right: 0;
-  background-color: var(--background-color);
   color: var(--text-color);
   padding-left: 10px;
   padding-right: 5px;
@@ -249,5 +301,9 @@ onMounted(() => {
 .blog a {
   color: #1E90FF;
   text-decoration: underline;
+}
+
+.blog .footnotes {
+  border-top: 1px dotted var(--text-color);
 }
 </style>

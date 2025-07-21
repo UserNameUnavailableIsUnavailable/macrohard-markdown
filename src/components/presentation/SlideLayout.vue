@@ -1,17 +1,35 @@
-<!-- 幻灯片整体布局 -->
 <template>
-  <img v-if="metadata.logo" class="slide-logo" :src="metadata.logo" />
+  <!-- The brand of the presentation. -->
+  <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
   <div class="reveal">
     <div class="slides">
+      <!-- The title page, containing the presentation title, authors, and other info. -->
       <TitlePage :metadata="metadata" />
+      <!-- The main content of the presentation. -->
       <RawHTML :html="content_html" />
     </div>
   </div>
+  <!-- Some useful slide widgets, e.g., changing font size. -->
   <SlideWidgets :toggle-menu="toggle_menu" />
-  <References v-if="references.length > 0" :container-id="'references'" :references="references" />
+  <!--
+    The reference list.
+    If references-location is defined, then references are placed there;
+    otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
+  -->
+    <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
+    <Teleport style="overflow: visible; max-height: none;" v-if="metadata?.['references-location'] && references && mounted"
+      :to="`#${metadata['references-location']}`">
+      <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
+      <RawHTML :html="references" />
+    </Teleport>
+  <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `references-location`, so as not to affect the layout. -->
 </template>
 
 <script lang="ts" setup>
+const props = defineProps<{
+  metadata: Metadata
+}>();
+
 import TitlePage from './SlideTitlePage.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
@@ -23,25 +41,23 @@ import MathRenderer from '@/scripts/markdown/MathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
 import SlideWidgets from './SlideWidgets.vue';
-import References from '../RefList.vue';
 import LoadScript from '@/scripts/LoadScript';
+import tippy from 'tippy.js';
+import 'tippy.js/themes/light-border.css';
 
-// 设置全局样式
+// global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--r-main-font-size', '24px');
 document.documentElement.style.setProperty('--main-font-size', 'var(--r-main-font-size)');
 document.documentElement.style.setProperty('--background-color', 'white');
 document.documentElement.style.setProperty('--text-color', 'black');
 
-
 const parser = computed(() => {
   return new Parser(props.metadata);
-});
+}); // Markdown Parser for RevealJS
+const dom_parser = new DOMParser();
 
-const references = ref<Array<{ id: string, html: string }>>([]);
-
-const props = defineProps<{
-  metadata: Metadata
-}>();
+const mounted = ref(false);
+const references = ref("");
 
 const math_renderer = new MathRenderer({
   inline_indicator: [['$', '$'], ["\\(", "\\)"]],
@@ -56,38 +72,31 @@ const content_html = ref("");
 watch(() => props.metadata, mt => {
   parser.value.parse(mt.content);
   content_html.value = parser.value.content;
-  references.value = parser.value.references;
+  references.value = parser.value.references.map(ref => {
+    const doc = dom_parser.parseFromString(ref.html, 'text/html');
+    const csl_entry = doc.body.firstChild as HTMLDivElement;
+    csl_entry.id = `ref-${ref.id}`;
+    return csl_entry.outerHTML;
+  }).join(""); // update references
+  if (props.metadata["references-location"]) {
+    nextTick(() => { // if references-location is defined, then all citations link to that location
+      document.body.querySelectorAll("a.citation").forEach(el => {
+        const a = el as HTMLAnchorElement;
+        a.setAttribute("href", `#${props.metadata['references-location']}`);
+      });
+    });
+  }
 }, {
   immediate: true
 });
 
-declare global {
-  interface Window {
-    Reveal: typeof Reveal;
-  }
-}
-
-function isOverflowing(element: HTMLElement) {
-  return element.scrollHeight > element.clientHeight;
-}
-
-// 对于章节嵌套的情况，调整级灯片的滚动范围
-function update_nested_scroll_range() {
-  const current = Reveal.getCurrentSlide() as HTMLElement;
-  const parent = current.parentElement;
-  if (!parent || parent.tagName !== 'SECTION' || !parent.classList.contains('present')) return;
-  console.log(parent.scrollHeight, parent.clientHeight);
-  parent.style.overflowY = isOverflowing(parent) ? 'scroll' : 'hidden';
-  parent.scrollTop = 0;
-}
-
+// re-layout the slides when the window is fullscreened
 function on_fullscreen_change() {
   Reveal.layout();
 }
 
-const toggle_menu = ref();
-
-const onResize = () => {
+// Adjust the code block on font size change
+function adjust_code_block_on_font_size_change() {
   document.body.querySelectorAll(".line-highlight").forEach((_) => {
     const el = _ as HTMLElement;
     el.classList.remove("line-highlight");
@@ -99,7 +108,65 @@ const onResize = () => {
 
 };
 
+const toggle_menu = ref(); // The togglable menu
+
 onMounted(() => {
+  mounted.value = true;
+  const fl = document.querySelector(".footnote-list");
+  // If footnotes-location is defined, move footnotes to that location
+  if (props.metadata["footnotes-location"] && fl) {
+    const container = document.getElementById(props.metadata["footnotes-location"]);
+    if (container) {
+      container.appendChild(fl);
+    } else {
+      console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
+    }
+  }
+  tippy("a.footnote-ref", {
+    appendTo: document.body,
+    theme: 'light-border',
+    allowHTML: true,
+    maxWidth: 500,
+    placement: 'top',
+    interactive: true,
+    onShow(instance) {
+      const href = instance.reference.getAttribute('href');
+      let content = "No footnote content available.";
+      if (href) {
+        const id = href.replace(/^#/, '');
+        const footnote = document.getElementById(id);
+        if (
+          footnote
+        ) {
+          content = footnote.innerHTML;
+        }
+      }
+      instance.setContent(content);
+    }
+  });
+  tippy('a.citation', { // preview references by hovering on citation links
+    appendTo: document.body,
+    onShow(instance) {
+      const cites = instance.reference.getAttribute('data-cites');
+      if (cites) {
+        const ids = cites.split(' ');
+        const entries = ids.map(id => document.getElementById(`ref-${id}`));
+        const items = new Array<string>();
+        for (const entry of entries) {
+          if (entry) {
+            items.push(entry.outerHTML);
+          }
+        }
+        instance.setContent(items.join(''));
+      } else {
+        instance.setContent('No references found.');
+      }
+    },
+    allowHTML: true,
+    interactive: true,
+    theme: 'light-border',
+    placement: "bottom",
+  });
   nextTick(async () => {
     try {
       await LoadScript("/assets/reveal.js-menu/menu.js")
@@ -111,7 +178,7 @@ onMounted(() => {
       });
       code_highlighter.keep_compatibility_with_rmd();
       await code_highlighter.highlight_all();
-      document.addEventListener("resize", onResize);
+      document.addEventListener("resize", adjust_code_block_on_font_size_change);
       await math_renderer.render_all();
       Reveal.initialize({
         // @ts-expect-error RevealMenu is mounted on window
@@ -133,7 +200,7 @@ onMounted(() => {
           titleSelector: "h1, h2, h3, h4, h5, h6",
         }
       });
-      toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ 的获取插件方式
+      toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ way of retrieving a plugin
       document.addEventListener('fullscreenchange', on_fullscreen_change);
     } catch (error) {
       console.error(error);
@@ -143,7 +210,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('fullscreenchange', on_fullscreen_change);
-  document.removeEventListener("resize", onResize);
+  document.removeEventListener("resize", adjust_code_block_on_font_size_change);
 });
 </script>
 
@@ -157,14 +224,13 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   font-size: var(--main-font-size);
-  transition: 0.3s ease-in-out;
 }
 
 .reveal>.slides section {
   text-align: left;
 }
 
-.slide-logo {
+.slide-brand {
   position: fixed;
   top: 5px;
   right: 5px;
@@ -276,4 +342,11 @@ onUnmounted(() => {
   text-decoration: underline;
 }
 
+.reveal>.slides .footnotes {
+  display: none;
+}
+
+.reveal>.slides .footnote-list:not(section .footnote-list) {
+  display: none;
+}
 </style>

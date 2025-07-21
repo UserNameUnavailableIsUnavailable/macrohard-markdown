@@ -17,7 +17,7 @@ type Options = {
 export default class MathRenderer {
   private options_: Options = {
     type: "MathJax3",
-    url: 'https://lf3-cdn-tos.bytecdntp.com/cdn/expire-1-M/mathjax/3.2.0/es5/tex-chtml-full.js',
+    url: 'https://cdn.bootcdn.net/ajax/libs/mathjax/3.2.2/es5/tex-chtml-full.min.js',
     inline_indicator: [['$', '$'], ['\\(', '\\)']],
     block_indicator: [['$$', '$$'], ['\\[', '\\]']],
     processEscapes: true
