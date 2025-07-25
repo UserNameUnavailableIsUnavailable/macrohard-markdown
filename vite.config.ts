@@ -14,7 +14,7 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import mime from 'mime';
 
 const SERVER_ROOT = PATH.normalize(PATH.dirname(__filename));
-const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-blog"));
+const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-show"));
 
 function getRelativePath(path: string) {
   if (PATH.isAbsolute(path)) {
@@ -65,6 +65,8 @@ function generateMetadata(file_path: string) {
   const rmd_path = file_path.replace(/json$/, "rmd"); // 用于获取 rmd 文件
   const qmd_path = file_path.replace(/json$/, "qmd"); // 用于获取 qmd 文件
   let json: Record<string, string | null> = {
+    "@context": "https://schema.org",
+    "@type": "Markdown",
     title: "404 Not Found",
     content: "😱😱😱😱😱"
   };
@@ -181,7 +183,7 @@ function middleware() {
           const template = FS.readFileSync(templatePath, 'utf-8');
           const doc = DOMParser.parse(template);
           const scriptEl = new HTMLElement("script", {}, "");
-          scriptEl.setAttribute("type", "application/json");
+          scriptEl.setAttribute("type", "application/ld+json");
           scriptEl.setAttribute("id", "__metadata__");
           doc.querySelector("head")?.appendChild(scriptEl);
           const json = generateMetadata(requested_path.replace(/\.html$/, ".json"));

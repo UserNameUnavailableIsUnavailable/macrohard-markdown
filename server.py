@@ -60,7 +60,12 @@ def retrieve_metadata(metadata: dict[str, str], absolute_directory: pathlib.Posi
 def generate_json(json_path: pathlib.PurePosixPath):
     assert(json_path.is_absolute()) # /foo/bar/json
     assert(json_path.suffix == ".json") # 必须是对 json 文件的请求
-    obj: dict[str, str] = { "title": "404 Not Found", "content": "🙂" } # 默认值
+    obj: dict[str, str] = {
+        "@context": "https://schema.org",
+        "@type": "Markdown",
+        "title": "404 Not Found",
+        "content": "🙂"
+    } # 默认值
     markdown_paths = [json_path.with_suffix('.qmd'), json_path.with_suffix('.rmd'), json_path.with_suffix('.md')]
     markdown_path = None
     local_markdown_path = None
@@ -122,7 +127,7 @@ def handle(url_path=''):
             with html_template.open(mode='r', encoding='utf-8') as file:
                 content = file.read()
                 soup = BeautifulSoup(content, 'html.parser')
-                script = soup.new_tag("script", id="__metadata__", type="application/json") # 创建 JSON 脚本标签，保存 JSON 元数据
+                script = soup.new_tag("script", id="__metadata__", type="application/ld+json") # 创建 JSON 脚本标签，保存 JSON 元数据
                 soup.find("head").append(script)
                 metadata = generate_json(requested_path.with_suffix('.json'))
                 script.string = json.dumps(metadata, ensure_ascii=False)
