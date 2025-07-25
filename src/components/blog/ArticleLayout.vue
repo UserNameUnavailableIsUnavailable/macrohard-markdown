@@ -43,7 +43,7 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import Footer from './ArticleFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
-import 'tippy.js/themes/translucent.css';
+import 'tippy.js/themes/material.css';
 
 const props = defineProps<{
   metadata: Metadata
@@ -89,7 +89,7 @@ const footer_html = computed(() => {
 const mounted = ref(false);
 onMounted(() => {
   mounted.value = true;
-  const fl = document.querySelector(".footnote-list");
+  const fl = document.querySelector(".footnote-list") as HTMLElement | null;
   if (props.metadata["footnotes-location"] && fl) {
     const container = document.getElementById(props.metadata["footnotes-location"]);
     if (container) {
@@ -97,10 +97,14 @@ onMounted(() => {
     } else {
       console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
     }
+  } else {
+    if (fl) {
+      fl.style.border = "2px dashed var(--text-color)";
+    }
   }
   tippy("a.footnote-ref", { // preview footnotes by hovering on footnote links
     appendTo: document.body,
-    theme: 'translucent',
+    theme: 'material',
     allowHTML: true,
     maxWidth: 500,
     placement: 'top',
@@ -140,7 +144,7 @@ onMounted(() => {
     },
     allowHTML: true,
     interactive: true,
-    theme: 'translucent',
+    theme: 'material',
     placement: "bottom",
   });
 });

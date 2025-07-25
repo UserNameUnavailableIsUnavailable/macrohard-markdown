@@ -37,8 +37,6 @@ export type TableOfContentsItem = {
 
 export type TableOfContents = TableOfContentsItem[];
 
-const dom_parser = new DOMParser();
-
 export class Parser {
   private parser_: MarkdownIt;
   private content_: string = "";

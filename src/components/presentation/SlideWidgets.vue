@@ -2,15 +2,17 @@
 <template>
   <Teleport to="body">
     <div ref="leftWidgets" class="left-widgets">
-      <button class="tool" id="__FONT_SIZE_RESET__" description="reset font size" @click="reset_font_size">↺</button>
-      <button class="tool" id="__FONT_SIZE_UP__" description="increase font size" @click="increase_font_size">+</button>
-      <button class="tool" id="__FONT_SIZE_DOWN__" description="decrease font size" @click="decrease_font_size">-</button>
-      <button class="tool" id="__FULL_SCREEN__" description="toggle full screen (F11)"
-        @click="toggle_full_screen">🖵</button>
+      <button ref="overviewButton" v-show="toggleOverview" class="slide-widget" id="__OVERVIEW__" description="overview" @click="toggleOverview?.()">§</button>
+      <button class="slide-widget" id="__FULLSCREEN__" description="fullscreen (F11)" @click="toggleFullscreen">🖵</button>
+      <button class="slide-widget" id="__FONT_SIZE_RESET__" description="reset font size" @click="resetFontSize">↺</button>
+      <button class="slide-widget" id="__FONT_SIZE_UP__" description="increase font size" @click="increaseFontSize">+</button>
+      <button class="slide-widget" id="__FONT_SIZE_DOWN__" description="decrease font size"
+        @click="decreaseFontSize">-</button>
       <!-- 直接将描述文本放入 body 中，位置设为 fixed 并调整 z-index 确保能够显示在所有内容上方 -->
+      <button v-show="toggleHelp" class="slide-widget" id="__SHORTCUTS_HELP__" description="shortcuts help" @click="toggleHelp?.()">?</button>
     </div>
-    <div ref="bottomWidgets" class="bottom-widgets" v-if="toggleMenu">
-      <button id="__MENU_BUTTON__" class="tool" @click="toggleMenu($event)" description="menu">
+    <div ref="bottomWidgets" class="bottom-widgets" v-show="toggleMenu">
+      <button id="__MENU_BUTTON__" class="slide-widget" @click="toggleMenu?.()" description="menu">
         <svg xmlns="http://www.w3.org/2000/svg" fill="rgb(42, 118, 221)" class="bi bi-list" viewBox="0 0 16 16">
           <path fill-rule="evenodd"
             d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z" />
@@ -24,10 +26,12 @@
 import tippy from 'tippy.js';
 import 'tippy.js/dist/tippy.css';
 import 'tippy.js/themes/translucent.css';
-import { ref, watch } from 'vue';
+import { onMounted, ref } from 'vue';
 
 const props = defineProps<{
   toggleMenu?: (e?: Event) => void;
+  toggleHelp?: () => void;
+  toggleOverview?: () => void;
 }>();
 
 const root = document.documentElement;
@@ -53,13 +57,13 @@ function change_font_size(from: number, to: number, duration: number) {
   requestAnimationFrame(step);
 }
 
-const increase_font_size = () => {
+const increaseFontSize = () => {
   const currentSize = parseFloat(getComputedStyle(root).getPropertyValue('--main-font-size'));
   change_font_size(currentSize, currentSize + 1, 150);
   window.dispatchEvent(new Event('resize'));
 }
 
-const decrease_font_size = () => {
+const decreaseFontSize = () => {
   const currentSize = parseFloat(
     getComputedStyle(root).
       getPropertyValue('--r-main-font-size')
@@ -68,13 +72,13 @@ const decrease_font_size = () => {
   window.dispatchEvent(new Event('resize'));
 }
 
-const reset_font_size = () => {
+const resetFontSize = () => {
   const currentSize = parseFloat(getComputedStyle(root).getPropertyValue('--main-font-size'));
   change_font_size(currentSize, DEFAULT_FONT_SIZE, 150);
   window.dispatchEvent(new Event('resize'));
 }
 
-const toggle_full_screen = () => {
+const toggleFullscreen = () => {
   const doc = document as {
     fullscreenElement?: Element | null;
     webkitFullscreenElement?: Element | null;
@@ -122,49 +126,26 @@ const toggle_full_screen = () => {
 
 const leftWidgets = ref<HTMLDivElement | null>(null);
 
-watch(leftWidgets, widgets => {
-  if (widgets) {
-    // Initialize tippy.js for each widget
-    let widget = widgets.firstChild as HTMLElement | null;
-    while (widget) {
-      tippy(widget, {
-        appendTo: document.body,
-        content: (reference) => {
-          const description = reference.getAttribute("description");
-          return description ? description : "";
-        },
-        allowHTML: true,
-        interactive: true,
-        theme: 'translucent',
-        placement: "right",
-      });
-      widget = widget.nextElementSibling as HTMLElement | null;
-    }
-  }
-}, { immediate: true });
 
 const bottomWidgets = ref<HTMLDivElement | null>(null);
 
-watch(bottomWidgets, widgets => {
-  if (widgets) {
-    // Initialize tippy.js for each widget
-    let widget = widgets.firstChild as HTMLElement | null;
-    while (widget) {
-      tippy(widget, {
-        appendTo: document.body,
-        content: (reference) => {
-          const description = reference.getAttribute("description");
-          return description ? description : "";
-        },
-        allowHTML: true,
-        interactive: true,
-        theme: 'translucent',
-        placement: "top",
-      });
-      widget = widget.nextElementSibling as HTMLElement | null;
+
+onMounted(() => {
+  tippy("button.slide-widget", {
+    allowHTML: true,
+    theme: "translucent",
+    placement: "right",
+    interactive: true,
+    onShow(instance) {
+      const description = instance.reference.getAttribute('description');
+      if (description) {
+        instance.setContent(description);
+      } else {
+        instance.setContent("No description available.");
+      }
     }
-  }
-}, {immediate: true});
+  });
+})
 </script>
 
 <style scoped>
@@ -187,7 +168,7 @@ watch(bottomWidgets, widgets => {
   bottom: 10px;
 }
 
-button.tool {
+button.slide-widget {
   padding: 0;
   display: block;
   width: 30px;
@@ -225,11 +206,11 @@ button.tool {
   background-color: #0c3691;
 }
 
-#__FULL_SCREEN__ {
+#__FULLSCREEN__ {
   background-color: #fa0092;
 }
 
-#__FULL_SCREEN__:hover {
+#__FULLSCREEN__:hover {
   background-color: #d243e6;
 }
 
@@ -237,6 +218,22 @@ button.tool {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+#__SHORTCUTS_HELP__ {
+  background-color: #b1c6f1;
+}
+
+#__SHORTCUTS_HELP__:hover {
+  background-color: #8da9d6;
+}
+
+#__OVERVIEW__ {
+  background-color: #f1b1b1;
+}
+
+#__OVERVIEW__:hover {
+  background-color: #d68d8d;
 }
 
 button.description {

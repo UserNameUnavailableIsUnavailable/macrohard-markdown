@@ -9,19 +9,28 @@
       <div class="column" v-for="institute in institute_html" :key="institute" v-html="institute"></div>
     </div>
     <div class="additional" v-if="metadata['additional']">
-      <p v-for="item in metadata['additional']" :key="item">{{ item }}</p>
+      <RawHTML v-for="item in additional" :key="item" :html="item"></RawHTML>
     </div>
   </section>
 </template>
 
 <script lang="ts" setup>
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import { DefaultRevealJSParser } from '@/scripts/markdown/Parser';
+import RawHTML from '@/components/RawHTML.vue';
+import { DefaultHTMLParser, DefaultRevealJSParser } from '@/scripts/markdown/Parser';
 import { computed } from 'vue';
 
   const props = defineProps<{
     metadata: Metadata
   }>();
+
+  const additional = computed(() => {
+    if (!props.metadata.additional) return [];
+    return props.metadata.additional.map(item => {
+      DefaultHTMLParser.parse(item);
+      return DefaultHTMLParser.content;
+    });
+  });
 
   const title_html = computed(() => {
     DefaultRevealJSParser.parse(props.metadata.title);
@@ -59,8 +68,8 @@ import { computed } from 'vue';
 
 </script>
 
-<style>
-#title-slide {
+<style lang="scss" scoped>
+.reveal>.slides #title-slide {
   display: flex !important;
   flex-direction: column;
   justify-content: center;
@@ -69,18 +78,17 @@ import { computed } from 'vue';
   text-align: center;
 }
 
-.additional {
-  width: 75%;
-  display: flex;
+.reveal>.slides div.additional {
+  width: 80%;
   position: absolute;
-  flex-direction: column;
+  display: flex;
   bottom: 0;
   left: 0;
-  justify-content: flex-end;
-  align-items: flex-start; /* left align flex children */
-  text-align: left;        /* left align text */
-  padding-left: 5%;
-  padding-right: 5%;
+  flex-direction: column; // vertical layout
+  flex-wrap: wrap; // typically, one should not define too many additional items
+  justify-content: flex-end; // from bottom to top
+  align-items: flex-start; // left align
+  text-align: left;
   border-top: 2px solid #0d4eff;
 }
 </style>

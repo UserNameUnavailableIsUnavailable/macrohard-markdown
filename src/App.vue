@@ -10,17 +10,19 @@
 <script lang="ts" setup>
 import ArticleLayout from '@/components/blog/ArticleLayout.vue';
 import ImageViewer from './components/ImageViewer.vue';
-import { onMounted, ref } from 'vue';
+import { onMounted, computed } from 'vue';
 import SlideLayout from './components/presentation/SlideLayout.vue';
 import type { Metadata } from './scripts/markdown/Metadata';
 
-const metadata = ref<Metadata>();
-
-const metadata_tag = document.getElementById("__metadata__");
-if (metadata_tag) {
-  const text_content = metadata_tag.textContent ? metadata_tag.textContent : "{}";
-  metadata.value = JSON.parse(text_content) as Metadata;
-}
+const metadata = computed(() => {
+  const metadataTag = document.getElementById("__metadata__");
+  if (metadataTag) {
+    const textContent = metadataTag.textContent ? metadataTag.textContent : "{}";
+    const metadata = JSON.parse(textContent) as Metadata;
+    return metadata;
+  }
+  return null;
+});
 
 // @ts-expect-error this plugin provides no type info
 import mermaid from "https://cdn.bootcdn.net/ajax/libs/mermaid/11.7.0/mermaid.esm.mjs";
@@ -71,18 +73,4 @@ onMounted(() => {
 <style lang="scss">
 @use "@/styles/default.scss";
 @use "@/styles/custom-container.scss";
-
-@font-face {
-  font-family: "code";
-  src: url("/fonts/CascadiaCode.woff2");
-}
-
-:not(pre)>code[class*=language-],
-// 内联代码
-pre[class*=language-]>code[class*=language-] {
-  // 代码块
-  color: inherit;
-  font-family: "code", sans-serif;
-  font-variant-ligatures: common-ligatures discretionary-ligatures historical-ligatures contextual; // 启用所有连字特性
-}
 </style>

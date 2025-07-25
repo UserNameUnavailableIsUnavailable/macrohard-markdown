@@ -10,7 +10,7 @@
     </div>
   </div>
   <!-- Some useful slide widgets, e.g., changing font size. -->
-  <SlideWidgets :toggle-menu="toggle_menu" />
+  <SlideWidgets :toggle-menu="toggle_menu" :toggle-help="toggle_help" :toggle-overview="toggle_overview" />
   <!--
     The reference list.
     If references-location is defined, then references are placed there;
@@ -46,7 +46,7 @@ import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
 
 // global styles, see @/styles/default.scss
-document.documentElement.style.setProperty('--r-main-font-size', '24px');
+document.documentElement.style.setProperty('--r-main-font-size', '20px');
 document.documentElement.style.setProperty('--main-font-size', 'var(--r-main-font-size)');
 document.documentElement.style.setProperty('--background-color', 'white');
 document.documentElement.style.setProperty('--text-color', 'black');
@@ -109,25 +109,30 @@ function adjust_code_block_on_font_size_change() {
 };
 
 const toggle_menu = ref(); // The togglable menu
+const toggle_help = ref();
+const toggle_overview = ref();
 
 onMounted(() => {
   mounted.value = true;
-  const fl = document.querySelector(".footnote-list");
+  const fl = document.querySelector(".footnote-list") as HTMLElement | null;
   // If footnotes-location is defined, move footnotes to that location
   if (props.metadata["footnotes-location"] && fl) {
     const container = document.getElementById(props.metadata["footnotes-location"]);
     if (container) {
       container.appendChild(fl);
+      fl.style.setProperty("display", "block"); // show footnotes
     } else {
+      fl.style.setProperty("display", "none"); // hide footnotes
       console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
     }
+  } else {
+    fl?.style.setProperty("display", "none"); // hide footnotes by default
   }
   tippy("a.footnote-ref", {
     appendTo: document.body,
     theme: 'light-border',
     allowHTML: true,
     maxWidth: 500,
-    placement: 'top',
     interactive: true,
     onShow(instance) {
       const href = instance.reference.getAttribute('href');
@@ -201,6 +206,8 @@ onMounted(() => {
         }
       });
       toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ way of retrieving a plugin
+      toggle_help.value = Reveal.toggleHelp;
+      toggle_overview.value = Reveal.toggleOverview;
       document.addEventListener('fullscreenchange', on_fullscreen_change);
     } catch (error) {
       console.error(error);
@@ -316,11 +323,16 @@ onUnmounted(() => {
 .reveal>.slides figure {
   display: block;
   max-width: 100%;
+  max-height: 100%;
+  overflow: visible;
 }
 
 .reveal>.slides img {
-  display: inline;
+  display: inline-block;
   max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
 }
 
 .reveal>.slides th,
@@ -343,10 +355,6 @@ onUnmounted(() => {
 }
 
 .reveal>.slides .footnotes {
-  display: none;
-}
-
-.reveal>.slides .footnote-list:not(section .footnote-list) {
   display: none;
 }
 </style>

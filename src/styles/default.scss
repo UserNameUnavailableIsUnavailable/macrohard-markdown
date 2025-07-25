@@ -11,6 +11,11 @@ body {
   margin: 0;
 }
 
+img {
+  max-width: 100%;
+  height: auto;
+}
+
 .footnote-backref {
   text-decoration: none;
   display: none;
@@ -39,4 +44,19 @@ div.csl-right-inline {
   box-sizing: border-box;
   white-space: pre-line;
   /* preserve line breaks if present */
+}
+
+
+@font-face {
+  font-family: "code";
+  src: url("/fonts/CascadiaCode.woff2");
+}
+
+:not(pre)>code[class*=language-],
+// 内联代码
+pre[class*=language-]>code[class*=language-] {
+  // 代码块
+  color: inherit;
+  font-family: "code", sans-serif;
+  font-variant-ligatures: common-ligatures discretionary-ligatures historical-ligatures contextual; // 启用所有连字特性
 }
