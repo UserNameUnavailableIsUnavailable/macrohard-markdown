@@ -19,14 +19,20 @@ const metadata = computed(() => {
   if (metadataTag) {
     const textContent = metadataTag.textContent ? metadataTag.textContent : "{}";
     const metadata = JSON.parse(textContent) as Metadata;
+    if (metadata.base) {
+      console.log("Setting base URL:", metadata.base);
+      // 如果设置了 base，则在 HTML 头部添加 <base> 标签
+      const baseTag = document.createElement("base");
+      baseTag.href = `${window.location.origin}/${metadata.base}`;
+      document.head.appendChild(baseTag);
+    }
     return metadata;
   }
   return null;
 });
 
 // @ts-expect-error this plugin provides no type info
-import mermaid from "https://cdn.bootcdn.net/ajax/libs/mermaid/11.7.0/mermaid.esm.mjs";
-
+import mermaid from "https://cdn.bootcdn.net/ajax/libs/mermaid/11.9.0/mermaid.esm.mjs"
 mermaid.initialize({
   startOnLoad: false,
   theme: "default",

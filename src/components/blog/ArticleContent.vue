@@ -15,7 +15,7 @@ const math_renderer = new MathRenderer({
 const code_highlighter = new CodeHighlighter();
 
 const props = defineProps<{
-  html: string
+  html: string,
 }>();
 const content_html = ref("");
 watch(() => props.html, (html) => {
@@ -27,9 +27,3 @@ watch(() => props.html, (html) => {
   });
 }, { immediate: true });
 </script>
-
-<style scoped>
-.BlogContent {
-  margin-left: 2em;
-}
-</style>

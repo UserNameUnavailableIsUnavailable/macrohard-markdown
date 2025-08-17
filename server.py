@@ -12,12 +12,12 @@ import argparse
 SCRIPT_ROOT = pathlib.Path(__file__).parent # 脚本文件所在路径
 SERVER_ROOT = SCRIPT_ROOT / "dist" # 服务器根目录
 DOCUMENT_ROOT = SCRIPT_ROOT.parent / "macrohard-blog" # 文档路径
-PORT = 8080
+PORT = 9999
 
-parser = argparse.ArgumentParser(description="Start the server")
-parser.add_argument("--port", type=int, default=PORT, help="Port to run the server on")
+parser = argparse.ArgumentParser(description="Start the server.")
+parser.add_argument("--port", type=int, default=PORT, help="Port to run the server on.")
 parser.add_argument("--server-root", type=str, default=str(SERVER_ROOT), help="Root directory for the server")
-parser.add_argument("--document-root", type=str, default=str(DOCUMENT_ROOT), help="Root directory for the documents")
+parser.add_argument("--document-root", type=str, default=str(DOCUMENT_ROOT), help="Root directory for the documents.")
 args = parser.parse_args()
 
 PORT = args.port
@@ -64,10 +64,10 @@ def generate_json(json_path: pathlib.PurePosixPath):
         "@context": "https://schema.org",
         "@type": "Markdown",
         "title": "404 Not Found",
-        "content": "🙂"
+        "content": "🙂",
     } # 默认值
     markdown_paths = [json_path.with_suffix('.qmd'), json_path.with_suffix('.rmd'), json_path.with_suffix('.md')]
-    markdown_path = None
+    markdown_path = pathlib.PurePosixPath('/')
     local_markdown_path = None
     for path in markdown_paths:
         assert(path.is_absolute()) # 确保是绝对路径
@@ -110,10 +110,11 @@ def generate_json(json_path: pathlib.PurePosixPath):
 app = Flask(__name__)
 CORS(app)
 @app.route('/')
-@app.route('/<path:url_path>', methods=['GET'])
+@app.route(f'/<path:url_path>', methods=['GET'])
 def handle(url_path=''):
     host = request.host_url
     requested_path = pathlib.PurePosixPath('/') / url_path
+    print(f"Requested path: {requested_path}")
     assert(requested_path.is_absolute()) # 确保是绝对路径
     local_requested_path = get_local_path(requested_path, local_root=DOCUMENT_ROOT) # 获取本地请求路径
     if local_requested_path.is_dir(): # 请求的是某个路径

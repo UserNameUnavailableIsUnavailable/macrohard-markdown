@@ -1,8 +1,0 @@
----
-title: 基于 [Markdown-It](https://github.com/markdown-it/markdown-it) 的 R Markdown 扩展语法实现
-sidebar: null
----
-
-[Markdown 转换为博客](./blog.html)
-
-[Markdown 转换为幻灯片（RevealJS）](./presentation.html)
