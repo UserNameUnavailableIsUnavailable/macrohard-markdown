@@ -14,10 +14,10 @@ type Options = {
   processEscapes: boolean // 是否处理转义字符
 }
 
-export default class MathRenderer {
+export default class AsyncMathRenderer {
   private options_: Options = {
     type: "MathJax3",
-    url: 'https://cdn.bootcdn.net/ajax/libs/mathjax/3.2.2/es5/tex-chtml-full.min.js',
+    url: 'https://cdn.macrohard.fun/assets/node_modules/mathjax/es5/tex-chtml-full.js',
     inline_indicator: [['$', '$'], ['\\(', '\\)']],
     block_indicator: [['$$', '$$'], ['\\[', '\\]']],
     processEscapes: true
@@ -34,6 +34,7 @@ export default class MathRenderer {
             typeset: false
           },
           tex: {
+            tags: "ams",
             inlineMath: this.options_.inline_indicator,
             displayMath: this.options_.block_indicator,
             processEscapes: this.options_.processEscapes

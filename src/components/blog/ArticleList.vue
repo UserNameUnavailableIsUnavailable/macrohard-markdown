@@ -15,6 +15,7 @@
 <script lang="ts" setup>
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import Item from './ArticleListItem.vue';
+import { Transition } from 'vue';
 
 const props = defineProps<{
   metadata: Metadata

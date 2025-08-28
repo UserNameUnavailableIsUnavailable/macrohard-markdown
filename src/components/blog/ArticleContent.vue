@@ -4,15 +4,20 @@
 </template>
 
 <script lang="ts" setup>
-import { watch, ref, nextTick } from 'vue';
-import MathRenderer from '@/scripts/markdown/MathRenderer';
+import { watch, ref, nextTick, inject } from 'vue';
+import AsyncMathRenderer from '@/scripts/markdown/AsyncMathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 
-const math_renderer = new MathRenderer({
+const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
+
+const math_renderer = new AsyncMathRenderer({
+  url: `${__CDN_ROOT__}mathjax/es5/tex-chtml-full.js`,
   inline_indicator: [['$', '$'], ["\\(", "\\)"]],
   block_indicator: [["$$", "$$"], ["\\[", "\\]"]]
 });
-const code_highlighter = new CodeHighlighter();
+const code_highlighter = new CodeHighlighter({
+  assetsRoot: `${__CDN_ROOT__}prismjs/`
+});
 
 const props = defineProps<{
   html: string,

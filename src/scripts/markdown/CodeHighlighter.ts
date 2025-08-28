@@ -17,12 +17,12 @@ declare global {
 
 type Options = {
   theme?: string
-  cdn_root?: string
+  assetsRoot?: string
 }
 
 export default class CodeHighlighter {
   private promises_: Promise<void>[]
-  private cdn_root = "https://cdn.bootcdn.net/ajax/libs/prism/1.30.0/"
+  private assets_root = "https://cdn.macrohard.fun/assets/node_modules/prismjs/";
   private plugins_: Map<number, Plugin> = new Map<number, Plugin>([
     [
       0,
@@ -79,7 +79,7 @@ export default class CodeHighlighter {
         dependencies: [0, 1],
         js_url: "plugins/autoloader/prism-autoloader.min.js",
         after_load: () => {
-          window.Prism.plugins.autoloader.languages_path = this.cdn_root + 'components/'
+          window.Prism.plugins.autoloader.languages_path = this.assets_root + 'components/'
         }
       } as Plugin
     ],
@@ -93,8 +93,8 @@ export default class CodeHighlighter {
     ]
   ]);
   constructor(options?: Options) {
-    if (options?.cdn_root) {
-      this.cdn_root = options.cdn_root;
+    if (options?.assetsRoot) {
+      this.assets_root = options.assetsRoot;
     }
     if (options?.theme) {
       this.plugins_.forEach(plugin => {
@@ -120,13 +120,13 @@ export default class CodeHighlighter {
             plugin.before_load?.() // 加载前的操作
             const link = document.createElement("link")
             link.rel = "stylesheet"
-            link.href = this.cdn_root + plugin.css_url
+            link.href = this.assets_root + plugin.css_url
             document.head.appendChild(link)
           }
           if (plugin.js_url) {
             const script = document.createElement("script")
             script.async = true
-            script.src = this.cdn_root + plugin.js_url
+            script.src = this.assets_root + plugin.js_url
             console.log(script.src)
             script.onload = () => {
               resolve() // 加载成功兑现

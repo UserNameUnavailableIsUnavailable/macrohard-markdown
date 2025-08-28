@@ -7,6 +7,10 @@
 <script lang="ts" setup>
 import { nextTick, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 
+const props = defineProps<{
+  assetsRoot: string
+}>();
+
 declare class Viewer {
   constructor(e: HTMLElement, opt: unknown);
   public static noConflict(): void;
@@ -21,8 +25,8 @@ let busy = false; // 是否处于忙状态，即正在显示图片
 const image_src = ref("");
 const image_alt = ref("");
 
-const script_src = "https://cdn.bootcdn.net/ajax/libs/viewerjs/1.11.7/viewer.min.js";
-const style_src = "https://cdn.bootcdn.net/ajax/libs/viewerjs/1.11.7/viewer.min.css";
+const script_src = `${props.assetsRoot}viewer.min.js`;
+const style_src = `${props.assetsRoot}viewer.min.css`;
 
 let viewer: Viewer|undefined;
 

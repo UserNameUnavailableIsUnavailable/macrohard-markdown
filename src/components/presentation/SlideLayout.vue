@@ -31,13 +31,13 @@ const props = defineProps<{
 }>();
 
 import TitlePage from './SlideTitlePage.vue';
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
 // @ts-expect-error this plugin provides no type info
 import Reveal from 'reveal.js/dist/reveal.js';
 import 'reveal.js/dist/reveal.css';
 import { Parser } from '@/scripts/markdown/Parser';
-import MathRenderer from '@/scripts/markdown/MathRenderer';
+import AsyncMathRenderer from '@/scripts/markdown/AsyncMathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
 import SlideWidgets from './SlideWidgets.vue';
@@ -58,13 +58,16 @@ const dom_parser = new DOMParser();
 
 const mounted = ref(false);
 const references = ref("");
+const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
 
-const math_renderer = new MathRenderer({
+const math_renderer = new AsyncMathRenderer({
+  url: `${__CDN_ROOT__}mathjax/es5/tex-chtml-full.js`,
   inline_indicator: [['$', '$'], ["\\(", "\\)"]],
   block_indicator: [["$$", "$$"], ["\\[", "\\]"]]
 });
 const code_highlighter = new CodeHighlighter({
-  theme: "themes/prism.min.css"
+  theme: "themes/prism.min.css",
+  assetsRoot: `${__CDN_ROOT__}prismjs/`
 });
 
 const content_html = ref("");

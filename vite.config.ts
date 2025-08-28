@@ -217,15 +217,6 @@ export default defineConfig({
     vue(),
     vueDevTools(),
     middleware(),
-    // 若 CDN 不稳定，构建时使用本地资源
-    // viteStaticCopy({
-    //   targets: [
-    //     {
-    //       src: "node_modules/prismjs/",
-    //       dest: "assets/prism",
-    //     },
-    //   ],
-    // }),
   ],
   resolve: {
     alias: {
