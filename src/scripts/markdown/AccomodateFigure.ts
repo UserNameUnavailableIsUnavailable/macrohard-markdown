@@ -11,7 +11,7 @@ export default function (md: MarkdownIt) {
           token.attrs?.forEach(e => {
             attr_list.push(`${e[0]}="${e[1]}"`);
           });
-          return `<img ${attr_list.join(' ')} />\n`;
+          return `<img ${attr_list.join(' ')} markdown-image />\n`;
         }
         // 渲染 token 的子元素用 renderInline
         const caption_html = self.renderInline(token.children as Token[], options, env)
@@ -27,7 +27,7 @@ export default function (md: MarkdownIt) {
             attr_list.push(`${e[0]}="${e[1]}"`);
           }
         });
-        const ret = `<figure ${attr_list.join(' ')}>\n<img src="${src}" alt="${p.textContent}" ${attr_list.join(' ')} />\n<figcaption>${caption_html}</figcaption>\n</figure>`;
+        const ret = `<figure ${attr_list.join(' ')}>\n<img src="${src}" alt="${p.textContent}" ${attr_list.join(' ')} markdown-image />\n<figcaption>${caption_html}</figcaption>\n</figure>`;
         return ret;
     };
 }

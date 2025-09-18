@@ -2,20 +2,43 @@
 <template>
   <Teleport to="body">
     <div ref="leftWidgets" class="left-widgets">
-      <button ref="overviewButton" v-show="toggleOverview" class="slide-widget" id="__OVERVIEW__" description="overview" @click="toggleOverview?.()">§</button>
-      <button class="slide-widget" id="__FULLSCREEN__" description="fullscreen (F11)" @click="toggleFullscreen">🖵</button>
-      <button class="slide-widget" id="__FONT_SIZE_RESET__" description="reset font size" @click="resetFontSize">↺</button>
-      <button class="slide-widget" id="__FONT_SIZE_UP__" description="increase font size" @click="increaseFontSize">+</button>
+      <button ref="overviewButton" v-show="toggleOverview" class="slide-widget" id="__OVERVIEW__" description="overview"
+        @click="toggleOverview?.()">§</button>
+      <button class="slide-widget" id="__FULLSCREEN__" description="fullscreen (F11)"
+        @click="toggleFullscreen">🖵</button>
+      <button class="slide-widget" id="__FONT_SIZE_RESET__" description="reset font size"
+        @click="resetFontSize">↺</button>
+      <button class="slide-widget" id="__FONT_SIZE_UP__" description="increase font size"
+        @click="increaseFontSize">+</button>
       <button class="slide-widget" id="__FONT_SIZE_DOWN__" description="decrease font size"
         @click="decreaseFontSize">-</button>
       <!-- 直接将描述文本放入 body 中，位置设为 fixed 并调整 z-index 确保能够显示在所有内容上方 -->
-      <button v-show="toggleHelp" class="slide-widget" id="__SHORTCUTS_HELP__" description="shortcuts help" @click="toggleHelp?.()">?</button>
+      <button v-show="toggleHelp" class="slide-widget" id="__SHORTCUTS_HELP__" description="shortcuts help"
+        @click="toggleHelp?.()">?</button>
     </div>
-    <div ref="bottomWidgets" class="bottom-widgets" v-show="toggleMenu">
-      <button id="__MENU_BUTTON__" class="slide-widget" @click="toggleMenu?.()" description="menu">
+    <div ref="bottomWidgets" class="bottom-widgets">
+      <button v-if="toggleMenu" id="__MENU_BUTTON__" class="slide-widget" @click="toggleMenu?.()" description="menu (M)">
         <svg xmlns="http://www.w3.org/2000/svg" fill="rgb(42, 118, 221)" class="bi bi-list" viewBox="0 0 16 16">
           <path fill-rule="evenodd"
             d="M2.5 12a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5zm0-4a.5.5 0 0 1 .5-.5h10a.5.5 0 0 1 0 1H3a.5.5 0 0 1-.5-.5z" />
+        </svg>
+      </button>
+      <button v-if="toggleChalkboard" id="__CHALKBOARD_BUTTON__" class="slide-widget" @click="toggleChalkboard?.()"
+        description="toogle chalkboard (B)">
+        <svg t="1757962762426" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
+          p-id="1469">
+          <path
+            d="M170.666667 725.333333a42.666667 42.666667 0 0 0 42.666666 42.666667h153.002667l-97.834667 97.834667 60.330667 60.330666L486.997333 768h50.005334l158.165333 158.165333 60.330667-60.330666L657.664 768H810.666667a42.666667 42.666667 0 0 0 42.666666-42.666667V256h85.333334V170.666667h-384V85.333333h-85.333334v85.333334H85.333333v85.333333h85.333334v469.333333zM256 256h512v426.666667H256V256z"
+            fill="#1296db" p-id="1470"></path>
+        </svg>
+      </button>
+      <button v-if="toggleNotesCanvas" id="__BRUSH_BUTTON__" class="slide-widget" @click="toggleNotesCanvas?.()"
+        description="toogle notes canvas (C)">
+        <svg t="1757962975855" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg"
+          p-id="2489">
+          <path
+            d="M883.2 268.8c-42.666667 55.466667-162.133333 209.066667-260.266667 332.8l-119.466666-128c110.933333-102.4 243.2-226.133333 294.4-273.066667 85.333333-81.066667 162.133333-128 179.2-106.666666 12.8 8.533333-17.066667 76.8-93.866667 174.933333z m-277.333333 358.4l-89.6 110.933333-145.066667-145.066666 106.666667-98.133334 128 132.266667zM42.666667 904.533333s153.6 21.333333 153.6-132.266666c0-85.333333 64-157.866667 149.333333-162.133334l145.066667 149.333334C413.866667 1096.533333 42.666667 904.533333 42.666667 904.533333z"
+            p-id="2490" fill="#1296db"></path>
         </svg>
       </button>
     </div>
@@ -32,6 +55,8 @@ const props = defineProps<{
   toggleMenu?: (e?: Event) => void;
   toggleHelp?: () => void;
   toggleOverview?: () => void;
+  toggleChalkboard?: () => void;
+  toggleNotesCanvas?: () => void;
 }>();
 
 const root = document.documentElement;
@@ -157,6 +182,7 @@ onMounted(() => {
   align-items: end;
   left: 5px;
   bottom: 60px;
+  z-index: 9999;
 }
 
 .bottom-widgets {
@@ -166,6 +192,7 @@ onMounted(() => {
   align-items: start;
   left: 5px;
   bottom: 10px;
+  z-index: 9999;
 }
 
 button.slide-widget {
@@ -241,7 +268,7 @@ button.description {
   border: none;
   border-radius: 5px;
   background: #b1c6f1;
-  z-index: 20;
+  z-index: 9999;
   /* 只是描述文本，在按钮处悬停时弹出，故设置很高的 z-index 不会对主体内容产生影响 */
 }
 </style>

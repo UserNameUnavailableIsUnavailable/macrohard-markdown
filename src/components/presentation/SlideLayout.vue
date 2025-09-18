@@ -10,18 +10,18 @@
     </div>
   </div>
   <!-- Some useful slide widgets, e.g., changing font size. -->
-  <SlideWidgets :toggle-menu="toggle_menu" :toggle-help="toggle_help" :toggle-overview="toggle_overview" />
+  <SlideWidgets :toggle-menu="toggle_menu" :toggle-help="toggle_help" :toggle-overview="toggle_overview" :toggle-chalkboard="toggle_chalkboard" :toggle-notes-canvas="toggle_notes_canvas" />
   <!--
     The reference list.
     If references-location is defined, then references are placed there;
     otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
   -->
-    <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
-    <Teleport style="overflow: visible; max-height: none;" v-if="metadata?.['references-location'] && references && mounted"
-      :to="`#${metadata['references-location']}`">
-      <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
-      <RawHTML :html="references" />
-    </Teleport>
+  <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
+  <Teleport style="overflow: visible; max-height: none;"
+    v-if="metadata?.['references-location'] && references && mounted" :to="`#${metadata['references-location']}`">
+    <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
+    <RawHTML :html="references" />
+  </Teleport>
   <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `references-location`, so as not to affect the layout. -->
 </template>
 
@@ -41,7 +41,7 @@ import AsyncMathRenderer from '@/scripts/markdown/AsyncMathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
 import SlideWidgets from './SlideWidgets.vue';
-import LoadScript from '@/scripts/LoadScript';
+import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
 
@@ -96,6 +96,10 @@ watch(() => props.metadata, mt => {
 // re-layout the slides when the window is fullscreened
 function on_fullscreen_change() {
   Reveal.layout();
+  Reveal.configure({
+    width: window.innerWidth,
+    height: window.innerHeight
+  });
 }
 
 // Adjust the code block on font size change
@@ -112,6 +116,8 @@ function adjust_code_block_on_font_size_change() {
 };
 
 const toggle_menu = ref(); // The togglable menu
+const toggle_chalkboard = ref();
+const toggle_notes_canvas = ref();
 const toggle_help = ref();
 const toggle_overview = ref();
 
@@ -177,27 +183,37 @@ onMounted(() => {
   });
   nextTick(async () => {
     try {
-      await LoadScript("/assets/reveal.js-menu/menu.js")
-      .then(() => {
-        console.log("Reveal.js menu plugin loaded successfully.");
-      })
-      .catch(err => {
-        console.error("Failed to load Reveal.js menu plugin:", err);
-      });
+      await LoadScript("https://www.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
+        .then(() => {
+          console.log("Reveal.js menu plugin loaded successfully.");
+        })
+        .catch(err => {
+          console.error("Failed to load Reveal.js menu plugin:", err);
+        });
       code_highlighter.keep_compatibility_with_rmd();
       await code_highlighter.highlight_all();
       document.addEventListener("resize", adjust_code_block_on_font_size_change);
       await math_renderer.render_all();
+      await LoadScript("https://www.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
+      await LoadCSS("https://www.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
+      await LoadScript("https://www.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
+        .then(() => {
+          console.log("Reveal.js chalkboard plugin loaded successfully.");
+        })
+        .catch(err => {
+          console.error("Failed to load Reveal.js chalkboard plugin:", err);
+        });
+      await LoadCSS("https://www.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
       Reveal.initialize({
         // @ts-expect-error RevealMenu is mounted on window
-        plugins: [RevealMenu],
+        plugins: [RevealMenu, RevealChalkboard],
         controls: true,
         progress: true,
         history: true,
         center: false,
         slideNumber: true,
-        width: "100%",
-        height: "100%",
+        width: window.innerWidth,
+        height: window.innerHeight,
         margin: 0.1,
         menu: {
           side: "left",
@@ -206,9 +222,13 @@ onMounted(() => {
           transitions: true,
           openButton: false,
           titleSelector: "h1, h2, h3, h4, h5, h6",
-        }
+        },
       });
       toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ way of retrieving a plugin
+      // @ts-expect-error RevealChalkboard is mounted on window
+      toggle_chalkboard.value = RevealChalkboard.toggleChalkboard;
+      // @ts-expect-error RevealChalkboard is mounted on window
+      toggle_notes_canvas.value = RevealChalkboard.toggleNotesCanvas;
       toggle_help.value = Reveal.toggleHelp;
       toggle_overview.value = Reveal.toggleOverview;
       document.addEventListener('fullscreenchange', on_fullscreen_change);
@@ -234,6 +254,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   font-size: var(--main-font-size);
+  line-height: 1.5rem;
 }
 
 .reveal>.slides section {
@@ -248,7 +269,9 @@ onUnmounted(() => {
 }
 
 .reveal:not(.overview)> // 非概览模式（ESC）下
-.slides section:not(.present) * { // 选取非当前可见的幻灯片内的所有元素
+
+.slides section:not(.present) * {
+  // 选取非当前可见的幻灯片内的所有元素
   height: 0 !important; // 隐藏非当前幻灯片的内容（将章节中所有元素高度置为 0，这样不会影响切换特效）
 }
 

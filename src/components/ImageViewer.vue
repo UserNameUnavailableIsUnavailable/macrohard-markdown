@@ -35,6 +35,9 @@ function on_click(event: MouseEvent) {
     if (e.tagName !== "IMG") {
       return;
     }
+    if (!e.hasAttribute("markdown-image")) {
+      return; // 不是 markdown 图片
+    }
     if (busy) {
       return; // 当前正在展示其他图片
     }
@@ -83,7 +86,7 @@ onUnmounted(() => {
 </script>
 
 <style>
-img {
+img[markdown-image] {
   cursor: zoom-in; /* Makes the cursor look like a magnifying glass */
 }
 </style>
