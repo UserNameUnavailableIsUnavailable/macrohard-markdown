@@ -1,6 +1,5 @@
 <!-- 幻灯片使用的小组件 -->
 <template>
-  <Teleport to="body">
     <div ref="leftWidgets" class="left-widgets">
       <button ref="overviewButton" v-show="toggleOverview" class="slide-widget" id="__OVERVIEW__" description="overview"
         @click="toggleOverview?.()">§</button>
@@ -42,7 +41,6 @@
         </svg>
       </button>
     </div>
-  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -173,33 +171,35 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
+<style lang="scss">
 .left-widgets {
   position: absolute;
+  left: 0;
+  bottom: var(--widget-size, 2rem);
+  width: var(--widget-size, 2rem);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  align-items: end;
-  left: 5px;
-  bottom: 60px;
-  z-index: 9999;
+  align-items: start;
+  z-index: 150;
 }
 
 .bottom-widgets {
   position: absolute;
+  left: 0;
+  bottom: 0px;
+  height: var(--widget-size, 2rem);
   display: flex;
   justify-content: flex-start;
-  align-items: start;
-  left: 5px;
-  bottom: 10px;
-  z-index: 9999;
+  align-items: center;
+  z-index: 150;
 }
 
 button.slide-widget {
   padding: 0;
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 1.5rem;
+  height: 1.5rem;
   border: none;
   border-radius: 5px;
   cursor: pointer;

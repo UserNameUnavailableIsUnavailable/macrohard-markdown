@@ -1,14 +1,16 @@
 <!-- 幻灯片标题页 -->
 <template>
   <section id="title-slide">
-    <h1 v-html="title_html"></h1>
-    <div class="columns" v-if="author_html">
-      <div class="column" v-for="author in author_html" :key="author" v-html="author"></div>
+    <div class="title-page-main">
+      <h1 v-html="title_html"></h1>
+      <div class="columns" v-if="author_html">
+        <div class="column" v-for="author in author_html" :key="author" v-html="author"></div>
+      </div>
+      <div class="columns" v-if="institute_html">
+        <div class="column" v-for="institute in institute_html" :key="institute" v-html="institute"></div>
+      </div>
     </div>
-    <div class="columns" v-if="institute_html">
-      <div class="column" v-for="institute in institute_html" :key="institute" v-html="institute"></div>
-    </div>
-    <div class="additional" v-if="metadata['additional']">
+    <div class="title-page-additional" v-if="metadata['additional']">
       <RawHTML v-for="item in additional" :key="item" :html="item"></RawHTML>
     </div>
   </section>
@@ -68,9 +70,17 @@ import { computed } from 'vue';
 
 </script>
 
-<style lang="scss" scoped>
-.reveal>.slides #title-slide {
+<style lang="scss">
+.reveal .slides #title-slide {
   display: flex !important;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  height: 100%;
+}
+
+.reveal .slides #title-slide div.title-page-main {
+  display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
@@ -78,17 +88,20 @@ import { computed } from 'vue';
   text-align: center;
 }
 
-.reveal>.slides div.additional {
-  width: 80%;
-  position: absolute;
+.reveal .slides div.title-page-additional {
+  width: 95%;
+  border-top: 2px solid CornflowerBlue; // blue border on top
   display: flex;
-  bottom: 0;
-  left: 0;
   flex-direction: column; // vertical layout
   flex-wrap: wrap; // typically, one should not define too many additional items
   justify-content: flex-end; // from bottom to top
   align-items: flex-start; // left align
   text-align: left;
-  border-top: 2px solid #0d4eff;
+}
+
+.reveal .slides div.title-page-additional p {
+  line-height: 1em;
+  margin: 0.3em;
+  padding: 0;
 }
 </style>

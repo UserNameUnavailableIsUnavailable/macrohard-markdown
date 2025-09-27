@@ -10,9 +10,10 @@
 <script lang="ts" setup>
 import type { TableOfContents as TableOfContents } from '@/scripts/markdown/Parser';
 import Item from "@/components/blog/ArticleTableOfContentsItem.vue";
-import { onMounted, onUnmounted, ref } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 
 const props = defineProps<{
+  contentElement?: HTMLElement | null,
   items: TableOfContents
 }>();
 
@@ -30,7 +31,6 @@ function get_scroll_direction(): "up" | "down" {
     return "down";
   }
 }
-
 
 // 滚动监听（ScrollSpy），并根据当前所在的章节位置激活目录中相应的锚点元素
 function activate_toc_item() {
@@ -94,13 +94,20 @@ function activate_toc_item() {
 
 onMounted(() => {
   activate_toc_item();
-  document.addEventListener("scroll", activate_toc_item);
 });
+
+watch(() => props.contentElement, (newVal, oldVal) => {
+  if (oldVal) {
+    oldVal.removeEventListener('scroll', activate_toc_item);
+  }
+  if (newVal) {
+    newVal.addEventListener('scroll', activate_toc_item);
+  }
+}, { immediate: true });
 
 onUnmounted(() => {
-  document.removeEventListener("scroll", activate_toc_item);
+  props.contentElement?.removeEventListener('scroll', activate_toc_item);
 });
-
 
 </script>
 

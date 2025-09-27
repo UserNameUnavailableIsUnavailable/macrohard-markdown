@@ -1,32 +1,34 @@
 <template>
-  <article class="blog">
-    <!-- The list of related articles. -->
-    <nav class="reading-list" v-if="metadata.sidebar">
-      <ArticleSidebar :metadata="metadata" />
-    </nav>
-    <!-- The content of the article. -->
-    <div class="content">
-      <Content :html="content_html" />
-    </div>
-    <!-- ToC for the article. -->
-    <nav v-if="toc.length > 0" class="table-of-contents">
-      <ArticleTableOfContents :items="toc" />
-    </nav>
-    <!--
+  <div class="blog">
+    <div class="main">
+      <!-- The list of related articles. -->
+      <nav class="list" v-if="metadata.sidebar">
+        <ArticleSidebar :metadata="metadata" />
+      </nav>
+      <!-- The content of the article. -->
+      <div class="content" ref="contentEl">
+        <Content :html="content_html" />
+      </div>
+      <!-- ToC for the article. -->
+      <nav v-if="toc.length > 0" class="toc">
+        <ArticleTableOfContents :items="toc" :content-element="contentEl" />
+      </nav>
+      <!--
       The references of the article.
       If references-location is defined, then references are placed there;
       otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
     -->
-    <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
-    <Teleport v-if="metadata?.['references-location'] && references && mounted"
-      :to="`#${metadata['references-location']}`">
-      <div v-html="references"></div>
-    </Teleport>
+      <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
+      <Teleport v-if="metadata?.['references-location'] && references && mounted"
+        :to="`#${metadata['references-location']}`">
+        <div v-html="references"></div>
+      </Teleport>
+    </div>
     <!-- The site's footer. -->
     <footer v-if="footer_html" class="footer">
       <Footer :html="footer_html" />
     </footer>
-  </article>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -57,6 +59,7 @@ const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
 const dom_parser = new DOMParser();
+const contentEl = ref<HTMLElement | null>(null); // 文章内容的主元素
 
 watch(content, content => {
   parser.value.parse(content);
@@ -147,7 +150,7 @@ onMounted(() => {
     theme: 'material',
     placement: "bottom",
   });
-    const numbers = [0, 0, 0, 0, 0]; // h1 used for the article title only, h2 ~ h6 for section titles
+  const numbers = [0, 0, 0, 0, 0]; // h1 used for the article title only, h2 ~ h6 for section titles
   if (props.metadata["title-numbering"]) {
     const headings = document.querySelectorAll("h2, h3, h4, h5, h6");
     headings.forEach((heading) => {
@@ -167,55 +170,71 @@ onMounted(() => {
 
 <style lang="scss">
 .blog {
+  position: absolute;
+  top: 0;
+  left: 0;
   color: var(--text-color);
   transition: 0.3s ease-in-out;
   font-size: var(--main-font-size);
-  display: grid;
-  grid-template-rows: minmax(90vh, 1fr) auto;
-  grid-template-columns: 20% 60% 20%;
-  grid-template-areas:
-    "reading-list content table-of-contents"
-    "footer footer footer";
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
 }
 
-.blog .reading-list {
-  height: 75vh;
+.blog .main {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: start;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+}
+
+.blog .main .list {
   position: sticky;
-  grid-area: reading-list;
-  top: 1rem;
-  left: 0;
+  top: 0;
+  /* required for sticky to engage */
+  align-self: flex-start;
+  /* ensure it doesn't stretch */
+  max-height: 100vh;
+  /* stay within viewport height */
   color: var(--text-color);
-  padding-left: 5px;
-  padding-right: 10px;
   box-sizing: border-box;
+  width: 15%;
+  height: 100%;
+  padding-inline: 0.5em;
   overflow: auto;
 }
 
-.blog .table-of-contents {
-  height: 75vh;
-  position: sticky;
-  grid-area: table-of-contents;
-  top: 1rem;
-  right: 0;
-  color: var(--text-color);
-  padding-left: 10px;
-  padding-right: 5px;
-  box-sizing: border-box;
-  overflow: auto;
-  margin-left: 5px;
-}
-
-.blog .content {
-  margin-left: 5px;
-  grid-area: content;
-  overflow: visible;
+.blog .main .content {
+  position: relative;
   line-height: 150%; // 1.5x line height
+  width: 70%;
+  height: 100%;
+  padding-inline: 0.5em;
+  overflow: auto;
+}
+
+.blog .main .toc {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  color: var(--text-color);
+  padding-inline: 0.5em;
+  box-sizing: border-box;
+  width: 15%;
+  height: 100%;
+  overflow: auto;
 }
 
 .blog .footer {
-  bottom: 0;
-  grid-area: footer;
-  border-top: 1px solid var(--text-color);
+  width: 100%;
+  height: auto;
+  border-top: 2px solid var(--text-color);
 }
 
 .blog h1 {
@@ -280,9 +299,9 @@ onMounted(() => {
 }
 
 .blog div:has(> blockquote) {
-  background-color: gray;
-  margin: 10px auto;
-  border-radius: 5px;
+  background-color: dimgray;
+  margin: 1em;
+  border-radius: 1em;
   padding-top: 1em;
   padding-bottom: 1em;
 }

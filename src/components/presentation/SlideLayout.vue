@@ -1,16 +1,19 @@
 <template>
   <!-- The brand of the presentation. -->
-  <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
-  <div class="reveal">
-    <div class="slides">
-      <!-- The title page, containing the presentation title, authors, and other info. -->
-      <TitlePage :metadata="metadata" />
-      <!-- The main content of the presentation. -->
-      <RawHTML :html="content_html" />
+  <div class="container" ref="container">
+    <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
+    <!-- Some useful slide widgets, e.g., changing font size. -->
+    <SlideWidgets :toggle-menu="toggle_menu" :toggle-help="toggle_help" :toggle-overview="toggle_overview"
+      :toggle-chalkboard="toggle_chalkboard" :toggle-notes-canvas="toggle_notes_canvas" />
+    <div class="reveal">
+      <div class="slides" ref="slides">
+        <!-- The title page, containing the presentation title, authors, and other info. -->
+        <TitlePage :metadata="metadata" />
+        <!-- The main content of the presentation. -->
+        <RawHTML :html="content_html" />
+      </div>
     </div>
   </div>
-  <!-- Some useful slide widgets, e.g., changing font size. -->
-  <SlideWidgets :toggle-menu="toggle_menu" :toggle-help="toggle_help" :toggle-overview="toggle_overview" :toggle-chalkboard="toggle_chalkboard" :toggle-notes-canvas="toggle_notes_canvas" />
   <!--
     The reference list.
     If references-location is defined, then references are placed there;
@@ -72,6 +75,9 @@ const code_highlighter = new CodeHighlighter({
 
 const content_html = ref("");
 
+const container = ref<HTMLDivElement>();
+const slides = ref<HTMLDivElement>();
+
 watch(() => props.metadata, mt => {
   parser.value.parse(mt.content);
   content_html.value = parser.value.content;
@@ -94,12 +100,15 @@ watch(() => props.metadata, mt => {
 });
 
 // re-layout the slides when the window is fullscreened
-function on_fullscreen_change() {
-  Reveal.layout();
+function relayout() {
+  const width = window.innerWidth;
+  const height = window.innerHeight;
+  console.log(`Adjusting slide layout to ${width}x${height}`);
   Reveal.configure({
-    width: window.innerWidth,
-    height: window.innerHeight
+    width: width,
+    height: height
   });
+  Reveal.layout();
 }
 
 // Adjust the code block on font size change
@@ -112,7 +121,6 @@ function adjust_code_block_on_font_size_change() {
       code_highlighter.highlight(pre);
     }
   });
-
 };
 
 const toggle_menu = ref(); // The togglable menu
@@ -137,6 +145,37 @@ onMounted(() => {
   } else {
     fl?.style.setProperty("display", "none"); // hide footnotes by default
   }
+
+  // Get all parent sections
+  const parent_sections = Array.from(document.querySelectorAll("section"))
+    .filter(section => section.querySelector("section"));
+  parent_sections.forEach(section => {
+    const subsections = Array.from(section.querySelectorAll("section"));
+    // for subsections containing "inline" attributes, merge all its children to its previous sibling
+    if (subsections.length > 0) {
+      let prev = subsections[0];
+      const heading = prev.querySelector("h3");
+      if (heading?.hasAttribute("inline")) {
+        heading.removeAttribute("inline");
+      }
+      let i = 1;
+      while (i < subsections.length) {
+        const curr = subsections[i];
+        const heading = curr.querySelector("h3");
+        if (heading?.hasAttribute("inline")) {
+          heading.removeAttribute("inline");
+          while (curr.firstChild) { // merge all children to previous sibling
+            prev.appendChild(curr.firstChild);
+          }
+          curr.remove();
+        } else {
+          prev = curr;
+        }
+        i++;
+      }
+    }
+  });
+
   tippy("a.footnote-ref", {
     appendTo: document.body,
     theme: 'light-border',
@@ -214,7 +253,8 @@ onMounted(() => {
         slideNumber: true,
         width: window.innerWidth,
         height: window.innerHeight,
-        margin: 0.1,
+        margin: 0,
+        padding: 0,
         menu: {
           side: "left",
           width: "normal",
@@ -231,7 +271,7 @@ onMounted(() => {
       toggle_notes_canvas.value = RevealChalkboard.toggleNotesCanvas;
       toggle_help.value = Reveal.toggleHelp;
       toggle_overview.value = Reveal.toggleOverview;
-      document.addEventListener('fullscreenchange', on_fullscreen_change);
+      document.addEventListener('resize', relayout);
     } catch (error) {
       console.error(error);
     }
@@ -239,83 +279,123 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  document.removeEventListener('fullscreenchange', on_fullscreen_change);
+  document.removeEventListener('resize', relayout);
   document.removeEventListener("resize", adjust_code_block_on_font_size_change);
 });
 </script>
 
 <style lang="scss">
-.reveal {
+.container {
+  --widget-size: 65px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
   width: 100vw;
   height: 100vh;
 }
 
-.reveal>.slides {
+.reveal {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
   width: 100%;
   height: 100%;
+}
+
+.reveal .slides {
+  position: relative;
   font-size: var(--main-font-size);
   line-height: 1.5rem;
 }
 
-.reveal>.slides section {
+.reveal .slides section {
+  overflow: auto; // 允许滚动
   text-align: left;
+  max-width: calc(100% - var(--widget-size) - 10px);
+  max-height: calc(100% - var(--widget-size));
+  padding-top: 0;
+  padding-left: var(--widget-size);
+  padding-right: 6px;
+  padding-bottom: var(--widget-size);
+}
+
+.reveal .slides section section {
+  overflow: visible; // 对于嵌套的幻灯片，其内容保持可见，此时父级幻灯片可以滚动查看其内容
+  padding: 0;
 }
 
 .slide-brand {
-  position: fixed;
-  top: 5px;
-  right: 5px;
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  padding-top: 0.5rem;
+  padding-right: 2rem;
+  height: 4rem;
   z-index: 0;
 }
 
-.reveal:not(.overview)> // 非概览模式（ESC）下
+.reveal .slides section.present.stack { // 在嵌套幻灯片中，允许与当前可见的父级 section 内容允许交互
+  pointer-events: auto;
+}
 
+.reveal:not(.overview)> // 非概览模式（ESC）下
 .slides section:not(.present) * {
   // 选取非当前可见的幻灯片内的所有元素
   height: 0 !important; // 隐藏非当前幻灯片的内容（将章节中所有元素高度置为 0，这样不会影响切换特效）
 }
 
-.reveal>.slides section {
-  max-height: 100%;
-  overflow: auto; // 允许滚动
+.reveal .progress {
+  height: 10px;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+// 进度条颜色
+.reveal .progress span {
+  background-color: #006eff;
+  box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
 }
 
-.reveal>.slides section section {
-  overflow: visible; // 对于嵌套的幻灯片，其内容保持可见，此时父级幻灯片可以滚动查看其内容
-}
-
-.reveal>.slides h1 {
+.reveal .slides h1 {
   font-size: calc(var(--main-font-size) + 16px);
+  background-color: #1E90FF;
+  padding: 1em 1em 1em 1em;
+  border-radius: 1em;
 }
 
-.reveal>.slides h2 {
+.reveal .slides h2 {
   font-size: calc(var(--main-font-size) + 12px);
+  width: 75%;
+  background-image: linear-gradient(to right, rgb(64, 64, 255), white);
+  margin-block: 0;
+  padding: 0.75em 0 0.75em 0.5em;
 }
 
-.reveal>.slides h3 {
+.reveal .slides h3 {
   font-size: calc(var(--main-font-size) + 8px);
+  padding-left: 0.5em;
 }
 
-.reveal>.slides h4 {
+.reveal .slides h4 {
   font-size: calc(var(--main-font-size) + 4px);
+  padding-left: 0.5em;
 }
 
-.reveal>.slides h5 {
+.reveal .slides h5 {
   font-size: calc(var(--main-font-size) + 0px);
+  padding-left: 0.5em;
 }
 
-.reveal>.slides h6 {
+.reveal .slides h6 {
   font-size: calc(var(--main-font-size) + 0px);
+  padding-left: 0.5em;
 }
 
-.reveal>.slides p,
-.reveal>.slides ul,
-.reveal>.slides li {
+.reveal .slides p,
+.reveal .slides ul,
+.reveal .slides li {
   font-size: calc(var(--main-font-size));
-}
-
-.center {
-  text-align: center;
 }
 
 .left {
@@ -330,7 +410,7 @@ onUnmounted(() => {
   text-align: right;
 }
 
-.reveal>.slides div:has(>blockquote) {
+.reveal .slides div:has(>blockquote) {
   border: none;
   display: block;
   background-color: gray;
@@ -339,21 +419,21 @@ onUnmounted(() => {
   border-radius: 5px;
 }
 
-.reveal>.slides table {
+.reveal .slides table {
   margin-left: auto;
   margin-right: auto;
   table-layout: auto;
   width: auto;
 }
 
-.reveal>.slides figure {
+.reveal .slides figure {
   display: block;
   max-width: 100%;
   max-height: 100%;
   overflow: visible;
 }
 
-.reveal>.slides img {
+.reveal .slides img {
   display: inline-block;
   max-width: 100%;
   max-height: 100%;
@@ -361,26 +441,26 @@ onUnmounted(() => {
   height: auto;
 }
 
-.reveal>.slides th,
+.reveal .slides th,
 .reveal>.slides td {
   padding: 12px 15px;
   border: 1px solid #ddd;
 }
 
-.reveal>.slides th {
+.reveal .slides th {
   font-weight: bold;
 }
 
-.reveal>.slides tr:nth-child(0) {
+.reveal .slides tr:nth-child(0) {
   background-color: gray;
 }
 
-.reveal>.slides a {
+.reveal .slides a {
   color: #1E90FF;
   text-decoration: underline;
 }
 
-.reveal>.slides .footnotes {
+.reveal .slides .footnotes {
   display: none;
 }
 </style>

@@ -1,7 +1,6 @@
 import YAML from "js-yaml";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig, ViteDevServer } from "vite";
-import { viteStaticCopy } from "vite-plugin-static-copy";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
 import DOMParser, { HTMLElement } from "node-html-parser";
@@ -15,7 +14,7 @@ import { IncomingMessage, ServerResponse } from "node:http";
 import mime from "mime";
 
 const SERVER_ROOT = PATH.normalize(PATH.dirname(__filename));
-const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-show"));
+const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-blog"));
 
 function getRelativePath(path: string) {
   if (PATH.isAbsolute(path)) {
