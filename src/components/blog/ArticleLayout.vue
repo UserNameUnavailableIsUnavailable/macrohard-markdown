@@ -298,14 +298,6 @@ onMounted(() => {
   text-align: right;
 }
 
-.blog div:has(> blockquote) {
-  background-color: dimgray;
-  margin: 1em;
-  border-radius: 1em;
-  padding-top: 1em;
-  padding-bottom: 1em;
-}
-
 .blog table {
   margin-left: auto;
   margin-right: auto;

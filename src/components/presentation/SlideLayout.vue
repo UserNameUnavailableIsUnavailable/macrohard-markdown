@@ -341,16 +341,18 @@ onUnmounted(() => {
 }
 
 .reveal:not(.overview)> // 非概览模式（ESC）下
-.slides section:not(.present) * {
-  // 选取非当前可见的幻灯片内的所有元素
-  height: 0 !important; // 隐藏非当前幻灯片的内容（将章节中所有元素高度置为 0，这样不会影响切换特效）
+.slides section:not(.present) * { // 不可见的幻灯片内的所有子元素
+  display: none;
+  // height: 0 !important; // 隐藏非当前幻灯片的内容（将章节中所有元素高度置为 0，这样不会影响切换特效）
+  pointer-events: none; // 禁用非当前幻灯片的所有元素的鼠标事件
 }
 
 .reveal .progress {
-  height: 10px;
+  height: 0.4em;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: rgba(0, 0, 0, 0.5);
 }
+
 // 进度条颜色
 .reveal .progress span {
   background-color: #006eff;
@@ -410,20 +412,21 @@ onUnmounted(() => {
   text-align: right;
 }
 
-.reveal .slides div:has(>blockquote) {
-  border: none;
-  display: block;
-  background-color: gray;
-  padding-top: 1em;
-  padding-bottom: 1em;
-  border-radius: 5px;
-}
+// .reveal .slides div:has(>blockquote) {
+//   border: none;
+//   display: block;
+//   background-color: darkgray;
+//   padding-top: 1em;
+//   padding-bottom: 1em;
+//   border-radius: 5px;
+// }
 
 .reveal .slides table {
-  margin-left: auto;
-  margin-right: auto;
+  margin-top: 1em;
+  margin-bottom: 1em;
   table-layout: auto;
   width: auto;
+  border-collapse: collapse;
 }
 
 .reveal .slides figure {
@@ -444,15 +447,11 @@ onUnmounted(() => {
 .reveal .slides th,
 .reveal>.slides td {
   padding: 12px 15px;
-  border: 1px solid #ddd;
+  border: 2px solid darkgray;
 }
 
 .reveal .slides th {
   font-weight: bold;
-}
-
-.reveal .slides tr:nth-child(0) {
-  background-color: gray;
 }
 
 .reveal .slides a {

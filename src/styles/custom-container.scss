@@ -13,38 +13,23 @@
   flex-shrink: 1;
 }
 
-.callout {
-  padding: 1rem;
-  margin-bottom: 1rem;
-  border-left: 5px solid #007bff;
-  background-color: #e0f2f7;
-  color: #007bff;
-  border-radius: 5px;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
+// quote blocks
+div:has(> blockquote) {
+  background-color: gray;
+  border: none;
+  margin: 1em;
+  border-radius: 1em;
+  padding-top: 1em;
+  padding-bottom: 1em;
 }
 
-.callout-icon {
-  font-size: 1.5rem;
-}
-
-.callout-title {
-  margin: 0;
-  font-weight: bold;
-}
-
-.callout-content {
-  margin: 0;
-}
-
+// callout blocks
 %callout-base {
   padding: 1rem;
   margin: 1rem 0;
   border-left: 5px solid #ccc;
   background-color: #f9f9f9;
-  border-radius: 4px;
+  border-radius: 10px;
 }
 
 .callout-tip,
@@ -58,7 +43,7 @@
 .callout-note {
   border-color: #17a2b8;
   background-color: #d1ecf1;
-  color: #0c5460;
+  color: #155c61;
 }
 
 .callout-tip {
@@ -75,7 +60,7 @@
 
 .callout-warning {
   border-color: #ffc107;
-  background-color: #fff3cd;
+  background-color: #a5882a;
   color: #856404;
 }
 
