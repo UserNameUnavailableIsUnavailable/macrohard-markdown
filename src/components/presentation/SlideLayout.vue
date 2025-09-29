@@ -361,7 +361,7 @@ onUnmounted(() => {
 
 .reveal .slides h1 {
   font-size: calc(var(--main-font-size) + 16px);
-  background-color: #1E90FF;
+  background-color: skyblue;
   padding: 1em 1em 1em 1em;
   border-radius: 1em;
 }
@@ -394,6 +394,17 @@ onUnmounted(() => {
   padding-left: 0.5em;
 }
 
+.reveal .slides h1::selection,
+.reveal .slides h2::selection,
+.reveal .slides h3::selection,
+.reveal .slides h4::selection,
+.reveal .slides h5::selection,
+.reveal .slides h6::selection {
+  color: white;
+  background-color: rebeccapurple;
+  text-shadow: 1px 1px 2px black;
+}
+
 .reveal .slides p,
 .reveal .slides ul,
 .reveal .slides li {
@@ -411,15 +422,6 @@ onUnmounted(() => {
 .right {
   text-align: right;
 }
-
-// .reveal .slides div:has(>blockquote) {
-//   border: none;
-//   display: block;
-//   background-color: darkgray;
-//   padding-top: 1em;
-//   padding-bottom: 1em;
-//   border-radius: 5px;
-// }
 
 .reveal .slides table {
   margin-top: 1em;
@@ -452,11 +454,6 @@ onUnmounted(() => {
 
 .reveal .slides th {
   font-weight: bold;
-}
-
-.reveal .slides a {
-  color: #1E90FF;
-  text-decoration: underline;
 }
 
 .reveal .slides .footnotes {

@@ -27,6 +27,11 @@ img {
   display: inline;
 }
 
+a {
+  color: darkviolet;
+  text-decoration: underline;
+}
+
 div.csl-entry {
   // add spacing between citation entries, otherwise section will overflow unexpectedly
   margin-top: 0.5em;

@@ -329,11 +329,6 @@ onMounted(() => {
   background-color: gray;
 }
 
-.blog a {
-  color: #1E90FF;
-  text-decoration: underline;
-}
-
 .blog .footnotes {
   border-top: 1px dotted var(--text-color);
 }
