@@ -1,0 +1,52 @@
+<template>
+  <aside-container
+    type="left"
+    width="15%"
+    visible
+  >
+    <div style="text-align: center;">
+      <img v-if="metadata.website?.logo" :src="metadata.website.logo" style="width: 1.5em;">
+      &nbsp;
+      <a style="color: inherit; text-decoration: none; font-size: 1.5em;" v-if="metadata.website?.homepage && metadata.website?.name" :href="metadata.website.homepage">{{ metadata.website.name }}</a>
+    </div>
+    <directory-container :directory="directory" />
+  </aside-container>
+</template>
+
+<script lang="ts" setup>
+import { ref, onMounted } from 'vue';
+import type { Metadata } from '@/scripts/markdown/Metadata';
+import AsideContainer from '@/components/aside/AsideContainer.vue';
+import type { SidebarItem } from '@/scripts/markdown/Sidebar';
+import type { Directory, DirectoryItem } from '@/components/directory/Directory';
+import DirectoryContainer from '../directory/DirectoryContainer.vue';
+
+const props = defineProps<{
+  metadata: Metadata
+}>();
+
+const directory = ref<Directory>([]);
+
+function toDir(children: SidebarItem[]): Directory {
+  const dir: Directory = [];
+  for (const child of children) {
+    const dirItem: DirectoryItem = {
+      name: child.title,
+      href: child.href,
+      isNameHtml: true,
+      expanded: child.expanded ?? false,
+    };
+    if (child.children && child.children.length > 0) {
+      dirItem.children = toDir(child.children); // 递归处理子项
+    }
+    dir.push(dirItem); // 添加到目录中
+  }
+  return dir;
+}
+
+onMounted(() => {
+  if (props.metadata?.sidebar?.children) {
+    directory.value = toDir(props.metadata.sidebar.children);
+  }
+});
+</script>

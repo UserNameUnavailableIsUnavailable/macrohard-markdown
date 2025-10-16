@@ -13,10 +13,12 @@
   },
   "dependencies": {
     "@arothuis/markdown-it-biblatex": "^2.1.0",
+    "@element-plus/icons-vue": "^2.3.2",
     "@sindresorhus/slugify": "^2.2.1",
     "axios": "^1.10.0",
     "babel-plugin-prismjs": "^2.1.0",
     "bootstrap": "^5.3.7",
+    "element-plus": "^2.11.4",
     "express": "^5.1.0",
     "highlight.js": "^11.11.1",
     "highlightjs-copy": "^1.0.6",

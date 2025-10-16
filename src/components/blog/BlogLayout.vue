@@ -1,18 +1,14 @@
 <template>
   <div class="blog">
     <div class="main">
+      <blog-list v-if="metadata.sidebar" :metadata="markRaw(metadata)" />
       <!-- The list of related articles. -->
-      <nav class="list" v-if="metadata.sidebar">
-        <ArticleSidebar :metadata="metadata" />
-      </nav>
       <!-- The content of the article. -->
       <div class="content" ref="contentEl">
-        <Content :html="content_html" />
+        <blog-content :html="content_html" />
       </div>
       <!-- ToC for the article. -->
-      <nav v-if="toc.length > 0" class="toc">
-        <ArticleTableOfContents :items="toc" :content-element="contentEl" />
-      </nav>
+      <blog-toc :headings="headings" :scroll-element="contentEl" />
       <!--
       The references of the article.
       If references-location is defined, then references are placed there;
@@ -37,12 +33,12 @@ document.documentElement.style.setProperty('--main-font-size', '16px');
 document.documentElement.style.setProperty('--background-color', '#1A1A1A');
 document.documentElement.style.setProperty('--text-color', '#F3F3F3');
 
-import Content from './ArticleContent.vue';
+import BlogContent from './BlogContent.vue';
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
-import ArticleSidebar from './ArticleList.vue';
-import ArticleTableOfContents from "./ArticleTableOfContents.vue";
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import Footer from './ArticleFooter.vue';
+import BlogList from './BlogList.vue';
+import BlogToc from "./BlogToc.vue";
+import { computed, markRaw, nextTick, onMounted, ref, watch } from 'vue';
+import Footer from './BlogFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
@@ -59,7 +55,7 @@ const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
 const dom_parser = new DOMParser();
-const contentEl = ref<HTMLElement | null>(null); // 文章内容的主元素
+const contentEl = ref<HTMLElement>(); // 文章内容的主元素
 
 watch(content, content => {
   parser.value.parse(content);
@@ -90,7 +86,14 @@ const footer_html = computed(() => {
 });
 
 const mounted = ref(false);
+const headings = ref<HTMLHeadingElement[]>([]); // 所有标题元素
+
 onMounted(() => {
+  const headingEls: HTMLHeadingElement[] = [];
+  document.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
+    headingEls.push(h as HTMLHeadingElement);
+  });
+  headings.value = headingEls;
   mounted.value = true;
   const fl = document.querySelector(".footnote-list") as HTMLElement | null;
   if (props.metadata["footnotes-location"] && fl) {
@@ -168,7 +171,7 @@ onMounted(() => {
 });
 </script>
 
-<style lang="scss">
+<style lang="css">
 .blog {
   position: absolute;
   top: 0;
@@ -196,6 +199,7 @@ onMounted(() => {
 
 .blog .main .list {
   position: sticky;
+  float: left;
   top: 0;
   /* required for sticky to engage */
   align-self: flex-start;
@@ -212,7 +216,7 @@ onMounted(() => {
 
 .blog .main .content {
   position: relative;
-  line-height: 150%; // 1.5x line height
+  line-height: 150%;
   width: 70%;
   height: 100%;
   padding-inline: 0.5em;

@@ -33,7 +33,7 @@ const props = defineProps<{
   metadata: Metadata
 }>();
 
-import TitlePage from './SlideTitlePage.vue';
+import TitlePage from './ShowTitlePage.vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
 // @ts-expect-error this plugin provides no type info
@@ -43,7 +43,7 @@ import { Parser } from '@/scripts/markdown/Parser';
 import AsyncMathRenderer from '@/scripts/markdown/AsyncMathRenderer';
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
-import SlideWidgets from './SlideWidgets.vue';
+import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';

@@ -1,0 +1,103 @@
+<template>
+  <aside-container type="right" width="15%" visible>
+    <toc-container :toc="toc" :activated-indices="activatedIndices" />
+  </aside-container>
+</template>
+
+<script lang="ts" setup>
+import AsideContainer from '@/components/aside/AsideContainer.vue';
+import TocContainer from '@/components/toc/TableOfContentsContainer.vue';
+import { ref, watch } from 'vue';
+import type { TableOfContents } from '@/components/toc/TableOfContents';
+
+const props = defineProps<{
+  scrollElement?: HTMLElement; // 监听滚动事件的元素
+  headings: HTMLHeadingElement[];
+}>();
+
+const toc = ref<TableOfContents>([]);
+const activatedIndices = ref<number[]>([]);
+
+watch(
+  () => props.headings,
+  (newHeadings) => {
+    if (newHeadings.length === 0) {
+      toc.value = [];
+      activatedIndices.value = [];
+      return;
+    }
+    const result: TableOfContents = [];
+    for (const heading of newHeadings) {
+      const level = parseInt(heading.tagName.substring(1)); // 获取标题级别
+      const item = {
+        name: heading.innerText,
+        isNameHtml: true,
+        level,
+        href: `#${heading.id}`,
+        activated: false // 是否为当前激活的标题
+      };
+      result.push(item);
+    }
+    toc.value = result;
+    onScroll(); // 更新 ToC 后，重新计算激活状态
+  },
+  { immediate: true }
+);
+
+function onScroll() {
+  const headings = props.headings;
+  // 标题元素距离视口顶部可能存在距离相同的情况（使用 columns 进行布局）
+  // 需要维护各个标题元素距离视口顶部的距离
+  // 并根据距离远近进行筛选
+  let index = 0;
+  const candidates = headings.map(h => {
+    const rect = h.getBoundingClientRect();
+    return {
+      index: index++, // 标题在 headings 中的索引
+      distance: rect.top // 标题元素顶部到视口顶部的距离
+    };
+  });
+  candidates.sort((x, y) => Math.abs(x.distance) - Math.abs(y.distance)); // 按照距离绝对值进行排序（升序）
+
+  const positiveDistanceEls = []; // 距离是正数的元素
+  const negativeDistanceEls = []; // 距离是负数的元素
+
+  // 采用 columns 布局时，可能存在多个标题距离视口顶部距离相同的情况
+  // 需要将这些标题都考虑进去
+  if (candidates.length > 0) {
+    const minDistance = Math.abs(candidates[0].distance); // 保存最小距离
+    for (let i = 0; i < candidates.length; i++) {
+      const item = candidates[i];
+      if (Math.abs(item.distance) === minDistance) { // 距离相等
+        if (item.distance >= 0) {
+          positiveDistanceEls.push(item);
+        } else {
+          negativeDistanceEls.push(item);
+        }
+      } else { // 一旦不相等，说明后面的距离都更大（递增）
+        break;
+      }
+    }
+  }
+  let activatedHeadings; // 当前激活的标题元素列表
+  if (positiveDistanceEls.length > 0) { // 优先选择在视口下方的元素
+    activatedHeadings = positiveDistanceEls;
+  } else { // 否则选择在视口上方的元素
+    activatedHeadings = negativeDistanceEls;
+  }
+  activatedIndices.value = activatedHeadings.map(e => e.index); // 取出待激活的标题索引
+}
+
+watch(
+  () => props.scrollElement,
+  (newEl, oldEl) => {
+    if (oldEl) {
+      oldEl.removeEventListener('scroll', onScroll);
+    }
+    if (newEl) {
+      newEl.addEventListener('scroll', onScroll);
+    }
+  },
+  { immediate: true }
+);
+</script>

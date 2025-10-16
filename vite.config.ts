@@ -167,7 +167,9 @@ function middleware() {
           return next();
         }
         const url = new URL(`http://${process.env.HOST ?? "localhost"}${req.url}`);
-        const requested_path = PATH.join(DOCUMENT_ROOT, req.url ?? "");
+
+        const decoded_path = decodeURIComponent(req.url ?? "");
+        const requested_path = PATH.join(DOCUMENT_ROOT, decoded_path);
         if (isDirectory(requested_path)) {
           // 对目录的请求重定向到对 index.html 的请求
           const redirect_path = PATH.posix.join(req.url, "index.html");

@@ -3,15 +3,15 @@
     <link rel="icon" type="image/x-icon" :href="metadata.favicon" />
   </Teleport>
   <ImageViewer :assets-root="image_viewer_assets_root" />
-  <ArticleLayout v-if="metadata?.format === 'html'" :metadata="metadata" />
-  <SlideLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" />
+  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" />
+  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" />
 </template>
 
 <script lang="ts" setup>
-import ArticleLayout from '@/components/blog/ArticleLayout.vue';
+import BlogLayout from '@/components/blog/BlogLayout.vue';
 import ImageViewer from './components/ImageViewer.vue';
 import { onMounted, computed, inject } from 'vue';
-import SlideLayout from './components/presentation/SlideLayout.vue';
+import ShowLayout from './components/show/ShowLayout.vue';
 import type { Metadata } from './scripts/markdown/Metadata';
 
 const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
@@ -89,5 +89,4 @@ onMounted(() => {
 
 <style lang="scss">
 @use "@/styles/default.scss";
-@use "@/styles/custom-container.scss";
 </style>
