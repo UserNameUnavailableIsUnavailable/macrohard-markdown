@@ -8,7 +8,7 @@
         <blog-content :html="content_html" />
       </div>
       <!-- ToC for the article. -->
-      <blog-toc :headings="headings" :scroll-element="contentEl" />
+      <blog-toc :headings="headings" :body="contentEl" />
       <!--
       The references of the article.
       If references-location is defined, then references are placed there;
@@ -276,8 +276,7 @@ onMounted(() => {
 .blog h4 .header-anchor,
 .blog h5 .header-anchor,
 .blog h6 .header-anchor {
-  visibility: hidden;
-  text-decoration: none;
+  display: none;
 }
 
 /* 指针悬停在小节标题上时，其后跟随的锚点元素变为可见 */
@@ -287,7 +286,7 @@ onMounted(() => {
 .blog h4:hover .header-anchor,
 .blog h5:hover .header-anchor,
 .blog h6:hover .header-anchor {
-  visibility: visible;
+  display: inline;
 }
 
 .blog .left {

@@ -30,7 +30,6 @@ const references_list = computed(() => {
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
   });
-  console.log(list);
   return list.join("");
 });
 

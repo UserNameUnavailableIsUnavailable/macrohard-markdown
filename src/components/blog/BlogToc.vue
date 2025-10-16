@@ -1,6 +1,8 @@
 <template>
   <aside-container type="right" width="15%" visible>
-    <toc-container :toc="toc" :activated-indices="activatedIndices" />
+    <toc-container :toc="toc" :activated-indices="activatedIndices"
+      :body="body"
+    />
   </aside-container>
 </template>
 
@@ -8,10 +10,10 @@
 import AsideContainer from '@/components/aside/AsideContainer.vue';
 import TocContainer from '@/components/toc/TableOfContentsContainer.vue';
 import { ref, watch } from 'vue';
-import type { TableOfContents } from '@/components/toc/TableOfContents';
+import type { TableOfContents, TableOfContentsItem } from '@/components/toc/TableOfContents';
 
 const props = defineProps<{
-  scrollElement?: HTMLElement; // 监听滚动事件的元素
+  body?: HTMLElement; // 与目录对应的内容区域
   headings: HTMLHeadingElement[];
 }>();
 
@@ -30,12 +32,12 @@ watch(
     for (const heading of newHeadings) {
       const level = parseInt(heading.tagName.substring(1)); // 获取标题级别
       const item = {
-        name: heading.innerText,
-        isNameHtml: true,
+        name: heading.innerHTML, // 使用 innerHTML 以保留标题中的 HTML 结构
+        nameType: "html",
         level,
-        href: `#${heading.id}`,
+        el: heading,
         activated: false // 是否为当前激活的标题
-      };
+      } as TableOfContentsItem;
       result.push(item);
     }
     toc.value = result;
@@ -89,7 +91,7 @@ function onScroll() {
 }
 
 watch(
-  () => props.scrollElement,
+  () => props.body,
   (newEl, oldEl) => {
     if (oldEl) {
       oldEl.removeEventListener('scroll', onScroll);
@@ -101,3 +103,9 @@ watch(
   { immediate: true }
 );
 </script>
+
+<style>
+.header-anchor {
+  display: none; /* 隐藏锚点图标 */
+}
+</style>

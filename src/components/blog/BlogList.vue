@@ -33,7 +33,7 @@ function toDir(children: SidebarItem[]): Directory {
     const dirItem: DirectoryItem = {
       name: child.title,
       href: child.href,
-      isNameHtml: true,
+      nameType: "markdown",
       expanded: child.expanded ?? false,
     };
     if (child.children && child.children.length > 0) {

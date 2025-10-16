@@ -1,6 +1,6 @@
 <template>
   <ul>
-    <toc-item v-for="(item, index) in toc" :key="index" :item="item" :activated="activatedIndices.includes(index)" />
+    <toc-item v-for="(item, index) in toc" :key="index" :item="item" :activated="activatedIndices.includes(index)" :body="body" />
   </ul>
 </template>
 
@@ -9,6 +9,7 @@ import type { TableOfContents } from './TableOfContents';
 import TocItem from './TableOfContentsItem.vue';
 
 const props = defineProps<{
+  body?: HTMLElement; // 与目录对应的内容区域
   toc: TableOfContents; // 目录数据
   activatedIndices: number[]; // 激活的标题索引
 }>();

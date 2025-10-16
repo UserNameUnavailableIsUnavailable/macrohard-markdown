@@ -1,25 +1,31 @@
 <template>
   <li :style="{ paddingLeft: indent }">
     <a
-      v-if="props.item.isNameHtml"
+      v-if="props.item.nameType==='html'"
       v-html="props.item.name"
       :class="{ activated: props.activated }"
-      :href="props.item.href"
-      @click="onClickAnchor(props.item.href)"
+      @click="$event.preventDefault(); onClickAnchor(props.item.el)"
     ></a>
     <a
-      v-else
+      v-else-if="props.item.nameType==='text'"
       :class="{ activated: props.activated }"
-      :href="props.item.href"
     >{{ props.item.name }}</a>
+    <a
+      v-else-if="props.item.nameType==='markdown'"
+      v-html="resolveMarkdownName(props.item.name)"
+      :class="{ activated: props.activated }"
+      @click="$event.preventDefault(); onClickAnchor(props.item.el)"
+    ></a>
   </li>
 </template>
 
 <script lang="ts" setup>
 import { computed } from 'vue';
 import type { TableOfContentsItem } from './TableOfContents';
+import { Parser } from '@/scripts/markdown/Parser';
 
 const props = defineProps<{
+  body?: HTMLElement;
   item: TableOfContentsItem;
   activated?: boolean;
 }>();
@@ -28,9 +34,28 @@ const indent = computed(
   () => `${props.item.level * 0.5}em`
 ); // 根据标题级别计算缩进
 
-function onClickAnchor(selector: string) {
-  const el = document.querySelector(selector);
-  el?.scrollIntoView({ behavior: 'smooth' });
+// TODO: 优化滚动行为
+function onClickAnchor(el: HTMLElement) {
+  const top = el.offsetTop - el.offsetHeight;
+  props.body?.scrollTo({
+    top: top,
+    behavior: 'smooth',
+  });
+}
+
+const markdownParser = new Parser({
+  format: "html"
+});
+const htmlParser = new DOMParser();
+
+function resolveMarkdownName(str: string) {
+  markdownParser.parse(str);
+  const html = markdownParser.content;
+  const doc = htmlParser.parseFromString(html, "text/html");
+  // <body><p>{ get this }</p></body>
+  const p = doc.body?.firstChild as HTMLParagraphElement;
+  const ret = p?.innerHTML ?? str;
+  return ret;
 }
 </script>
 
@@ -39,12 +64,11 @@ a {
   padding: 0.25em;
   display: inline-block;
   color: inherit;
-  text-decoration: none;
-  cursor: pointer; // 默认光标
 }
 
 a:hover {
-  font-weight: bold;
+  font-weight: bolder;
+  color: inherit;
 }
 
 a.activated {
