@@ -14,6 +14,7 @@ import { onMounted, computed, inject, provide, watch } from 'vue';
 import ShowLayout from './components/show/ShowLayout.vue';
 import type { Metadata } from './scripts/markdown/Metadata';
 import { ref } from 'vue';
+import Panzoom from '@panzoom/panzoom';
 
 const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
 
@@ -39,13 +40,28 @@ const metadata = computed(() => {
   return null;
 });
 
-const mermaidContainers: HTMLElement[] = [];
+type MermaidContainer = {
+  element: HTMLElement;
+  handlers: {
+    name: string;
+    handler: ((e: unknown) => void);
+  }[];
+};
+
+const mermaidContainers: MermaidContainer[] = [];
+let mermaidRendering = false; // 渲染互斥
 
 function renderMermaid() {
+  if (mermaidRendering) { // rendering in progress
+    // schedule a retry after a short delay
+    setTimeout(renderMermaid, 500);
+  }
+  mermaidRendering = true;
   import(
     /* @vite-ignore */
     `${__CDN_ROOT__}mermaid/dist/mermaid.esm.min.mjs`
-  ).then((m) => {
+  )
+  .then((m) => {
     const mermaid = m.default;
     mermaid.initialize({
       startOnLoad: false,
@@ -62,7 +78,10 @@ function renderMermaid() {
     if (mermaidContainers.length > 0) {
       // remove all existing mermaid containers
       mermaidContainers.forEach(container => {
-        container.remove(); // remove from DOM
+        container.handlers.forEach(handler => {
+          container.element.removeEventListener(handler.name, handler.handler);
+        });
+        container.element.remove(); // remove from DOM
       });
       mermaidContainers.length = 0; // clear the array
     }
@@ -74,7 +93,6 @@ function renderMermaid() {
       const mermaidContainer = document.createElement("div");
       mermaidContainer.classList.add("mermaid");
       pre.parentNode?.insertBefore(mermaidContainer, pre.nextSibling);
-      mermaidContainers.push(mermaidContainer); // keep track of created containers, so we can remove them when re-rendering
       const codeEl = pre.firstElementChild as HTMLElement;
       codeEl.getAttributeNames().forEach(attr => { // keep all attributes except "mermaid"
         if (attr !== "mermaid") {
@@ -83,10 +101,54 @@ function renderMermaid() {
       });
       const code = codeEl.textContent || "";
       const uniqueId = 'mermaid-' + Date.now();
-      mermaid.render(uniqueId, code).then(({ svg }: { svg: string }) => {
-        mermaidContainer.innerHTML = svg; // insert rendered svg
+      mermaid.render(uniqueId, code)
+      .then(({ svg }: { svg: string }) => {
+        // mermaidContainer.innerHTML = svg; // insert rendered svg
+        // resolve svg as DOM element to manipulate it
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(svg, "image/svg+xml");
+        const svgEl = doc.firstChild as SVGSVGElement;
+        svgEl.style.width = "100%";
+        svgEl.style.height = "auto";
+        mermaidContainer.appendChild(svgEl);
+        const obj = Panzoom(svgEl, {
+          maxScale: 5,
+          minScale: 0.5,
+        });
+        const wheelHandler = (event: WheelEvent) => {
+          event.preventDefault();
+          if (event.deltaY < 0) {
+            obj.zoomIn();
+          } else {
+            obj.zoomOut();
+          }
+        };
+        // zoom via mouse wheel
+        svgEl.addEventListener("wheel", wheelHandler);
+        mermaidContainers.push({
+          element: mermaidContainer,
+          handlers: [
+            {
+              name: "wheel",
+              handler: wheelHandler as (e: unknown) => void
+            }
+          ]
+        }); // keep track of created containers, so we can remove them when re-rendering
+      })
+      // @ts-expect-error err has no type info
+      .catch(err => {
+        console.error("Mermaid render error:", err);
+      })
+      .finally(() => {
+        mermaidRendering = false;
       });
     });
+  })
+  .catch(err => {
+    console.error("Mermaid load error:", err);
+  })
+  .finally(() => {
+    mermaidRendering = false;
   });
 }
 
