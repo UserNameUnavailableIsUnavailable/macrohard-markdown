@@ -34,7 +34,7 @@ const props = defineProps<{
 }>();
 
 import TitlePage from './ShowTitlePage.vue';
-import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
 // @ts-expect-error this plugin provides no type info
 import Reveal from 'reveal.js/dist/reveal.js';
@@ -62,6 +62,11 @@ const dom_parser = new DOMParser();
 const mounted = ref(false);
 const references = ref("");
 const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
+const darkMode = inject<Ref<boolean>>("darkMode");
+
+if (darkMode) {
+  darkMode.value = false; // light theme for presentation
+}
 
 const math_renderer = new AsyncMathRenderer({
   url: `${__CDN_ROOT__}mathjax/es5/tex-chtml-full.js`,
