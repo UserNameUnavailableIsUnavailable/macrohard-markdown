@@ -3,148 +3,240 @@ import yaml
 import pathlib
 import os
 from urllib.parse import urljoin
-from flask import Flask, send_file, redirect, request
+from flask import Flask, send_file, redirect, request, logging
 from flask_cors import CORS
 from bs4 import BeautifulSoup
 import re
 import argparse
 
-SCRIPT_ROOT = pathlib.Path(__file__).parent # 脚本文件所在路径
-SERVER_ROOT = SCRIPT_ROOT / "dist" # 服务器根目录
-DOCUMENT_ROOT = SCRIPT_ROOT.parent / "macrohard-blog" # 文档路径
-PORT = 9999
+SCRIPT_ROOT = pathlib.Path(__file__).parent
+ServerRoot = SCRIPT_ROOT # 服务器根目录
+DocumentRoot = SCRIPT_ROOT # 文档根目录
+Port = 8080
 
 parser = argparse.ArgumentParser(description="Start the server.")
-parser.add_argument("--port", type=int, default=PORT, help="Port to run the server on.")
-parser.add_argument("--server-root", type=str, default=str(SERVER_ROOT), help="Root directory for the server")
-parser.add_argument("--document-root", type=str, default=str(DOCUMENT_ROOT), help="Root directory for the documents.")
+parser.add_argument("--server-root", type=str, default=str(ServerRoot), help="Root directory for the server")
+parser.add_argument("--document-root", type=str, default=str(DocumentRoot), help="Root directory for the documents.")
+parser.add_argument("--port", type=int, default=Port, help="Port to run the server on.")
 args = parser.parse_args()
 
-PORT = args.port
-SERVER_ROOT = pathlib.Path(args.server_root)
-DOCUMENT_ROOT = pathlib.Path(args.document_root)
+ServerRoot = pathlib.Path(args.server_root)
+ServerRoot = ServerRoot if ServerRoot.is_absolute() else SCRIPT_ROOT / ServerRoot
+DocumentRoot = pathlib.Path(args.document_root)
+DocumentRoot = DocumentRoot if DocumentRoot.is_absolute() else SCRIPT_ROOT / DocumentRoot
+Port = args.port
 
-print(f"server root: {SERVER_ROOT}")
-print(f"document root: {DOCUMENT_ROOT}")
+print(f"server root: {ServerRoot}")
+print(f"document root: {DocumentRoot}")
+print(f"port: {Port}")
 
-def get_local_path(path: pathlib.PurePosixPath, current_dir: pathlib.PurePosixPath = pathlib.PurePosixPath('/'), local_root: pathlib.Path = DOCUMENT_ROOT):
-    assert(current_dir.is_absolute()) # 确保当前目录是绝对路径
-    if (path.is_absolute()): # 绝对路径
-        parts = path.relative_to('/').parts
-        return local_root / pathlib.Path(*parts)
-    else:
-        return get_local_path(current_dir / path)
+def map_to_document_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
+    '''
+    映射请求路径到本地文档路径，优先映射到 DocumentRoot，其次映射到 ServerRoot
+    Args:
+    path (pathlib.PurePosixPath): 请求路径，不论形式上是否以 / 开头，均视作从 DocumentRoot 起始的路径
+    例如：/posts/hello.html 映射到 DocumentRoot/posts/hello.html
+    '''
+    if path.is_absolute(): path = path.relative_to('/')
+    parts = path.parts
+    map = DocumentRoot / pathlib.Path(*parts)
+    if map.exists():
+        return map
+    return None # 未找到映射路径
 
-def read_file(path: pathlib.PurePosixPath, current_dir: pathlib.PurePosixPath = pathlib.PurePosixPath('/'), local_root: pathlib.Path = DOCUMENT_ROOT):
-    local_path = get_local_path(path, current_dir, local_root)
-    if local_path.is_file():
-        with local_path.open(mode='r', encoding='utf-8') as file:
-            return file.read()
+def map_to_server_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
+    '''
+    映射请求路径到服务器根目录路径
+    Args:
+    path (pathlib.PurePosixPath): 请求路径，不论形式上是否以 / 开头，均视作从 ServerRoot 起始的路径
+    例如：/assets/style.css 映射到 ServerRoot/assets/style.css
+    '''
+    # 移除开头的 /
+    if path.is_absolute(): path = path.relative_to('/')
+    parts = path.parts
+    map = ServerRoot / pathlib.Path(*parts)
+    if map.exists():
+        return map
+    return None # 未找到映射路径
+
+def find_markdown_source(path: pathlib.Path) -> pathlib.Path | None:
+    assert(path.suffix == '.html')
+    # .qmd, .rmd, .md 其中之一必须存在
+    qmd_path = path.with_suffix('.qmd')
+    if qmd_path.is_file(): return qmd_path
+    rmd_path = path.with_suffix('.rmd')
+    if rmd_path.is_file(): return rmd_path
+    md_path = path.with_suffix('.md')
+    if md_path.is_file(): return md_path
     return None
 
-def retrieve_metadata(metadata: dict[str, str], absolute_directory: pathlib.PosixPath, local_root: pathlib.Path = DOCUMENT_ROOT):
-    assert(absolute_directory.is_absolute()) # 必须是绝对路径
-    while True:
-        metadata_path = absolute_directory.joinpath("metadata.yml")
-        raw = read_file(metadata_path, local_root=local_root)
-        if raw is not None:
-            mt = yaml.safe_load(raw) # 读取 metadata
-            if mt: metadata = mt | metadata # 合并，若存在相同名称的元数据，则优先使用 json 中的
-        parent = absolute_directory.parent # 获取上一级目录
-        if (absolute_directory == parent): # 上一级目录仍是自身，说明已经到达根目录
-            break
-        else:
-            absolute_directory = parent # 继续向上查找 metadata.yml 文件
-    return metadata
+href_fields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon"]
+def hook_href(obj, prefix):
+    # dict
+    if isinstance(obj, dict):
+        for key in obj:
+            val = obj.get(key)
+            if key in href_fields and isinstance(val, str):
+                if val.startswith('/'): continue # 以 / 开头的绝对路径
+                if re.match(r'^[a-zA-Z]+:', val): continue # 以 协议：开头的绝对 URL
+                absolute_href = f"{prefix}/{val}"
+                obj[key] = absolute_href
+            elif isinstance(val, list) or isinstance(val, dict):
+                hook_href(val, prefix)
+    # list
+    elif isinstance(obj, list):
+        for item in obj:
+            if isinstance(item, dict) or isinstance(item, list):
+                hook_href(item, prefix)
+    else:
+        return
+        
+            
+    if isinstance(obj, list):
+        for item in obj:
+            if isinstance(item, dict):
+                hook_href(item, prefix)
+        return
+    if isinstance(obj, dict):
+        for key in obj:
+            if key in href_fields:
+                val = obj.get(key)
+                if isinstance(val, str):
+                    # 以下情况跳过：
+                    if val.startswith('/'): continue # 以 / 开头的绝对路径
+                    if re.match(r'^[a-zA-Z]+:', val): continue # 以 协议：开头的绝对 URL
+                    absolute_href = f"{prefix}/{val}"
+                    obj[key] = absolute_href
+                elif isinstance(val, list) or isinstance(val, dict):
+                    hook_href(val, prefix)
 
-def generate_json(json_path: pathlib.PurePosixPath):
-    assert(json_path.is_absolute()) # /foo/bar/json
-    assert(json_path.suffix == ".json") # 必须是对 json 文件的请求
-    obj: dict[str, str] = {
-        "@context": "https://schema.org",
-        "@type": "Markdown",
-        "title": "404 Not Found",
-        "content": "🙂",
-    } # 默认值
-    markdown_paths = [json_path.with_suffix('.qmd'), json_path.with_suffix('.rmd'), json_path.with_suffix('.md')]
-    markdown_path = pathlib.PurePosixPath('/')
-    local_markdown_path = None
-    for path in markdown_paths:
-        assert(path.is_absolute()) # 确保是绝对路径
-        local_markdown_path = get_local_path(path)
-        markdown_path = path
-        if local_markdown_path.is_file(): # 如果是 qmd 或 rmd 文件
-            break
-        else:
-            local_markdown_path = None
-    if not local_markdown_path: # 如果没有找到 markdown 文件
-        return obj
-    obj["title"] = "Untitled" # 默认标题
-    content = read_file(markdown_path, DOCUMENT_ROOT, DOCUMENT_ROOT) # 读取 markdown 文件内容
-    if content is not None:
-        obj["content"] = content # 默认内容为 rmd 文件内容
+def resolve_metadata(mt: dict, path: pathlib.Path) -> dict:
+    '''
+    解析 Markdown 源文件的元数据
+    Args:
+    mt (dict): 初始元数据字典
+    path (pathlib.Path): 元数据解析的起始本地目录路径
+    '''
+    prefix = pathlib.PurePosixPath('/', *path.relative_to(DocumentRoot).parts)
+    hook_href(mt, prefix) # 将 href 相对路径处理成相对于 yml 文件的绝对路径
+    while True:
+        mt_path = path / "metadata.yml"
+        prefix = pathlib.PurePosixPath('/', *path.relative_to(DocumentRoot).parts)
+        if mt_path.is_file():
+            with mt_path.open(mode='r', encoding='utf-8') as file:
+                data = yaml.load(file, Loader=yaml.FullLoader)
+                if isinstance(data, dict):
+                    hook_href(data, prefix) # 将 href 相对路径处理成相对于 yml 文件的绝对路径
+                    mt = data | mt # 目录越具体，优先级越高
+        if path == DocumentRoot: break
+        else: path = path.parent
+    return mt
+
+inline_href_fields = ["footer", "csl", "bibliography"]
+def inline_href(mt: dict):
+    '''
+    将元数据中 href 字段指向的文件内容内联到元数据中，链接必须已经修正为绝对路径
+    mt (dict): 元数据字典
+    '''
+    for key in inline_href_fields:
+        if isinstance(mt.get(key), str):
+            href = mt[key]
+            href = pathlib.PurePosixPath(href)
+            local_path = map_to_document_path(href)
+            # 优先在文档目录中查找
+            if not local_path or not local_path.is_file():
+                local_path = map_to_server_path(href)
+            # 其次在服务器目录中查找
+            if not local_path or not local_path.is_file():
+                mt[key] = f"{mt[key]} not found!"
+                continue
+            # 将文件内容内联到元数据中
+            with local_path.open(mode='r', encoding='utf-8') as file:
+                mt[key] = file.read()
+
+def make_metadata(path: pathlib.Path) -> dict:
+    '''
+    为 Markdown 源文件生成元数据
+    Args:
+    path (pathlib.Path): Markdown 源文件的本地路径
+    '''
+    assert(path.is_file())
+    with path.open(mode='r', encoding='utf-8') as file:
+        content = file.read()
+        # 提取元数据
         match = re.search(r'^\s*---([\s\S]*?)---\s*', content)
+        mt = {
+            "@context": "https://schema.org",
+            "@type": "Markdown",
+            "title": "File Not Found",
+            "content": "😱😱😱😱😱",
+        }
         if match:
-            metadata_str = match[1].strip()
-            content = content[match.end():].strip() # 去除元数据
+            mt_str = match[1].strip()
+            content = content[match.end():].strip() # 去掉元数据部分
             try:
-                metadata = yaml.safe_load(metadata_str) or {}
-                obj = obj | metadata # 合并元数据
+                data = yaml.load(mt_str, Loader=yaml.FullLoader)
+                if isinstance(data, dict):
+                    mt = mt | data # 合并元数据
             except yaml.YAMLError:
                 pass
-        obj["content"] = f"{content}"
-    obj = retrieve_metadata(obj, markdown_path.parent, DOCUMENT_ROOT) # 获取元数据
-    if obj.get("footer") is not None:
-        path = pathlib.PurePosixPath(obj["footer"])
-        obj["footer"] = read_file(path, markdown_path.parent, DOCUMENT_ROOT) # 读取 footer 内容
-    
-    if obj.get("csl") is not None:
-        path = pathlib.PurePosixPath(obj["csl"])
-        obj["csl"] = read_file(path, markdown_path.parent, DOCUMENT_ROOT) # 读取 csl 内容
+        mt["content"] = content
+        mt = resolve_metadata(mt, path.parent) # 合并目录元数据
+        inline_href(mt) # 内联 href 指向的内容
+    return mt
 
-    if obj.get("bibliography") is not None:
-        path = pathlib.PurePosixPath(obj["bibliography"])
-        obj["bibliography"] = read_file(path, markdown_path.parent, DOCUMENT_ROOT)
-    return obj
+def make_html(path: pathlib.Path) -> str:
+    '''
+    为 Markdown 源文件生成 HTML 内容
+    '''
+    mt = make_metadata(path)
+    template_html = ServerRoot / 'index.html'
+    with template_html.open(mode='r', encoding='utf-8') as file:
+        template = file.read()
+        soup = BeautifulSoup(template, 'html.parser')
+        script = soup.new_tag('script', id='__metadata__', type='application/ld+json')
+        script.string = json.dumps(mt, ensure_ascii=False, indent=2)
+        soup.find('head').append(script)
+        title_tag = soup.find('title')
+        if title_tag is None:
+            title_tag = soup.new_tag('title')
+            soup.find('head').append(title_tag)
+        title_tag.string = mt.get("title", "Untitled")
+        return str(soup)
 
-app = Flask(__name__)
-CORS(app)
-@app.route('/')
-@app.route(f'/<path:url_path>', methods=['GET'])
-def handle(url_path=''):
-    host = request.host_url
-    requested_path = pathlib.PurePosixPath('/') / url_path
-    print(f"Requested path: {requested_path}")
-    assert(requested_path.is_absolute()) # 确保是绝对路径
-    local_requested_path = get_local_path(requested_path, local_root=DOCUMENT_ROOT) # 获取本地请求路径
-    if local_requested_path.is_dir(): # 请求的是某个路径
-        redirect_path = requested_path / "index.html" # 重定向到 index.html
-        return redirect(f"{redirect_path}", code=302) # 重定向到 index.html
-    elif (local_requested_path.is_file()): # 文件已经存在
-        return send_file(str(local_requested_path))
-    elif local_requested_path.suffix == ".html": # 请求某个不存在的 html 文件
-        html_template = SERVER_ROOT / "index.html"
-        if html_template.is_file():
-            with html_template.open(mode='r', encoding='utf-8') as file:
-                content = file.read()
-                soup = BeautifulSoup(content, 'html.parser')
-                script = soup.new_tag("script", id="__metadata__", type="application/ld+json") # 创建 JSON 脚本标签，保存 JSON 元数据
-                soup.find("head").append(script)
-                metadata = generate_json(requested_path.with_suffix('.json'))
-                script.string = json.dumps(metadata, ensure_ascii=False)
-                title = soup.find("title")
-                if title is None:
-                    title = soup.new_tag("title")
-                    soup.find("head").append(title)
-                title.string = metadata.get("title", "Macrohard")
-                return str(soup)
-    # 文档目录下没有找到相应资源，在服务器目录下查找
-    local_requested_path = get_local_path(requested_path, local_root=SERVER_ROOT) # 获取服务器根目录下的请求路径
-    if local_requested_path.is_file():
-        return send_file(str(local_requested_path))
-    elif local_requested_path.suffix == ".html": # 请求不存在的 html，返回模板文件
-        return send_file(str(SERVER_ROOT / "index.html"))
-    return "File Not Found", 404
+server = Flask(__name__)
+CORS(server)
+@server.route('/')
+@server.route('/<path:path>', methods=['GET'])
+def handle(path=""):
+    request_path = pathlib.PurePosixPath(path) # 资源请求的路径
+
+    # 先在文档目录中查找文件
+    local_path = map_to_document_path(request_path)
+    if local_path: # 找到了对应的本地文件
+        if local_path.is_file(): # 普通文件
+            return send_file(str(local_path))
+        elif local_path.is_dir(): # 对目录发起请求，重定向到该目录下的 index.html
+            index_path = pathlib.PurePosixPath('/') / request_path / 'index.html'
+            return redirect(str(index_path), code=302)
+        else: # 非常规文件
+            return "Access Denied", 403
+    # 在文档目录中未找到指定文件，但请求的文件类型为 html
+    if request_path.suffix == ".html":
+        # 尝试从 markdown 源文件生成
+        md_path = find_markdown_source(DocumentRoot / request_path)
+        if md_path: return make_html(md_path)
+
+    # 在服务器根目录中查找文件
+    local_path = map_to_server_path(request_path)
+    if not local_path:
+        return "File Not Found", 404
+    elif local_path.is_file():
+        return send_file(str(local_path))
+    elif local_path.is_dir():
+        index_path = pathlib.PurePosixPath('/') / request_path / 'index.html'
+        return redirect(str(index_path), code=302)
+    else: return "Access Denied", 403
 
 if __name__ == "__main__":
-    app.run(port=PORT, debug=False)
+    server.run(port=Port, debug=True)

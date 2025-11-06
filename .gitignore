@@ -31,3 +31,4 @@ index_files
 *.tsbuildinfo
 /.venv/
 /.mypy_cache/
+/__pycache__/

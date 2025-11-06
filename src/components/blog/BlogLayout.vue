@@ -95,17 +95,15 @@ onMounted(() => {
   });
   headings.value = headingEls;
   mounted.value = true;
-  const fl = document.querySelector(".footnote-list") as HTMLElement | null;
-  if (props.metadata["footnotes-location"] && fl) {
+  const footnoteList = document.querySelector(".footnote-list") as HTMLElement | null;
+  if (props.metadata["footnotes-location"] && footnoteList) {
     const container = document.getElementById(props.metadata["footnotes-location"]);
     if (container) {
-      container.appendChild(fl);
+      // it is okay to move the footnote list element like this
+      // appendChild moves rather than clones
+      container.appendChild(footnoteList);
     } else {
       console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
-    }
-  } else {
-    if (fl) {
-      fl.style.border = "2px dashed var(--text-color)";
     }
   }
   tippy("a.footnote-ref", { // preview footnotes by hovering on footnote links
@@ -332,7 +330,7 @@ onMounted(() => {
   background-color: gray;
 }
 
-.blog .footnotes {
-  border-top: 1px dotted var(--text-color);
+.blog .footnote-list {
+  border-top: 2px dotted var(--text-color);
 }
 </style>

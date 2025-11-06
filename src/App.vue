@@ -10,7 +10,7 @@
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
 import ImageViewer from './components/ImageViewer.vue';
-import { onMounted, computed, inject, provide, watch } from 'vue';
+import { onMounted, inject, provide, watch } from 'vue';
 import ShowLayout from './components/show/ShowLayout.vue';
 import type { Metadata } from './scripts/markdown/Metadata';
 import { ref } from 'vue';
@@ -23,22 +23,7 @@ const image_viewer_assets_root = `${__CDN_ROOT__}viewerjs/dist/`
 const darkMode = ref(true);
 provide("darkMode", darkMode);
 
-const metadata = computed(() => {
-  const metadataTag = document.getElementById("__metadata__");
-  if (metadataTag) {
-    const textContent = metadataTag.textContent ? metadataTag.textContent : "{}";
-    const metadata = JSON.parse(textContent) as Metadata;
-    if (metadata.base) {
-      console.log("Setting base URL:", metadata.base);
-      // 如果设置了 base，则在 HTML 头部添加 <base> 标签
-      const baseTag = document.createElement("base");
-      baseTag.href = `${window.location.origin}/${metadata.base}`;
-      document.head.appendChild(baseTag);
-    }
-    return metadata;
-  }
-  return null;
-});
+const metadata = ref<Metadata | null>(null);
 
 type MermaidContainer = {
   element: HTMLElement;
@@ -153,6 +138,12 @@ function renderMermaid() {
 }
 
 onMounted(() => {
+  const metadataTag = document.getElementById("__metadata__");
+  if (metadataTag) {
+    const textContent = metadataTag.textContent ? metadataTag.textContent : "{}";
+    const mt = JSON.parse(textContent) as Metadata;
+    metadata.value = mt;
+  }
   document.body.querySelectorAll("[width]").forEach(el => {
     const width = el.getAttribute("width");
     if (width) {

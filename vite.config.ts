@@ -12,13 +12,15 @@ import { assert } from "node:console";
 
 import { IncomingMessage, ServerResponse } from "node:http";
 import mime from "mime";
+import { isAbsolute } from "node:path";
 
-const SERVER_ROOT = PATH.normalize(PATH.dirname(__filename));
-const DOCUMENT_ROOT = PATH.normalize(PATH.join(SERVER_ROOT, "../macrohard-blog"));
+// 在 Shell 中设置 SERVER_ROOT 和 DOCUMENT_ROOT 环境变量来覆盖以下默认值：
+let ServerRoot = PATH.normalize(PATH.dirname(__filename)); // 服务器根目录
+let DocumentRoot = PATH.normalize(PATH.join(ServerRoot, "/public")); // 文档根目录
 
 function getRelativePath(path: string) {
   if (PATH.isAbsolute(path)) {
-    return PATH.relative(DOCUMENT_ROOT, path);
+    return PATH.relative(DocumentRoot, path);
   }
   return path;
 }
@@ -26,16 +28,16 @@ function getRelativePath(path: string) {
 function getAbsolutePath(path: string) {
   if (PATH.isAbsolute(path)) {
     const root = PATH.parse(path).root;
-    return PATH.join(DOCUMENT_ROOT, PATH.relative(root, path));
+    return PATH.join(DocumentRoot, PATH.relative(root, path));
   } else {
     // 相对路径
-    return PATH.join(DOCUMENT_ROOT, path);
+    return PATH.join(DocumentRoot, path);
   }
 }
 
 function getParentPath(path: string) {
   assert(PATH.isAbsolute(path));
-  if (PATH.normalize(path) === DOCUMENT_ROOT) {
+  if (PATH.normalize(path) === DocumentRoot) {
     return path;
   } else {
     return PATH.dirname(path);
@@ -60,29 +62,56 @@ function isDirectory(path: string) {
   }
 }
 
-function generateMetadata(file_path: string) {
-  assert(PATH.isAbsolute(file_path));
-  assert(file_path.endsWith(".json")); // 必须是对 json 的请求
-  const rmd_path = file_path.replace(/json$/, "rmd"); // 用于获取 rmd 文件
-  const qmd_path = file_path.replace(/json$/, "qmd"); // 用于获取 qmd 文件
+
+const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon"];
+// 处理对象中的 href 字段，将其从相对路径（如：`foo/bar.html`）改为绝对路径（`/rcd/foo/bar.html`）
+function absolutizeHref(obj: unknown, rcd: string) {
+  if (typeof obj === "object") { // 对象
+    for (const key in obj) {
+      const val = (obj as Record<string, string>)[key];
+      if (hrefFields.includes(key) && typeof val === "string") {
+        if (val.startsWith("/")) continue; // 以 / 开头的绝对路径
+        if (/^[a-zA-Z]+:/.test(val)) continue; // 以 协议：开头的绝对 URL
+        const absolute_href = `/${PATH.posix.join(rcd, val)}`;
+        (obj as Record<string, string>)[key] = absolute_href;
+      } else if (typeof val === "object" || Array.isArray(val)) {
+        absolutizeHref(val, rcd);
+      }
+    }
+  } else if (Array.isArray(obj)) { // 元组
+    for (const item of obj) {
+      if (typeof item === "object" || Array.isArray(item)) {
+        absolutizeHref(item, rcd);
+      }
+    }
+  } else {
+    return;
+  }
+}
+
+function generateMetadata(filePath: string) {
+  assert(PATH.isAbsolute(filePath));
+  assert(filePath.endsWith(".json")); // 必须是对 json 的请求
+  const rmdPath = filePath.replace(/json$/, "rmd"); // 用于获取 rmd 文件
+  const qmdPath = filePath.replace(/json$/, "qmd"); // 用于获取 qmd 文件
   let json: Record<string, string | null> = {
     "@context": "https://schema.org",
     "@type": "Markdown",
     title: "404 Not Found",
     content: "😱😱😱😱😱",
   };
-  if (isFile(rmd_path) || isFile(qmd_path)) {
+  if (isFile(rmdPath) || isFile(qmdPath)) {
     json.title = "Untitled"; // 默认标题
-    const content = isFile(rmd_path)
-      ? FS.readFileSync(rmd_path, "utf-8")
-      : FS.readFileSync(qmd_path, "utf-8");
+    const content = isFile(rmdPath)
+      ? FS.readFileSync(rmdPath, "utf-8")
+      : FS.readFileSync(qmdPath, "utf-8");
     json.content = content;
     const match = content.match(/^\s*---([\s\S]*?)---\s*/);
     if (match) {
       const metadata_str = match[1].trim();
       json.content = content.slice(match[0].length); // 去掉 YAML 元数据
       try {
-        const metadata = YAML.load(metadata_str) as Record<string, string | null>;
+        const metadata = YAML.load(metadata_str) as Record<string, string|null>;
         json = { ...json, ...metadata }; // 合并元数据
         json.content = `${json.content}`; // 将标题放在内容前面
       } catch {
@@ -90,17 +119,25 @@ function generateMetadata(file_path: string) {
       }
     }
   }
-  let cd = PATH.dirname(rmd_path);
+  // 当前查找路径（绝对）
+  let acd = PATH.dirname(rmdPath);
+  // 当前查找路径（相对）
+  let rcd = PATH.relative(DocumentRoot, acd);
   while (true) {
-    const metadata_path = PATH.join(cd, "metadata.yml");
+    const metadata_path = PATH.join(acd, "metadata.yml");
     if (isFile(metadata_path)) {
       const raw = FS.readFileSync(metadata_path, "utf-8");
-      const obj = YAML.load(raw) as object;
+      const obj = YAML.load(raw) as object; // 解析为对象
+      // 遍历所有的 href 字段，若是相对路径，则在其前面加上 /rcd/
+      absolutizeHref(obj, rcd.replace(/\\/g, "/")); // Windows 平台下替换反斜线
       json = { ...obj, ...json }; // 目录越具体，元数据优先级越高
     }
-    const parent = getParentPath(cd);
-    if (cd === parent) break;
-    else cd = parent;
+    const parent = getParentPath(acd);
+    if (acd === parent) break;
+    else {
+      acd = parent;
+      rcd = PATH.relative(DocumentRoot, acd);
+    }
   }
   if (json.footer) {
     const footer_path = getAbsolutePath(json.footer);
@@ -114,9 +151,9 @@ function generateMetadata(file_path: string) {
   if (json.csl) {
     let csl_path = json.csl;
     if (PATH.isAbsolute(csl_path)) {
-      csl_path = PATH.normalize(PATH.join(DOCUMENT_ROOT, json.csl));
+      csl_path = PATH.normalize(PATH.join(DocumentRoot, json.csl));
     } else {
-      csl_path = PATH.join(PATH.dirname(rmd_path), json.csl);
+      csl_path = PATH.join(PATH.dirname(rmdPath), json.csl);
     }
     if (isFile(csl_path)) {
       const csl = FS.readFileSync(csl_path, "utf-8");
@@ -128,9 +165,9 @@ function generateMetadata(file_path: string) {
   if (json.bibliography) {
     let bibliography_path = json.bibliography;
     if (PATH.isAbsolute(bibliography_path)) {
-      bibliography_path = PATH.normalize(PATH.join(DOCUMENT_ROOT, json.bibliography));
+      bibliography_path = PATH.normalize(PATH.join(DocumentRoot, json.bibliography));
     } else {
-      bibliography_path = PATH.join(PATH.dirname(rmd_path), json.bibliography);
+      bibliography_path = PATH.join(PATH.dirname(rmdPath), json.bibliography);
     }
     if (isFile(bibliography_path)) {
       const bibliography = FS.readFileSync(bibliography_path, "utf-8");
@@ -169,7 +206,7 @@ function middleware() {
         const url = new URL(`http://${process.env.HOST ?? "localhost"}${req.url}`);
 
         const decoded_path = decodeURIComponent(req.url ?? "");
-        const requested_path = PATH.join(DOCUMENT_ROOT, decoded_path);
+        const requested_path = PATH.join(DocumentRoot, decoded_path);
         if (isDirectory(requested_path)) {
           // 对目录的请求重定向到对 index.html 的请求
           const redirect_path = PATH.posix.join(req.url, "index.html");
@@ -183,7 +220,7 @@ function middleware() {
           // 请求的是不存在的 HTML 文件，套用模板
           console.log(`Requesting non-existent HTML file: ${requested_path}`);
           // 读取 index.html 模板
-          const templatePath = PATH.join(SERVER_ROOT, "index.html");
+          const templatePath = PATH.join(ServerRoot, "index.html");
           if (!isFile(templatePath)) {
             res.writeHead(404, { "Content-Type": "text/plain" });
             return res.end("Template not found");
@@ -213,15 +250,25 @@ function middleware() {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-    middleware(),
-  ],
-  resolve: {
-    alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+export default defineConfig(() => {
+  const cwd = process.cwd();
+  ServerRoot = process.env.SERVER_ROOT ?? ServerRoot;
+  ServerRoot = isAbsolute(ServerRoot)
+    ? PATH.normalize(ServerRoot)
+    : PATH.normalize(PATH.join(cwd, ServerRoot));
+  DocumentRoot = process.env.DOCUMENT_ROOT ?? DocumentRoot;
+  DocumentRoot = isAbsolute(DocumentRoot)
+    ? PATH.normalize(DocumentRoot)
+    : PATH.normalize(PATH.join(cwd, DocumentRoot));
+  console.log(`ServerRoot: ${ServerRoot}`);
+  console.log(`DocumentRoot: ${DocumentRoot}`);
+
+  return {
+    plugins: [vue(), vueDevTools(), middleware()],
+    resolve: {
+      alias: {
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
+      },
     },
-  },
+  };
 });
