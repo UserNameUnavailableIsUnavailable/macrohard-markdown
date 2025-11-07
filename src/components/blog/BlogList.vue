@@ -27,17 +27,17 @@ const props = defineProps<{
 
 const directory = ref<Directory>([]);
 
-function toDir(children: SidebarItem[]): Directory {
+function toDir(children: SidebarItem[], level: number): Directory {
   const dir: Directory = [];
   for (const child of children) {
     const dirItem: DirectoryItem = {
       name: child.title,
       href: child.href,
       nameType: "markdown",
-      expanded: child.expanded ?? false,
+      expanded: level < 2 || (child.expanded ?? false),
     };
     if (child.children && child.children.length > 0) {
-      dirItem.children = toDir(child.children); // 递归处理子项
+      dirItem.children = toDir(child.children, level + 1); // 递归处理子项
     }
     dir.push(dirItem); // 添加到目录中
   }
@@ -46,7 +46,7 @@ function toDir(children: SidebarItem[]): Directory {
 
 onMounted(() => {
   if (props.metadata?.sidebar?.children) {
-    directory.value = toDir(props.metadata.sidebar.children);
+    directory.value = toDir(props.metadata.sidebar.children, 1);
   }
 });
 </script>
