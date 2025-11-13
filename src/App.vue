@@ -9,12 +9,13 @@
 
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
-import ImageViewer from './components/ImageViewer.vue';
-import { onMounted, inject, provide, watch } from 'vue';
-import ShowLayout from './components/show/ShowLayout.vue';
-import type { Metadata } from './scripts/markdown/Metadata';
+import ImageViewer from '@/components/ImageViewer.vue';
+import { onMounted, inject, provide, watch, nextTick } from 'vue';
+import ShowLayout from '@/components/show/ShowLayout.vue';
+import type { Metadata } from '@/scripts/markdown/Metadata';
 import { ref } from 'vue';
 import Panzoom from '@panzoom/panzoom';
+import resolveTeleport from '@/scripts/markdown/Teleport';
 
 const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
 
@@ -144,25 +145,28 @@ onMounted(() => {
     const mt = JSON.parse(textContent) as Metadata;
     metadata.value = mt;
   }
-  document.body.querySelectorAll("[width]").forEach(el => {
-    const width = el.getAttribute("width");
-    if (width) {
-      (el as HTMLElement).style.width = width;
-    }
+  nextTick(() => {
+    document.body.querySelectorAll("[width]").forEach(el => {
+      const width = el.getAttribute("width");
+      if (width) {
+        (el as HTMLElement).style.width = width;
+      }
+    });
+    document.body.querySelectorAll("[height]").forEach(el => {
+      const height = el.getAttribute("height");
+      if (height) {
+        (el as HTMLElement).style.height = height;
+      }
+    });
+    (document.body.querySelectorAll("[color]") as NodeListOf<HTMLElement>).forEach(el => {
+      const color = el.getAttribute("color");
+      if (color) {
+        el.style.setProperty("color", color);
+      }
+    });
+    resolveTeleport();
+    renderMermaid();
   });
-  document.body.querySelectorAll("[height]").forEach(el => {
-    const height = el.getAttribute("height");
-    if (height) {
-      (el as HTMLElement).style.height = height;
-    }
-  });
-  (document.body.querySelectorAll("[color]") as NodeListOf<HTMLElement>).forEach(el => {
-    const color = el.getAttribute("color");
-    if (color) {
-      el.style.setProperty("color", color);
-    }
-  });
-  renderMermaid();
 });
 
 watch(() => darkMode.value, () => {

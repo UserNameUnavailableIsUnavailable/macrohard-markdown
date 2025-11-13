@@ -9,7 +9,7 @@ import * as CustomContainer from '@/scripts/markdown/CustomContainer';
 import MarkdownInlineCodeHandler from "./InlineCodeHandler";
 import MarkdownBlockQuoteHandler from "./BlockQuoteHandler";
 import MathHandler from '@/scripts/markdown/MathHandler';
-import ToCGenerator from "@/scripts/markdown/ToCGenerator";
+import ToCGenerator from "@/scripts/markdown/TocGenerator";
 // @ts-expect-error external
 import MarkdownSub from "markdown-it-sub";
 // @ts-expect-error external

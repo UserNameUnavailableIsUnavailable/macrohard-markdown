@@ -95,6 +95,18 @@ div:has(> blockquote) {
   border-radius: 10px;
 }
 
+%callout-base-before {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.5em;
+  width: 1em;
+  height: 1em;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
 .callout-tip,
 .callout-note,
 .callout-important,
@@ -103,32 +115,55 @@ div:has(> blockquote) {
   @extend %callout-base;
 }
 
+.callout-tip::before,
+.callout-note::before,
+.callout-important::before,
+.callout-warning::before,
+.callout-caution::before {
+  @extend %callout-base-before;
+}
+
 .callout-note {
   border-color: #17a2b8;
   background-color: #d1ecf1;
-  color: #155c61;
+}
+
+.callout-note::before {
+  background: url(/assets/icons/callout-note.svg) no-repeat center / contain;
 }
 
 .callout-tip {
   border-color: #28a745;
   background-color: #d4edda;
-  color: #155724;
+}
+
+.callout-tip::before {
+  background: url(/assets/icons/callout-tip.svg) no-repeat center / contain;
 }
 
 .callout-important {
   border-color: #e925a7;
   background-color: #cd98f8;
-  color: #85045e;
+}
+
+.callout-important::before {
+  background: url(/assets/icons/callout-important.svg) no-repeat center / contain;
 }
 
 .callout-warning {
   border-color: #ffc107;
   background-color: #a5882a;
-  color: #856404;
+}
+
+.callout-warning::before {
+  background: url(/assets/icons/callout-warning.svg) no-repeat center / contain;
 }
 
 .callout-caution {
   border-color: #dc3545;
   background-color: #f8d7da;
-  color: #721c24;
+}
+
+.callout-caution::before {
+  background: url(/assets/icons/callout-caution.svg) no-repeat center / contain;
 }
