@@ -61,8 +61,8 @@ export class Parser {
     });
     if (options.format === "html") {
       this.parser_
-        .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
         .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
+        .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
         .use(MarkdownSub) // 下标
         .use(MarkdownSup) // 上标
         .use(MarkdownUnderline) // 下划线
@@ -85,8 +85,8 @@ export class Parser {
       this.parser_.block.ruler.at("table", SmartTable);
     } else if (options.format === "revealjs") {
       this.parser_
-        .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
         .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
+        .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
         .use(MarkdownSub) // 下标
         .use(MarkdownSup) // 上标
         .use(MarkdownUnderline) // 下划线
