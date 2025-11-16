@@ -76,32 +76,20 @@ pre[class*=language-]>code[class*=language-] { // code blocks
   flex-shrink: 1;
 }
 
-// quote blocks
-div:has(> blockquote) {
-  background-color: gray;
-  border: none;
-  margin: 1em;
-  border-radius: 1em;
-  padding-top: 1em;
-  padding-bottom: 1em;
-}
-
 // callout blocks
 %callout-base {
   padding: 1rem;
   margin: 1rem 0;
-  border-left: 5px solid #ccc;
-  background-color: #f9f9f9;
+  border: 5px solid;
   border-radius: 10px;
+  border-width: 5px;
 }
 
 %callout-base-before {
   content: "";
-  display: inline-block;
-  vertical-align: middle;
-  margin-right: 0.5em;
-  width: 1em;
-  height: 1em;
+  display: block;
+  width: 2.5em;
+  height: 2.5em;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;
@@ -111,7 +99,8 @@ div:has(> blockquote) {
 .callout-note,
 .callout-important,
 .callout-warning,
-.callout-caution {
+.callout-caution,
+div:has(> blockquote){
   @extend %callout-base;
 }
 
@@ -119,13 +108,13 @@ div:has(> blockquote) {
 .callout-note::before,
 .callout-important::before,
 .callout-warning::before,
-.callout-caution::before {
+.callout-caution::before,
+div:has(> blockquote)::before {
   @extend %callout-base-before;
 }
 
 .callout-note {
   border-color: #17a2b8;
-  background-color: #d1ecf1;
 }
 
 .callout-note::before {
@@ -133,8 +122,7 @@ div:has(> blockquote) {
 }
 
 .callout-tip {
-  border-color: #28a745;
-  background-color: #d4edda;
+  border-color: #18e849;
 }
 
 .callout-tip::before {
@@ -142,8 +130,7 @@ div:has(> blockquote) {
 }
 
 .callout-important {
-  border-color: #e925a7;
-  background-color: #cd98f8;
+  border-color: #b700ff;
 }
 
 .callout-important::before {
@@ -152,7 +139,6 @@ div:has(> blockquote) {
 
 .callout-warning {
   border-color: #ffc107;
-  background-color: #a5882a;
 }
 
 .callout-warning::before {
@@ -161,9 +147,16 @@ div:has(> blockquote) {
 
 .callout-caution {
   border-color: #dc3545;
-  background-color: #f8d7da;
 }
 
 .callout-caution::before {
   background: url(/assets/icons/callout-caution.svg) no-repeat center / contain;
+}
+
+div:has(> blockquote) {
+  border-color: #cccccc;
+}
+
+div:has(> blockquote)::before {
+  background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
 }
