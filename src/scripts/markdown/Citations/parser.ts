@@ -1,12 +1,13 @@
-// todo: transfer to typescript
-export default function(context) {
+import type { Context } from "./type";
+import type { StateBlock, StateCore, StateInline } from "markdown-it/index.js";
+
+export default function(context: Context) {
   const {
     suppressAuthorMark,
     authorOnlyMark,
     compositeMark,
     infixMark,
     bibliographyMark,
-    alwaysReloadFiles,
   } = context.options;
 
   const marks = [suppressAuthorMark, authorOnlyMark, compositeMark]
@@ -14,16 +15,10 @@ export default function(context) {
     .join('|');
   const validCitation = new RegExp(`(?<=^\\[)((${marks})?@)(.+?)[^](?=])`);
 
-  function reference(state) {
+  function reference(state: StateInline) {
     const { pos, posMax, src } = state;
 
     if (state.env.bib === undefined) {
-      if (alwaysReloadFiles === true) {
-        const { bibData, citeproc } = context.loadFiles(context.options);
-        context.bibData = bibData;
-        context.citeproc = citeproc;
-      }
-
       state.env.bib = {
         refs: [],
       };
@@ -54,9 +49,8 @@ export default function(context) {
     return processReference(state, match[0]);
   }
 
-  function processReference(state, ref, mode) {
-    let infix = null;
-
+  function processReference(state: StateInline, ref: string, mode?: string) {
+    let infix: string|null = null;
     const citationItems = ref.split(';').map((rawItem) => {
       const item = rawItem.trim();
 
@@ -100,7 +94,7 @@ export default function(context) {
       }
     };
 
-    const [errors, clusters] = context.citeproc.processCitationCluster(
+    const [ /* errors */, clusters] = context.citeproc.processCitationCluster(
       citation,
       state.env.bib.precedingCitations,
       []
@@ -122,8 +116,8 @@ export default function(context) {
     }
 
     const [meta, bibEntries] = context.citeproc.makeBibliography();
-    const references = [];
-    state.env.references = (bibEntries).forEach((html, idx) => {
+    const references: { id: string, html: string }[] = [];
+    state.env.references = (bibEntries).forEach((html: string, idx: number) => {
       const id = meta.entry_ids[idx];
       references.push({ id, html });
     });
@@ -150,7 +144,7 @@ export default function(context) {
     return true;
   }
 
-  function bibliography(state, startLine) {
+  function bibliography(state: StateBlock, startLine: number) {
     const start = state.bMarks[startLine] + state.tShift[startLine];
 
     const foundMark = state.src.slice(start, start + bibliographyMark.length) === bibliographyMark;
@@ -168,7 +162,7 @@ export default function(context) {
     return true;
   }
 
-  function appendBibliography(state) {
+  function appendBibliography(state: StateCore) {
     state.tokens.push(new state.Token('biblatex_bibliography_open', '', 1));
     state.tokens.push(new state.Token('biblatex_bibliography_contents', '', 0));
     state.tokens.push(new state.Token('biblatex_bibliography_close', '', -1));

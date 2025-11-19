@@ -19,6 +19,7 @@
     "axios": "^1.10.0",
     "babel-plugin-prismjs": "^2.1.0",
     "bootstrap": "^5.3.7",
+    "citeproc": "^2.4.63",
     "element-plus": "^2.11.4",
     "express": "^5.1.0",
     "highlight.js": "^11.11.1",
@@ -51,6 +52,9 @@
     "vue-sidebar-menu": "^5.7.0"
   },
   "devDependencies": {
+    "@citation-js/core": "^0.7.21",
+    "@citation-js/plugin-bibtex": "^0.7.21",
+    "@citation-js/plugin-doi": "^0.7.21",
     "@tsconfig/node22": "^22.0.1",
     "@types/express": "^5.0.3",
     "@types/js-yaml": "^4.0.9",

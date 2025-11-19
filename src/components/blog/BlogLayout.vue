@@ -11,12 +11,12 @@
       <blog-toc :headings="headings" :body="contentEl" />
       <!--
       The references of the article.
-      If references-location is defined, then references are placed there;
+      If bibliography-location is defined, then references are placed there;
       otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
     -->
-      <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
-      <Teleport v-if="metadata?.['references-location'] && references && mounted"
-        :to="`#${metadata['references-location']}`">
+      <div v-if="!metadata['bibliography-location'] && references && mounted" v-show="false" v-html="references"></div>
+      <Teleport v-if="metadata?.['bibliography-location'] && references && mounted"
+        :to="`#${metadata['bibliography-location']}`">
         <div v-html="references"></div>
       </Teleport>
     </div>
@@ -67,11 +67,11 @@ watch(content, content => {
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
   }).join(""); // 更新参考文献内容
-  if (props.metadata["references-location"]) {
+  if (props.metadata["bibliography-location"]) {
     nextTick(() => { // 若定义了锚点位置，则更新引用链接
       document.body.querySelectorAll("a.citation").forEach(el => {
         const a = el as HTMLAnchorElement;
-        a.setAttribute("href", `#${props.metadata['references-location']}`);
+        a.setAttribute("href", `#${props.metadata['bibliography-location']}`);
       });
     });
   }

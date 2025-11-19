@@ -51,7 +51,7 @@ div.csl-right-inline {
 
 @font-face {
   font-family: "code";
-  src: url("/fonts/CascadiaCode.woff2");
+  src: url("/assets/fonts/CascadiaCode.woff2");
 }
 
 :not(pre)>code[class*=language-], // inline code elements
@@ -88,8 +88,8 @@ pre[class*=language-]>code[class*=language-] { // code blocks
 %callout-base-before {
   content: "";
   display: block;
-  width: 2.5em;
-  height: 2.5em;
+  width: 1.5em;
+  height: 1.5em;
   background-size: contain;
   background-repeat: no-repeat;
   background-position: center;

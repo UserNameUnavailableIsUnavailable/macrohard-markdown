@@ -16,16 +16,16 @@
   </div>
   <!--
     The reference list.
-    If references-location is defined, then references are placed there;
+    If bibliography-location is defined, then references are placed there;
     otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
   -->
-  <div v-if="!metadata['references-location'] && references && mounted" v-show="false" v-html="references"></div>
+  <div v-if="!metadata['bibliography-location'] && references && mounted" v-show="false" v-html="references"></div>
   <Teleport style="overflow: visible; max-height: none;"
-    v-if="metadata?.['references-location'] && references && mounted" :to="`#${metadata['references-location']}`">
+    v-if="metadata?.['bibliography-location'] && references && mounted" :to="`#${metadata['bibliography-location']}`">
     <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
     <RawHTML :html="references" />
   </Teleport>
-  <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `references-location`, so as not to affect the layout. -->
+  <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `bibliography-location`, so as not to affect the layout. -->
 </template>
 
 <script lang="ts" setup>
@@ -92,11 +92,11 @@ watch(() => props.metadata, mt => {
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
   }).join(""); // update references
-  if (props.metadata["references-location"]) {
-    nextTick(() => { // if references-location is defined, then all citations link to that location
+  if (props.metadata["bibliography-location"]) {
+    nextTick(() => { // if bibliography-location is defined, then all citations link to that location
       document.body.querySelectorAll("a.citation").forEach(el => {
         const a = el as HTMLAnchorElement;
-        a.setAttribute("href", `#${props.metadata['references-location']}`);
+        a.setAttribute("href", `#${props.metadata['bibliography-location']}`);
       });
     });
   }

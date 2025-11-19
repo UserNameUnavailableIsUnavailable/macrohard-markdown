@@ -1,14 +1,15 @@
-import { BibLatexParser, CSLExporter, type CSLEntry } from 'biblatex-csl-converter';
+// @ts-expect-error this plugin provides no type info
+import { Cite } from "@citation-js/core";
+import "@citation-js/plugin-bibtex";
 // @ts-expect-error this plugin provides no type info
 import CSL from 'citeproc';
-// @ts-expect-error this plugin provides no type info
 import parser from './parser';
 import ieee from '@/scripts/markdown/Citations/ieee.csl?raw';
 import enUS from '@/scripts/markdown/Citations/en-US.xml?raw';
 import { type Options as MarkdownItOptions } from 'markdown-it';
 import type MarkdownIt from 'markdown-it';
 import type { Token } from 'markdown-it/index.js';
-import type { BibData, Context, Options } from './type';
+import type { Context, Options } from './type';
 
 const default_locale = enUS;
 const default_csl = ieee;
@@ -74,9 +75,11 @@ export default function (md: MarkdownIt, _options: Partial<Options> = {}) {
       options[key as keyof Options] = value;
     }
   }
-  const { bibData, citeproc } = loadFiles(options);
-  const context: Context = { options, bibData, citeproc };
-
+  const citeproc = createProcessor(options);
+  const context = {
+      options,
+      citeproc,
+  }
   const parse = parser(context);
 
   // Parsing / tokenization
@@ -90,40 +93,19 @@ export default function (md: MarkdownIt, _options: Partial<Options> = {}) {
   }
 
   // Rendering
-  md.renderer.rules.biblatex_reference = GetRenderer(context);
+  md.renderer.rules.biblatex_reference = GetRenderer();
 }
 
-function loadFiles(options: Options): { bibData: BibData, citeproc: CSL.Engine } {
+function createProcessor(options: Options): CSL.Engine {
+  const cite = new Cite(options.bibliography);
+const cslItems = cite.get({ type: "json" }) as unknown[];
 
-  // item id: bib short name entry
-
-  const bibResult = new BibLatexParser(options.bibliography).parse();
-  const cslParseResult = new CSLExporter(bibResult.entries).parse();
-
-  // mapping from bib short name to CSL entry
-  const bibEntry_CSL: Record<string, CSLEntry> = {};
-  for (const [idx, entry] of Object.entries(bibResult.entries)) {
-    if (entry.entry_key) {
-      bibEntry_CSL[entry.entry_key] = cslParseResult[idx];
-      cslParseResult[idx].id = entry.entry_key; // Ensure CSL entry has the same id as the BibTeX key
-    }
-  }
-  // bib short name entries
-  const bib_short_names = Object.keys(bibEntry_CSL);
-  if (bibResult.errors.length > 0) {
-    throw new Error(
-      `Could not parse bibtex file, because of the following errors: \n${JSON.stringify(
-        bibResult.errors
-      )}`
-    );
-  }
-
-  const idList: Record<string, string> = {};
-  for (const [id, entry] of Object.entries(bibResult.entries)) {
-    if (entry.entry_key) {
-      idList[entry.entry_key] = id;
-    }
-  }
+// Build ID → item map
+const itemsById: Record<string, string> = {};
+for (const item of cslItems) {
+  //@ts-expect-error complex object structure
+  itemsById[item.id] = item;
+}
 
   const style = options.csl;
   const locale = options.locale;
@@ -131,30 +113,21 @@ function loadFiles(options: Options): { bibData: BibData, citeproc: CSL.Engine }
   const sys = {
     retrieveLocale: () => locale,
     retrieveItem: (bib_entry: string) => {
-      const ret = bibEntry_CSL[bib_entry];
+      const ret = itemsById[bib_entry];
       if (!ret) { console.error(`Missing CSL entry for BibTeX key: ${bib_entry}`) }
       return ret;
     },
   };
   const citeproc = new CSL.Engine(sys, style, lang);
-  citeproc.updateItems(bib_short_names);
-  return {
-    bibData: {
-      ids: bib_short_names,
-      cslParseResult,
-      style,
-      locale,
-      sys,
-    },
-    citeproc,
-  };
+  return citeproc;
 }
 
-function GetRenderer(context: Context) {
-  const render = (tokens: Token[], idx: number, options: MarkdownItOptions, env: any) => {
+function GetRenderer() {
+  const render = (tokens: Token[], idx: number, options: MarkdownItOptions, env: unknown) => {
     const meta = tokens[idx].meta;
     const citationItems = meta.items as Array<{id: string}>; // citationItems contains the Ids and other information of the cited entries
-    return `<a class="citation" data-cites="${citationItems.map(item => item.id).join(" ")}">${env.bib.formatted[meta.index]}</a>`; // build the HTML for the citation link
+    const _env = env as { bib: { formatted: string[] } };
+    return `<a class="citation" data-cites="${citationItems.map(item => item.id).join(" ")}">${_env.bib.formatted[meta.index]}</a>`; // build the HTML for the citation link
   }
   return render;
 }
