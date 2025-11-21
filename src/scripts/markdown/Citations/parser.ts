@@ -1,4 +1,4 @@
-import type { Context } from "./type";
+import type { Context } from "./types";
 import type { StateBlock, StateCore, StateInline } from "markdown-it/index.js";
 
 export default function(context: Context) {

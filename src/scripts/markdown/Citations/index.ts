@@ -1,7 +1,6 @@
-// @ts-expect-error this plugin provides no type info
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
 import { Cite } from "@citation-js/core";
 import "@citation-js/plugin-bibtex";
-// @ts-expect-error this plugin provides no type info
 import CSL from 'citeproc';
 import parser from './parser';
 import ieee from '@/scripts/markdown/Citations/ieee.csl?raw';
@@ -9,7 +8,7 @@ import enUS from '@/scripts/markdown/Citations/en-US.xml?raw';
 import { type Options as MarkdownItOptions } from 'markdown-it';
 import type MarkdownIt from 'markdown-it';
 import type { Token } from 'markdown-it/index.js';
-import type { Context, Options } from './type';
+import type { Context, Options } from './types';
 
 const default_locale = enUS;
 const default_csl = ieee;
@@ -96,7 +95,7 @@ export default function (md: MarkdownIt, _options: Partial<Options> = {}) {
   md.renderer.rules.biblatex_reference = GetRenderer();
 }
 
-function createProcessor(options: Options): CSL.Engine {
+function createProcessor(options: Options) {
   const cite = new Cite(options.bibliography);
 const cslItems = cite.get({ type: "json" }) as unknown[];
 
@@ -112,12 +111,13 @@ for (const item of cslItems) {
   const lang = options.lang;
   const sys = {
     retrieveLocale: () => locale,
-    retrieveItem: (bib_entry: string) => {
-      const ret = itemsById[bib_entry];
-      if (!ret) { console.error(`Missing CSL entry for BibTeX key: ${bib_entry}`) }
+    retrieveItem: (bibEnt: string) => {
+      const ret = itemsById[bibEnt];
+      if (!ret) { console.error(`Missing CSL entry for BibTeX key: ${bibEnt}`) }
       return ret;
     },
   };
+  //@ts-expect-error citeproc does not have type info
   const citeproc = new CSL.Engine(sys, style, lang);
   return citeproc;
 }
