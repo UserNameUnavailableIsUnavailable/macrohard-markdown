@@ -94,7 +94,7 @@ ul {
 }
 
 a {
-  padding: 0.25em;
+  padding: 0.15em;
   display: inline-block; // 与 chevron 在同一行，以块状显示
   color: inherit; // 继承父元素的字体颜色
 }

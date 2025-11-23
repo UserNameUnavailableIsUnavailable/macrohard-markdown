@@ -61,7 +61,7 @@ function resolveMarkdownName(str: string) {
 
 <style lang="scss" scoped>
 a {
-  padding: 0.25em;
+  padding: 0.15em;
   display: inline-block;
   color: inherit;
 }
