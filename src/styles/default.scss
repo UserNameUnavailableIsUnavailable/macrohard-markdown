@@ -160,3 +160,7 @@ div:has(> blockquote) {
 div:has(> blockquote)::before {
   background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
 }
+
+figcaption {
+  text-align: inherit;
+}

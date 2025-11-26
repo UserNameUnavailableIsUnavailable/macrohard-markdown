@@ -35,7 +35,7 @@ function on_click(event: MouseEvent) {
     if (e.tagName !== "IMG") {
       return;
     }
-    if (!e.hasAttribute("markdown-image")) {
+    if (!e.hasAttribute("data-viewable")) {
       return; // 不是 markdown 图片
     }
     if (busy) {

@@ -16,6 +16,7 @@ import type { Metadata } from '@/scripts/markdown/Metadata';
 import { ref } from 'vue';
 import Panzoom from '@panzoom/panzoom';
 import resolveTeleport from '@/scripts/markdown/Teleport';
+import { MermaidRenderer } from './scripts/MermaidRenderer';
 
 const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
 
@@ -26,115 +27,59 @@ provide("darkMode", darkMode);
 
 const metadata = ref<Metadata | null>(null);
 
-type MermaidContainer = {
-  element: HTMLElement;
-  handlers: {
-    name: string;
-    handler: ((e: unknown) => void);
-  }[];
-};
-
-const mermaidContainers: MermaidContainer[] = [];
-let mermaidRendering = false; // 渲染互斥
-
-function renderMermaid() {
-  if (mermaidRendering) { // rendering in progress
-    // schedule a retry after a short delay
-    setTimeout(renderMermaid, 500);
+const mermaidRenderer = new MermaidRenderer({
+  js: `${__CDN_ROOT__}mermaid/dist/mermaid.esm.min.mjs`,
+  init: {
+    startOnLoad: false,
+    theme: darkMode.value ? "dark" : "default",
+    flowchart: {
+      useMaxWidth: true,
+      htmlLabels: true
+    },
+    themeVariables: {
+      fontSize: "var(--main-font-size)"
+    },
+    securityLevel: "loose", // 允许使用外部资源
   }
-  mermaidRendering = true;
-  import(
-    /* @vite-ignore */
-    `${__CDN_ROOT__}mermaid/dist/mermaid.esm.min.mjs`
-  )
-  .then((m) => {
-    const mermaid = m.default;
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: darkMode.value ? "dark" : "default",
-      flowchart: {
-        useMaxWidth: true,
-        htmlLabels: true
-      },
-      themeVariables: {
-        fontSize: "var(--main-font-size)"
-      },
-      securityLevel: "loose", // 允许使用外部资源
+});
+
+const installedInlineMermaidList: HTMLElement[] = []; // inline mermaid containers installed in DOM
+function renderMermaid() {
+  // remove existing mermaid containers
+  installedInlineMermaidList.forEach(container => {
+    container.remove();
+  });
+  installedInlineMermaidList.length = 0; // clear the array
+  // inline mermaid rendering
+  (document.querySelectorAll("pre:has(> code[mermaid])") as NodeListOf<HTMLElement>).forEach((pre) => {
+    pre.style.setProperty("display", "none"); // hide original pre element
+    const container = document.createElement("figure");
+    container.classList.add("mermaid");
+    pre.parentNode?.insertBefore(container, pre.nextSibling);
+    installedInlineMermaidList.push(container);
+    const codeEl = pre.firstElementChild as HTMLElement;
+    codeEl.getAttributeNames().forEach(attr => { // keep all attributes except "mermaid"
+      if (attr !== "mermaid") {
+        container.setAttribute(attr, codeEl.getAttribute(attr) || "");
+      }
     });
-    if (mermaidContainers.length > 0) {
-      // remove all existing mermaid containers
-      mermaidContainers.forEach(container => {
-        container.handlers.forEach(handler => {
-          container.element.removeEventListener(handler.name, handler.handler);
-        });
-        container.element.remove(); // remove from DOM
-      });
-      mermaidContainers.length = 0; // clear the array
-    }
-    (document.querySelectorAll("pre:has(> code[mermaid])") as NodeListOf<HTMLElement>).forEach((pre) => {
-      pre.style.setProperty("display", "none"); // hide original pre element
-      // <pre><code mermaid>...</code></pre>
-      // create a new container for mermaid diagram next to pre
-      // <div class="mermaid">...</div>
-      const mermaidContainer = document.createElement("div");
-      mermaidContainer.classList.add("mermaid");
-      pre.parentNode?.insertBefore(mermaidContainer, pre.nextSibling);
-      const codeEl = pre.firstElementChild as HTMLElement;
-      codeEl.getAttributeNames().forEach(attr => { // keep all attributes except "mermaid"
-        if (attr !== "mermaid") {
-          mermaidContainer.setAttribute(attr, codeEl.getAttribute(attr) || "");
-        }
-      });
-      const code = codeEl.textContent || "";
-      const uniqueId = 'mermaid-' + Date.now();
-      mermaid.render(uniqueId, code)
-      .then(({ svg }: { svg: string }) => {
-        // mermaidContainer.innerHTML = svg; // insert rendered svg
-        // resolve svg as DOM element to manipulate it
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(svg, "image/svg+xml");
-        const svgEl = doc.firstChild as SVGSVGElement;
-        svgEl.style.width = "100%";
-        svgEl.style.height = "auto";
-        mermaidContainer.appendChild(svgEl);
-        const obj = Panzoom(svgEl, {
-          maxScale: 5,
-          minScale: 0.5,
-        });
-        const wheelHandler = (event: WheelEvent) => {
-          event.preventDefault();
-          if (event.deltaY < 0) {
-            obj.zoomIn();
-          } else {
-            obj.zoomOut();
-          }
-        };
-        // zoom via mouse wheel
-        svgEl.addEventListener("wheel", wheelHandler);
-        mermaidContainers.push({
-          element: mermaidContainer,
-          handlers: [
-            {
-              name: "wheel",
-              handler: wheelHandler as (e: unknown) => void
-            }
-          ]
-        }); // keep track of created containers, so we can remove them when re-rendering
+    const code = codeEl.textContent || "";
+    const caption = codeEl.getAttribute("data-caption") || "";
+    mermaidRenderer.render({ container, caption, code });
+  });
+  // external mermaid rendering
+  // <div class="mermaid" data-src="foo.mermaid"></div>
+  (document.querySelectorAll("div.mermaid[data-src]") as NodeListOf<HTMLElement>).forEach((div) => {
+    const src = div.getAttribute("data-src") || "";
+    const caption = div.getAttribute("data-caption") || "";
+    fetch(src)
+      .then(response => response.text())
+      .then(code => {
+        mermaidRenderer.render({ container: div, caption, code });
       })
-      // @ts-expect-error err has no type info
       .catch(err => {
-        console.error("Mermaid render error:", err);
-      })
-      .finally(() => {
-        mermaidRendering = false;
+        console.error(`Failed to fetch ${src}.`, err);
       });
-    });
-  })
-  .catch(err => {
-    console.error("Mermaid load error:", err);
-  })
-  .finally(() => {
-    mermaidRendering = false;
   });
 }
 
@@ -146,18 +91,31 @@ onMounted(() => {
     metadata.value = mt;
   }
   nextTick(() => {
+    // data-style-* attributes to style
+    // e.g., data-style-font-size="16px" => style="font-size: 16px"
+    document.querySelectorAll('*').forEach(el => {
+      for (const attr of el.attributes) {
+        if (attr.name.startsWith('data-style-')) {
+          const prop = attr.name.replace('data-style-', '');
+          (el as HTMLElement).style.setProperty(prop, attr.value);
+        }
+      }
+    });
+    // mnemonic of data-style-width
     document.body.querySelectorAll("[width]").forEach(el => {
       const width = el.getAttribute("width");
       if (width) {
         (el as HTMLElement).style.width = width;
       }
     });
+    // mnemonic of data-style-height
     document.body.querySelectorAll("[height]").forEach(el => {
       const height = el.getAttribute("height");
       if (height) {
         (el as HTMLElement).style.height = height;
       }
     });
+    // mnemonic of data-style-color
     (document.body.querySelectorAll("[color]") as NodeListOf<HTMLElement>).forEach(el => {
       const color = el.getAttribute("color");
       if (color) {
