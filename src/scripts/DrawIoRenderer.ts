@@ -1,5 +1,3 @@
-import { v4 as uuidv4 } from 'uuid';
-
 type Config = {
   js: string;   // URL to viewer.min.js
   init?: object; // optional viewer config

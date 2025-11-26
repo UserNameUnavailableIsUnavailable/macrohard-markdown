@@ -14,20 +14,23 @@ export default function (md: MarkdownIt) {
           return `<img ${attr_list.join(' ')} data-viewable />\n`;
         }
         // 渲染 token 的子元素用 renderInline
-        const caption_html = md.renderInline(token.content || '', env)
+        // bug fix: footnotes 插件加载后会导致脚注列表被渲染多次，在 env 中用空的 footnotes 属性避免该问题
+        const caption_html = md.renderInline(token.content || '', { footnotes: null });
         // HTML 格式的字符串不能直接存入 <img> 的 alt 属性，否则标签将会被截断！
         // 这里创建一个新的 HTML 标签，将 HTML 字符串传给 innerHTML。
         // 然后，通过 textContent 获取到转义后的文本，即可安全地存放到 alt 属性中。
         const p = document.createElement('p');
         p.innerHTML = caption_html.replace(/\n/g, ''); // 原始标签内可能包含换行，故先替换之，否则写进 alt 属性的内容也会包含换行
-        const attr_list: string[] = [];
-        const IGNORE_PROPERTIES = ["alt", "src"]
+        const figAttrList: string[] = [];
+        const imgAttrList: string[] = [];
+        const FIG_IGNORE_PROPERTIES = ["id", "alt", "src"]; // figure 从 img 继承属性时忽略的属性
         token.attrs?.forEach(e => {
-          if (!IGNORE_PROPERTIES.includes(e[0])) {
-            attr_list.push(`${e[0]}="${e[1]}"`);
+          imgAttrList.push(`${e[0]}="${e[1]}"`);
+          if (!FIG_IGNORE_PROPERTIES.includes(e[0])) {
+            figAttrList.push(`${e[0]}="${e[1]}"`);
           }
         });
-        const ret = `<figure ${attr_list.join(' ')}>\n<img src="${src}" alt="${p.textContent}" ${attr_list.join(' ')} data-viewable />\n<figcaption>${caption_html}</figcaption>\n</figure>`;
+        const ret = `<figure ${figAttrList.join(' ')}>\n<img ${imgAttrList.join(' ')} data-viewable />\n<figcaption>${caption_html}</figcaption>\n</figure>`;
         return ret;
     };
 }

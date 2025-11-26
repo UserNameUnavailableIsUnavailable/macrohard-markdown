@@ -1,6 +1,10 @@
 <template>
   <div style="display: none;">
-    <img ref="img" :src="image_src" :alt="image_alt" />
+    <img
+      ref="img"
+      :src="image_src"
+      :alt="image_alt"
+    />
   </div>
 </template>
 
@@ -86,7 +90,7 @@ onUnmounted(() => {
 </script>
 
 <style>
-img[markdown-image] {
+img[data-viewable] {
   cursor: zoom-in; /* Makes the cursor look like a magnifying glass */
 }
 </style>

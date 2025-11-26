@@ -27,34 +27,26 @@ export class MermaidRenderer {
       console.error(`Failed to load Mermaid: ${err}`);
     });
   }
-  render(opts: {
-    container: HTMLElement,
-    caption?: string,
-    code: string
-  }) {
-    this.promise
-    .then(() => {
-      const id = `mermaid-${uuidv4()}`;
-      this.mermaid?.render(id, opts.code).then(({ svg }) => {
-        const image = document.createElement("img");
-        const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-        const url = URL.createObjectURL(svgBlob);
-        image.src = url;
-        image.style.width = "100%";
-        image.style.height = "auto";
-        image.style.display = "block";
-        image.setAttribute("data-viewable", "");
-        opts.container.appendChild(image);
-        if (opts.caption) {
-          const captionEl = document.createElement("figcaption");
-          captionEl.innerHTML = opts.caption;
-          image.alt = captionEl.textContent || "";
-          opts.container.appendChild(captionEl);
-        }
+  render(image: HTMLImageElement, code: string): Promise<HTMLImageElement> {
+    const ret = new Promise<HTMLImageElement>((resolve, reject) => {
+      this.promise
+      .then(() => {
+        const id = `mermaid-${uuidv4()}`;
+        this.mermaid?.render(id, code)
+        .then(({ svg }) => {
+          const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+          const url = URL.createObjectURL(svgBlob);
+          image.src = url;
+          resolve(image);
+        })
+        .catch(err => {
+          reject(`Failed to render Mermaid diagram: ${err}`);
+        });
+      })
+      .catch(err => {
+        reject(`Mermaid is not initialized: ${err}`);
       });
-    })
-    .catch(err => {
-      console.error(`Failed to render Mermaid diagram: ${err}`);
     });
+    return ret;
   }
 }

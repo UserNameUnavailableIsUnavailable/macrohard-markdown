@@ -10,13 +10,13 @@
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
 import ImageViewer from '@/components/ImageViewer.vue';
-import { onMounted, inject, provide, watch, nextTick } from 'vue';
+import { onMounted, inject, provide, watch, nextTick, computed } from 'vue';
 import ShowLayout from '@/components/show/ShowLayout.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import { ref } from 'vue';
-import Panzoom from '@panzoom/panzoom';
 import resolveTeleport from '@/scripts/markdown/Teleport';
 import { MermaidRenderer } from './scripts/MermaidRenderer';
+import { Parser } from './scripts/markdown/Parser';
 
 const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
 
@@ -26,6 +26,10 @@ const darkMode = ref(true);
 provide("darkMode", darkMode);
 
 const metadata = ref<Metadata | null>(null);
+
+const parser = computed(() => {
+  return new Parser(metadata.value || {} as Metadata);
+});
 
 const mermaidRenderer = new MermaidRenderer({
   js: `${__CDN_ROOT__}mermaid/dist/mermaid.esm.min.mjs`,
@@ -43,43 +47,42 @@ const mermaidRenderer = new MermaidRenderer({
   }
 });
 
-const installedInlineMermaidList: HTMLElement[] = []; // inline mermaid containers installed in DOM
+const installedMermaidImages: HTMLElement[] = []; // inline mermaid containers installed in DOM
 function renderMermaid() {
   // remove existing mermaid containers
-  installedInlineMermaidList.forEach(container => {
+  installedMermaidImages.forEach(container => {
     container.remove();
   });
-  installedInlineMermaidList.length = 0; // clear the array
+  installedMermaidImages.length = 0; // clear the array
   // inline mermaid rendering
   (document.querySelectorAll("pre:has(> code[mermaid])") as NodeListOf<HTMLElement>).forEach((pre) => {
     pre.style.setProperty("display", "none"); // hide original pre element
-    const container = document.createElement("figure");
-    container.classList.add("mermaid");
-    pre.parentNode?.insertBefore(container, pre.nextSibling);
-    installedInlineMermaidList.push(container);
     const codeEl = pre.firstElementChild as HTMLElement;
-    codeEl.getAttributeNames().forEach(attr => { // keep all attributes except "mermaid"
-      if (attr !== "mermaid") {
-        container.setAttribute(attr, codeEl.getAttribute(attr) || "");
+    const overrideImageId = codeEl.getAttribute("data-override-image"); // the rendered svg will replace the image with this id
+    let image: HTMLImageElement | null = null;
+    if (overrideImageId) {
+      image = document.getElementById(overrideImageId) as HTMLImageElement;
+      if (!image) {
+        console.warn(`Mermaid override image with id "${overrideImageId}" not found.`);
       }
-    });
+    }
+    if (!image) {
+      const figure = document.createElement("figure");
+      pre.parentNode?.insertBefore(figure, pre.nextSibling); // insert after the pre element
+      image = document.createElement("img");
+      figure.appendChild(image);
+      for (const attr of codeEl.attributes) {
+        if (attr.value) {
+          figure.setAttribute(attr.name, attr.value);
+          image.setAttribute(attr.name, attr.value);
+        }
+      }
+      image.setAttribute("data-viewable", "");
+      image.alt = "Mermaid diagram";
+      installedMermaidImages.push(image);
+    }
     const code = codeEl.textContent || "";
-    const caption = codeEl.getAttribute("data-caption") || "";
-    mermaidRenderer.render({ container, caption, code });
-  });
-  // external mermaid rendering
-  // <div class="mermaid" data-src="foo.mermaid"></div>
-  (document.querySelectorAll("div.mermaid[data-src]") as NodeListOf<HTMLElement>).forEach((div) => {
-    const src = div.getAttribute("data-src") || "";
-    const caption = div.getAttribute("data-caption") || "";
-    fetch(src)
-      .then(response => response.text())
-      .then(code => {
-        mermaidRenderer.render({ container: div, caption, code });
-      })
-      .catch(err => {
-        console.error(`Failed to fetch ${src}.`, err);
-      });
+    mermaidRenderer.render(image, code)
   });
 }
 
@@ -90,6 +93,7 @@ onMounted(() => {
     const mt = JSON.parse(textContent) as Metadata;
     metadata.value = mt;
   }
+
   nextTick(() => {
     // data-style-* attributes to style
     // e.g., data-style-font-size="16px" => style="font-size: 16px"
