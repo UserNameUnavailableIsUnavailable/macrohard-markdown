@@ -4,9 +4,8 @@ import type { Token, Options, Renderer } from "markdown-it/index.js";
 export default function (md: MarkdownIt) {
     md.renderer.rules.image = (tokens: Token[], idx: number, options: Options, env: unknown, self: Renderer) => {
         const token = tokens[idx];
-        const src = token.attrs ? token.attrs[token.attrIndex("src")][1] : "";
         const alt = token.content;
-        if (!alt.trim()) {
+        if (!alt.trim()) { // 如果没有提供 alt，则不使用 figure 包裹
           const attr_list = new Array<string>();
           token.attrs?.forEach(e => {
             attr_list.push(`${e[0]}="${e[1]}"`);
@@ -21,15 +20,19 @@ export default function (md: MarkdownIt) {
         // 然后，通过 textContent 获取到转义后的文本，即可安全地存放到 alt 属性中。
         const p = document.createElement('p');
         p.innerHTML = caption_html.replace(/\n/g, ''); // 原始标签内可能包含换行，故先替换之，否则写进 alt 属性的内容也会包含换行
-        const figAttrList: string[] = [];
-        const imgAttrList: string[] = [];
+        const figAttrDict: Record<string, string> = {};
+        const imgAttrDict: Record<string, string> = {};
         const FIG_IGNORE_PROPERTIES = ["id", "alt", "src"]; // figure 从 img 继承属性时忽略的属性
         token.attrs?.forEach(e => {
-          imgAttrList.push(`${e[0]}="${e[1]}"`);
+          imgAttrDict[e[0]] = e[1];
+          console.log(e);
           if (!FIG_IGNORE_PROPERTIES.includes(e[0])) {
-            figAttrList.push(`${e[0]}="${e[1]}"`);
+            figAttrDict[e[0]] = e[1];
           }
         });
+        imgAttrDict['alt'] = p.textContent || '';
+        const figAttrList: string[] = Object.entries(figAttrDict).map(([k, v]) => `${k}="${v}"`);
+        const imgAttrList: string[] = Object.entries(imgAttrDict).map(([k, v]) => `${k}="${v}"`);
         const ret = `<figure ${figAttrList.join(' ')}>\n<img ${imgAttrList.join(' ')} data-viewable />\n<figcaption>${caption_html}</figcaption>\n</figure>`;
         return ret;
     };

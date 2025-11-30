@@ -28,6 +28,10 @@ a:hover {
   cursor: pointer;
 }
 
+figure {
+  display: block;
+}
+
 div.csl-entry {
   // add spacing between citation entries, otherwise section will overflow unexpectedly
   margin-top: 0.5em;
@@ -163,4 +167,6 @@ div:has(> blockquote)::before {
 
 figcaption {
   text-align: inherit;
+  font-size: inherit;
+  color: inherit;
 }
