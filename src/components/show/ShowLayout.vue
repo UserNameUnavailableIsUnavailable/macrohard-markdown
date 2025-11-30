@@ -443,14 +443,6 @@ onUnmounted(() => {
   overflow: visible;
 }
 
-.reveal .slides img {
-  display: inline-block;
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-}
-
 .reveal .slides th,
 .reveal>.slides td {
   padding: 12px 15px;

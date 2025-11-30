@@ -1,12 +1,16 @@
-// source (typically a div): teleport-source-id
-// destination (typically a td): teleport-destination-id
-// move source element into destination element
+// <element data-teleport-to="elsewhere" />
+// will be moved to <container id="elsewhere"></container>
 export default function resolveTeleport() {
-  document.querySelectorAll('[id^="teleport-source-"]').forEach(sourceElem => {
-    const id = sourceElem.id.replace('teleport-source-', '');
-    const destElem = document.getElementById(`teleport-destination-${id}`);
-    if (destElem) {
-      destElem.appendChild(sourceElem);
+  document.querySelectorAll<HTMLElement>('[data-teleport-to]').forEach(el => {
+    const targetId = el.getAttribute('data-teleport-to');
+    if (targetId) {
+      const target = document.getElementById(targetId);
+      if (target) {
+        target.appendChild(el);
+        el.removeAttribute('data-teleport-to');
+      } else {
+        console.warn(`Teleport target with id "${targetId}" not found.`);
+      }
     }
   });
 }

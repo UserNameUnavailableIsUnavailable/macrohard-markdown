@@ -1,5 +1,5 @@
 :root {
-  --main-font-size: 16px;
+  --main-font-size: 24px;
   --background-color: #1A1A1A;
   --text-color: #E5E5E5;
   font-size: var(--main-font-size);
@@ -160,4 +160,18 @@ div:has(> blockquote) {
 
 div:has(> blockquote)::before {
   background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
+}
+
+// 图片大小自适应父容器
+img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 100%;
+  text-align: inherit;
+}
+
+figcaption {
+  text-align: inherit;
+  font-size: inherit;
+  color: inherit;
 }

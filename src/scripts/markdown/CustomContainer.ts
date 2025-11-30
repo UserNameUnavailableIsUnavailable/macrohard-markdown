@@ -23,12 +23,54 @@ const PATTERN = /^\{.+?\}$/
 ///
 /// ::::
 
-export const validate = (params: string) => {
-  const token = params.trim()
-  if (token.match(PATTERN)) {
-    return true
+export function validate(params: string) {
+  const token = params.trim();
+  // {#foo .bar key="value{}{}{}"}
+  if (!token.startsWith("{") || !token.endsWith("}")) {
+    return false;
   }
-  return false
+  const content = token.slice(1, -1).trim();
+  let begin = 0;
+  let end = 0;
+  let isQuoted = false;
+  let quote = '';
+  const illegalChars = ['"', "'", '{', '}']
+  while (end < content.length) {
+    const char = content[end];
+    if (!isQuoted) {
+      if (char === '"' || char === "'") {
+        isQuoted = true;
+        quote = char;
+      } else if (char === '=') {
+        const lookforward = content[end + 1];
+        if (lookforward === '"' || lookforward === "'") {
+          // quoted value
+          end += 2;
+          isQuoted = true;
+          quote = lookforward;
+          continue;
+        } else {
+          return false;
+        }
+      } else if (char in illegalChars) { // illegal quote
+        return false;
+      }
+    } else {
+      if (char === '\\') {
+        end += 2;
+        continue;
+      } else if (char === quote) {
+        isQuoted = false;
+        quote = '';
+      }
+    }
+    end++;
+  }
+  if (isQuoted) {
+    return false;
+  } else {
+    return true;
+  }
 }
 
 export const render = (tokens: Token[], index: number) => {
