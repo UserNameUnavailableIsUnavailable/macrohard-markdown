@@ -6,5 +6,6 @@ export type SidebarItem = {
 }
 
 export type Sidebar = {
+  back?: string; // 返回链接
   children: SidebarItem[] | undefined;
 }

@@ -19,7 +19,7 @@
     "axios": "^1.10.0",
     "babel-plugin-prismjs": "^2.1.0",
     "bootstrap": "^5.3.7",
-    "element-plus": "^2.11.4",
+    "element-plus": "^2.11.9",
     "express": "^5.1.0",
     "highlight.js": "^11.11.1",
     "highlightjs-copy": "^1.0.6",

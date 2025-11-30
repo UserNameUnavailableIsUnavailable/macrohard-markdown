@@ -9,7 +9,7 @@
       &nbsp;
       <a style="color: inherit; text-decoration: none; font-size: 1.5em;" v-if="metadata.website?.homepage && metadata.website?.name" :href="metadata.website.homepage">{{ metadata.website.name }}</a>
     </div>
-    <directory-container :directory="directory" />
+    <directory-container :directory="directory" :back="metadata.sidebar?.back" />
   </aside-container>
 </template>
 

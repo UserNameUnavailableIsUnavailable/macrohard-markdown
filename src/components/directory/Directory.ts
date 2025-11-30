@@ -6,4 +6,4 @@ export type DirectoryItem = {
   expanded?: boolean; // 是否展开
 };
 
-export type Directory = DirectoryItem[]; // 目录
+export type Directory = DirectoryItem[]; // 目录项目列表

@@ -1,5 +1,12 @@
 <template>
   <ul>
+    <li>
+      <a v-if="props.back" :href="props.back">
+        <folder-back />
+        &nbsp;
+        ⠒
+      </a>
+    </li>
     <directory-item
       v-for="(child, index) in props.directory"
       :key="index"
@@ -12,10 +19,12 @@
 
 <script lang="ts" setup>
 import DirectoryItem from './DirectoryItem.vue';
+import FolderBack from './FolderBack.vue';
 import type { Directory } from './Directory';
 import { ref } from 'vue';
 
 const props = defineProps<{
+  back?: string; // 返回链接
   directory: Directory; // 目录数据
 }>();
 
@@ -23,9 +32,5 @@ const expanded = ref<Record<number, boolean>>({});
 </script>
 
 <style lang="scss" scoped>
-ul {
-  list-style: none; // 去掉默认的列表样式
-  padding: 0; // 去掉默认的内边距
-  padding-left: 1em; // 左侧内边距，形成缩进
-}
+@use "./style.scss";
 </style>
