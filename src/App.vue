@@ -109,14 +109,14 @@ onMounted(() => {
     document.body.querySelectorAll("[width]").forEach(el => {
       const width = el.getAttribute("width");
       if (width) {
-        (el as HTMLElement).style.width = width;
+        (el as HTMLElement).style.setProperty("width", width);
       }
     });
     // mnemonic of data-style-height
     document.body.querySelectorAll("[height]").forEach(el => {
       const height = el.getAttribute("height");
       if (height) {
-        (el as HTMLElement).style.height = height;
+        (el as HTMLElement).style.setProperty("height", height);
       }
     });
     // mnemonic of data-style-color
