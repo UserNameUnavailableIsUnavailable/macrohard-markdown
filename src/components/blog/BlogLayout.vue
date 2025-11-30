@@ -306,16 +306,6 @@ onMounted(() => {
   width: auto;
 }
 
-.blog figure {
-  display: block;
-  max-width: 100%;
-}
-
-.blog img {
-  display: inline;
-  max-width: 100%;
-}
-
 .blog th,
 .blog td {
   padding: 12px 15px;

@@ -28,7 +28,7 @@ onMounted(() => {
   script.async = true;
 
   script.onload = () => { // 脚本加载后初始化 viewer
-    const viewer = new Viewer(props.container ?? document.body, {
+    new Viewer(props.container ?? document.body, {
       "url": "src",
       filter(image: HTMLImageElement) {
         return image.hasAttribute("data-viewable");

@@ -28,10 +28,6 @@ a:hover {
   cursor: pointer;
 }
 
-figure {
-  display: block;
-}
-
 div.csl-entry {
   // add spacing between citation entries, otherwise section will overflow unexpectedly
   margin-top: 0.5em;
@@ -163,6 +159,16 @@ div:has(> blockquote) {
 
 div:has(> blockquote)::before {
   background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
+}
+
+// 图片大小自适应父容器
+img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  text-align: inherit;
 }
 
 figcaption {

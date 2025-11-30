@@ -4,6 +4,7 @@ import type { Token, Options, Renderer } from "markdown-it/index.js";
 export default function (md: MarkdownIt) {
     md.renderer.rules.image = (tokens: Token[], idx: number, options: Options, env: unknown, self: Renderer) => {
         const token = tokens[idx];
+        console.log(token);
         const alt = token.content;
         if (!alt.trim()) { // 如果没有提供 alt，则不使用 figure 包裹
           const attr_list = new Array<string>();
@@ -22,11 +23,11 @@ export default function (md: MarkdownIt) {
         p.innerHTML = caption_html.replace(/\n/g, ''); // 原始标签内可能包含换行，故先替换之，否则写进 alt 属性的内容也会包含换行
         const figAttrDict: Record<string, string> = {};
         const imgAttrDict: Record<string, string> = {};
-        const FIG_IGNORE_PROPERTIES = ["id", "alt", "src"]; // figure 从 img 继承属性时忽略的属性
+        const IMAGE_PROPS = ["id", "alt", "src"]; // 图片的属性
         token.attrs?.forEach(e => {
-          imgAttrDict[e[0]] = e[1];
-          console.log(e);
-          if (!FIG_IGNORE_PROPERTIES.includes(e[0])) {
+          if (IMAGE_PROPS.includes(e[0])) {
+            imgAttrDict[e[0]] = e[1];
+          } else {
             figAttrDict[e[0]] = e[1];
           }
         });
