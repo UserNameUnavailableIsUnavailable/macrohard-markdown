@@ -1,7 +1,7 @@
 <template>
   <ul>
     <li>
-      <a v-if="props.back" :href="props.back">
+      <a v-if="props.back" :href="props.back" @click.prevent="goto(router, props.back)">
         <folder-back />
         &nbsp;
         ⠒
@@ -22,11 +22,15 @@ import DirectoryItem from './DirectoryItem.vue';
 import FolderBack from './FolderBack.vue';
 import type { Directory } from './Directory';
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import goto from '@/view/goto';
 
 const props = defineProps<{
   back?: string; // 返回链接
   directory: Directory; // 目录数据
 }>();
+
+const router = useRouter();
 
 const expanded = ref<Record<number, boolean>>({});
 </script>

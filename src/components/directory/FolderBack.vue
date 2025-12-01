@@ -16,5 +16,4 @@ const props = defineProps<{
 
 // get root's color as default fill
 const defaultColor = getComputedStyle(document.documentElement).getPropertyValue('color').trim();
-console.log('FolderBack defaultColor:', defaultColor);
 </script>

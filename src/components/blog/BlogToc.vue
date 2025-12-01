@@ -20,7 +20,7 @@ const props = defineProps<{
 const toc = ref<TableOfContents>([]);
 const activatedIndices = ref<number[]>([]);
 
-watch(
+watch( // 根据 headings 生成目录（toc）
   () => props.headings,
   (newHeadings) => {
     if (newHeadings.length === 0) {
@@ -41,7 +41,7 @@ watch(
       result.push(item);
     }
     toc.value = result;
-    onScroll(); // 更新 ToC 后，重新计算激活状态
+    onScroll(); // 重新计算激活状态
   },
   { immediate: true }
 );

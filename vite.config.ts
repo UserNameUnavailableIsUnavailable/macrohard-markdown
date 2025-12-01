@@ -3,7 +3,6 @@ import { fileURLToPath, URL } from "node:url";
 import { defineConfig, ViteDevServer } from "vite";
 import vue from "@vitejs/plugin-vue";
 import vueDevTools from "vite-plugin-vue-devtools";
-import DOMParser, { HTMLElement } from "node-html-parser";
 
 // vite-plugin-html-fallback.js
 import FS from "fs";
@@ -36,7 +35,6 @@ function getAbsolutePath(path: string) {
 }
 
 function getParentPath(path: string) {
-  assert(PATH.isAbsolute(path));
   if (PATH.normalize(path) === DocumentRoot) {
     return path;
   } else {
@@ -62,11 +60,11 @@ function isDirectory(path: string) {
   }
 }
 
-
 const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon"];
 // 处理对象中的 href 字段，将其从相对路径（如：`foo/bar.html`）改为绝对路径（`/rcd/foo/bar.html`）
 function absolutizeHref(obj: unknown, rcd: string) {
-  if (typeof obj === "object") { // 对象
+  if (typeof obj === "object") {
+    // 对象
     for (const key in obj) {
       const val = (obj as Record<string, string>)[key];
       if (hrefFields.includes(key) && typeof val === "string") {
@@ -78,7 +76,8 @@ function absolutizeHref(obj: unknown, rcd: string) {
         absolutizeHref(val, rcd);
       }
     }
-  } else if (Array.isArray(obj)) { // 元组
+  } else if (Array.isArray(obj)) {
+    // 元组
     for (const item of obj) {
       if (typeof item === "object" || Array.isArray(item)) {
         absolutizeHref(item, rcd);
@@ -90,10 +89,9 @@ function absolutizeHref(obj: unknown, rcd: string) {
 }
 
 function generateMetadata(filePath: string) {
-  assert(PATH.isAbsolute(filePath));
-  assert(filePath.endsWith(".json")); // 必须是对 json 的请求
-  const rmdPath = filePath.replace(/json$/, "rmd"); // 用于获取 rmd 文件
-  const qmdPath = filePath.replace(/json$/, "qmd"); // 用于获取 qmd 文件
+  assert(filePath.endsWith(".html.metadata")); // 必须是对 json 的请求
+  const rmdPath = filePath.replace(/\.html\.metadata$/, ".rmd"); // 用于获取 rmd 文件
+  const qmdPath = filePath.replace(/\.html\.metadata$/, ".qmd"); // 用于获取 qmd 文件
   let json: Record<string, string | null> = {
     "@context": "https://schema.org",
     "@type": "Markdown",
@@ -111,7 +109,7 @@ function generateMetadata(filePath: string) {
       const metadata_str = match[1].trim();
       json.content = content.slice(match[0].length); // 去掉 YAML 元数据
       try {
-        const metadata = YAML.load(metadata_str) as Record<string, string|null>;
+        const metadata = YAML.load(metadata_str) as Record<string, string | null>;
         json = { ...json, ...metadata }; // 合并元数据
         json.content = `${json.content}`; // 将标题放在内容前面
       } catch {
@@ -204,7 +202,6 @@ function middleware() {
           return next();
         }
         const url = new URL(`http://${process.env.HOST ?? "localhost"}${req.url}`);
-
         const decoded_path = decodeURIComponent(req.url ?? "");
         const requested_path = PATH.join(DocumentRoot, decoded_path);
         if (isDirectory(requested_path)) {
@@ -216,32 +213,37 @@ function middleware() {
         } else if (isFile(requested_path)) {
           // 请求的文件在 DOCUMENT_ROOT 下存在
           return respondWithFile(requested_path, res);
-        } else if (requested_path.endsWith(".html")) {
-          // 请求的是不存在的 HTML 文件，套用模板
-          console.log(`Requesting non-existent HTML file: ${requested_path}`);
-          // 读取 index.html 模板
+        } else if (requested_path.endsWith(".html")) { // 请求不存在的 HTML 文件
+          // 读取 index.html 模板并返回
           const templatePath = PATH.join(ServerRoot, "index.html");
           if (!isFile(templatePath)) {
             res.writeHead(404, { "Content-Type": "text/plain" });
             return res.end("Template not found");
           }
           const template = FS.readFileSync(templatePath, "utf-8");
-          const doc = DOMParser.parse(template);
-          const scriptEl = new HTMLElement("script", {}, "");
-          scriptEl.setAttribute("type", "application/ld+json");
-          scriptEl.setAttribute("id", "__metadata__");
-          doc.querySelector("head")?.appendChild(scriptEl);
-          const json = generateMetadata(requested_path.replace(/\.html$/, ".json"));
-          const json_string = JSON.stringify(json); // 生成对应的 JSON-LD
-          scriptEl.textContent = json_string;
-          let title = doc.querySelector("head > title");
-          if (!title) {
-            title = new HTMLElement("title", {}, "Macrohard");
-            doc.querySelector("head")?.appendChild(title);
-          }
-          title.textContent = `${json.title} | Macrohard`;
-          const ret = doc.toString();
-          return res.end(ret);
+          return res.end(template);
+          // const doc = DOMParser.parse(template);
+          // const scriptEl = new HTMLElement("script", {}, "");
+          // scriptEl.setAttribute("type", "application/ld+json");
+          // scriptEl.setAttribute("id", "__metadata__");
+          // doc.querySelector("head")?.appendChild(scriptEl);
+          // const json = generateMetadata(requested_path.replace(/\.html$/, ".json"));
+          // const json_string = JSON.stringify(json); // 生成对应的 JSON-LD
+          // scriptEl.textContent = json_string;
+          // let title = doc.querySelector("head > title");
+          // if (!title) {
+          //   title = new HTMLElement("title", {}, "Macrohard");
+          //   doc.querySelector("head")?.appendChild(title);
+          // }
+          // title.textContent = `${json.title} | Macrohard`;
+          // const ret = doc.toString();
+          // return res.end(ret);
+        } else if (requested_path.endsWith(".html.metadata")) {
+          // 请求某个 HTML 文件的元数据
+          console.log(`Generating metadata for ${requested_path}`);
+          const json = generateMetadata(requested_path);
+          res.writeHead(200, { "Content-Type": "application/ld+json" });
+          return res.end(JSON.stringify(json));
         }
         return next();
       });

@@ -13,7 +13,7 @@
         <Document v-else />
       </el-icon>
       &nbsp;
-      <a :href="item.href" class="link" :class="{ activated: activated, hidden: !isDirectory }">
+      <a :href="item.href" @click.prevent="goto(router, item.href)" class="link" :class="{ activated: activated, hidden: !isDirectory }">
         <!-- 项目名称 -->
         <span v-if="item.nameType === 'html'" v-html="item.name"></span>
         <span v-else-if="item.nameType === 'text'">{{ item.name }}</span>
@@ -34,6 +34,8 @@ import { Folder, FolderOpened, Document } from '@element-plus/icons-vue';
 import { computed, ref, watch } from 'vue';
 import type { DirectoryItem } from './Directory';
 import { Parser } from '@/scripts/markdown/Parser';
+import { useRouter } from 'vue-router';
+import goto from '@/view/goto';
 
 const props = defineProps<{
   item: DirectoryItem
@@ -42,6 +44,8 @@ const props = defineProps<{
 const emits = defineEmits<{
   (e: 'update:expanded', value: boolean): void
 }>();
+
+const router = useRouter();
 
 const expanded = ref(props.item.expanded);
 

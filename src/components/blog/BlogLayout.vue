@@ -4,8 +4,7 @@
       <blog-list v-if="metadata.sidebar" :metadata="markRaw(metadata)" />
       <!-- The list of related articles. -->
       <!-- The content of the article. -->
-      <div class="content" ref="contentEl">
-        <blog-content :html="content_html" />
+      <div class="content" ref="contentEl" v-html="content_html">
       </div>
       <!-- ToC for the article. -->
       <blog-toc :headings="headings" :body="contentEl" />
@@ -13,9 +12,9 @@
       The references of the article.
       If bibliography-location is defined, then references are placed there;
       otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
-    -->
-      <div v-if="!metadata['bibliography-location'] && references && mounted" v-show="false" v-html="references"></div>
-      <Teleport v-if="metadata?.['bibliography-location'] && references && mounted"
+      -->
+      <div v-if="!metadata['bibliography-location'] && references && loaded" v-show="false" v-html="references"></div>
+      <Teleport v-if="metadata?.['bibliography-location'] && references && loaded"
         :to="`#${metadata['bibliography-location']}`">
         <div v-html="references"></div>
       </Teleport>
@@ -28,23 +27,26 @@
 </template>
 
 <script lang="ts" setup>
-// global styles, see @/styles/default.scss
-document.documentElement.style.setProperty('--main-font-size', '16px');
-document.documentElement.style.setProperty('--background-color', '#1A1A1A');
-document.documentElement.style.setProperty('--text-color', '#F3F3F3');
-
-import BlogContent from './BlogContent.vue';
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
-import { computed, markRaw, nextTick, onMounted, ref, watch } from 'vue';
+import { computed, markRaw, nextTick, ref, watch } from 'vue';
 import Footer from './BlogFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 
+// global styles, see @/styles/default.scss
+document.documentElement.style.setProperty('--main-font-size', '16px');
+document.documentElement.style.setProperty('--background-color', '#1A1A1A');
+document.documentElement.style.setProperty('--text-color', '#F3F3F3');
+
 const props = defineProps<{
   metadata: Metadata
+}>();
+
+const emits = defineEmits<{
+  (e: "update:resolved", value: boolean): void;
 }>();
 
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
@@ -56,8 +58,11 @@ const parser = computed(() => { // Markdown 解析器
 });
 const dom_parser = new DOMParser();
 const contentEl = ref<HTMLElement>(); // 文章内容的主元素
+const loaded = ref(false);
+const headings = ref<HTMLHeadingElement[]>([]); // 所有标题元素
 
 watch(content, content => {
+  emits("update:resolved", false);
   parser.value.parse(content);
   content_html.value = parser.value.content;
   toc.value = parser.value.toc;
@@ -75,6 +80,14 @@ watch(content, content => {
       });
     });
   }
+  nextTick(() => { // 等待内容渲染完成后，进行后续处理
+    extractHeadings();
+    installReferencePreview();
+    installFootnoteList();
+    numberTitle();
+    emits("update:resolved", true);
+  });
+  loaded.value = true;
 }, {
   immediate: true
 });
@@ -85,16 +98,41 @@ const footer_html = computed(() => {
   return DefaultHTMLParser.content;
 });
 
-const mounted = ref(false);
-const headings = ref<HTMLHeadingElement[]>([]); // 所有标题元素
-
-onMounted(() => {
+function extractHeadings() {
   const headingEls: HTMLHeadingElement[] = [];
   document.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
     headingEls.push(h as HTMLHeadingElement);
   });
   headings.value = headingEls;
-  mounted.value = true;
+}
+
+function installReferencePreview() {
+  tippy('a.citation', { // preview references by hovering on citation links
+    appendTo: document.body,
+    onShow(instance) {
+      const cites = instance.reference.getAttribute('data-cites');
+      if (cites) {
+        const ids = cites.split(' ');
+        const entries = ids.map(id => document.getElementById(`ref-${id}`));
+        const items = new Array<string>();
+        for (const entry of entries) {
+          if (entry) {
+            items.push(entry.outerHTML);
+          }
+        }
+        instance.setContent(items.join(''));
+      } else {
+        instance.setContent('No references found.');
+      }
+    },
+    allowHTML: true,
+    interactive: true,
+    theme: 'material',
+    placement: "bottom",
+  });
+}
+
+function installFootnoteList() {
   const footnoteList = document.querySelector(".footnote-list") as HTMLElement | null;
   if (props.metadata["footnotes-location"] && footnoteList) {
     const container = document.getElementById(props.metadata["footnotes-location"]);
@@ -128,29 +166,9 @@ onMounted(() => {
       instance.setContent(content);
     }
   });
-  tippy('a.citation', { // preview references by hovering on citation links
-    appendTo: document.body,
-    onShow(instance) {
-      const cites = instance.reference.getAttribute('data-cites');
-      if (cites) {
-        const ids = cites.split(' ');
-        const entries = ids.map(id => document.getElementById(`ref-${id}`));
-        const items = new Array<string>();
-        for (const entry of entries) {
-          if (entry) {
-            items.push(entry.outerHTML);
-          }
-        }
-        instance.setContent(items.join(''));
-      } else {
-        instance.setContent('No references found.');
-      }
-    },
-    allowHTML: true,
-    interactive: true,
-    theme: 'material',
-    placement: "bottom",
-  });
+}
+
+function numberTitle() {
   const numbers = [0, 0, 0, 0, 0]; // h1 used for the article title only, h2 ~ h6 for section titles
   if (props.metadata["title-numbering"]) {
     const headings = document.querySelectorAll("h2, h3, h4, h5, h6");
@@ -166,7 +184,7 @@ onMounted(() => {
       heading.innerHTML = `<span class="heading-number">${number}&emsp;</span>${heading.innerHTML}`;
     });
   }
-});
+}
 </script>
 
 <style lang="css">

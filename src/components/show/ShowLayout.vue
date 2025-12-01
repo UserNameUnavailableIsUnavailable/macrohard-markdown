@@ -33,6 +33,10 @@ const props = defineProps<{
   metadata: Metadata
 }>();
 
+const emits = defineEmits<{
+  (e: "update:resolved", value: boolean): void;
+}>();
+
 import TitlePage from './ShowTitlePage.vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
@@ -40,8 +44,6 @@ import type { Metadata } from "@/scripts/markdown/Metadata";
 import Reveal from 'reveal.js/dist/reveal.js';
 import 'reveal.js/dist/reveal.css';
 import { Parser } from '@/scripts/markdown/Parser';
-import AsyncMathRenderer from '@/scripts/markdown/AsyncMathRenderer';
-import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
 import RawHTML from '../RawHTML.vue';
 import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
@@ -61,22 +63,11 @@ const dom_parser = new DOMParser();
 
 const mounted = ref(false);
 const references = ref("");
-const __CDN_ROOT__ = inject("__CDN_ROOT__") as string;
 const darkMode = inject<Ref<boolean>>("darkMode");
 
 if (darkMode) {
   darkMode.value = false; // light theme for presentation
 }
-
-const math_renderer = new AsyncMathRenderer({
-  url: `${__CDN_ROOT__}mathjax/es5/tex-chtml-full.js`,
-  inline_indicator: [['$', '$'], ["\\(", "\\)"]],
-  block_indicator: [["$$", "$$"], ["\\[", "\\]"]]
-});
-const code_highlighter = new CodeHighlighter({
-  theme: "themes/prism.min.css",
-  assetsRoot: `${__CDN_ROOT__}prismjs/`
-});
 
 const content_html = ref("");
 
@@ -84,6 +75,7 @@ const container = ref<HTMLDivElement>();
 const slides = ref<HTMLDivElement>();
 
 watch(() => props.metadata, mt => {
+  emits("update:resolved", false);
   parser.value.parse(mt.content);
   content_html.value = parser.value.content;
   references.value = parser.value.references.map(ref => {
@@ -100,6 +92,9 @@ watch(() => props.metadata, mt => {
       });
     });
   }
+  nextTick(() => {
+    emits("update:resolved", true);
+  });
 }, {
   immediate: true
 });
@@ -115,18 +110,6 @@ function relayout() {
   });
   Reveal.layout();
 }
-
-// Adjust the code block on font size change
-function adjust_code_block_on_font_size_change() {
-  document.body.querySelectorAll(".line-highlight").forEach((_) => {
-    const el = _ as HTMLElement;
-    el.classList.remove("line-highlight");
-    const pre = el.closest("pre");
-    if (pre) {
-      code_highlighter.highlight(pre);
-    }
-  });
-};
 
 const toggle_menu = ref(); // The togglable menu
 const toggle_chalkboard = ref();
@@ -234,10 +217,6 @@ onMounted(() => {
         .catch(err => {
           console.error("Failed to load Reveal.js menu plugin:", err);
         });
-      code_highlighter.keep_compatibility_with_rmd();
-      await code_highlighter.highlight_all();
-      document.addEventListener("resize", adjust_code_block_on_font_size_change);
-      await math_renderer.render_all();
       await LoadScript("https://www.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
       await LoadCSS("https://www.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
       await LoadScript("https://www.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
@@ -285,7 +264,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.removeEventListener('resize', relayout);
-  document.removeEventListener("resize", adjust_code_block_on_font_size_change);
 });
 </script>
 

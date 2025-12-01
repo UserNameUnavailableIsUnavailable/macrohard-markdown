@@ -15,9 +15,17 @@ declare global {
   }
 }
 
+const Themes: Record<string, string> = {
+  "default": "themes/prism-tomorrow.min.css",
+  "dark": "themes/prism-okaidia.min.css",
+  "funky": "themes/prism-funky.min.css",
+  "solarizedlight": "themes/prism-solarizedlight.min.css",
+  "tomorrow": "themes/prism-tomorrow.min.css",
+};
+
 type Options = {
   theme?: string
-  assetsRoot?: string
+  cdnRoot?: string
 }
 
 export default class CodeHighlighter {
@@ -29,7 +37,7 @@ export default class CodeHighlighter {
       {
         id: "Core",
         js_url: "components/prism-core.min.js",
-        css_url: "themes/prism-tomorrow.min.css",
+        css_url: Themes["default"],
         after_load: () => {
           window.Prism.manual = true
         }
@@ -93,13 +101,13 @@ export default class CodeHighlighter {
     ]
   ]);
   constructor(options?: Options) {
-    if (options?.assetsRoot) {
-      this.assets_root = options.assetsRoot;
+    if (options?.cdnRoot) {
+      this.assets_root = options.cdnRoot;
     }
     if (options?.theme) {
       this.plugins_.forEach(plugin => {
         if (plugin.id === "Core") {
-          plugin.css_url = options.theme
+          plugin.css_url = Themes[options.theme as string] ?? Themes["default"];
         }
       })
     }

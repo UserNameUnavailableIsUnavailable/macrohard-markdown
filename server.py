@@ -221,12 +221,18 @@ def handle(path=""):
             return redirect(str(index_path), code=302)
         else: # 非常规文件
             return "Access Denied", 403
-    # 在文档目录中未找到指定文件，但请求的文件类型为 html
+    # 在文档目录中未找到指定文件，但请求的文件类型为 html，返回模板
     if request_path.suffix == ".html":
-        # 尝试从 markdown 源文件生成
-        md_path = find_markdown_source(DocumentRoot / request_path)
-        if md_path: return make_html(md_path)
-
+        with (ServerRoot / "index.html").open(mode='r', encoding='utf-8') as file:
+            return file.read()
+    # 未在文档目录中找到指定文件，但请求的文件后缀为 .html.metadata，尝试生成元数据
+    elif request_path.name.endswith('.html.metadata'):
+        metadata_path = DocumentRoot / request_path
+        html_path = metadata_path.with_suffix('') # 去掉 .metadata 后缀
+        md_path = find_markdown_source(html_path)
+        if md_path:
+            mt = make_metadata(md_path)
+            return json.dumps(mt, ensure_ascii=False, indent=2), 200, {'Content-Type': 'application/ld+json; charset=utf-8'}
     # 在服务器根目录中查找文件
     local_path = map_to_server_path(request_path)
     if not local_path:

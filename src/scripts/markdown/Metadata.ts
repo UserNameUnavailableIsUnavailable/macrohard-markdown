@@ -1,6 +1,7 @@
 import { type Sidebar } from "./Sidebar";
 
 export type Metadata = {
+  cdn: string; // CDN 根 URL
   website?: {
     name: string, // 网站名称
     description?: string | null, // 网站描述
