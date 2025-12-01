@@ -10,7 +10,7 @@
         <!-- The title page, containing the presentation title, authors, and other info. -->
         <TitlePage :metadata="metadata" />
         <!-- The main content of the presentation. -->
-        <RawHTML :html="content_html" @mounted="onChildMounted" />
+        <RawHTML :html="content_html" @mounted="onSlidesReady" />
       </div>
     </div>
   </div>
@@ -23,7 +23,7 @@
   <Teleport style="overflow: visible; max-height: none;"
     v-if="metadata?.['bibliography-location'] && references" :to="`#${metadata['bibliography-location']}`">
     <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
-    <RawHTML :html="references" @mounted="onChildMounted" />
+    <RawHTML :html="references" />
   </Teleport>
   <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `bibliography-location`, so as not to affect the layout. -->
 </template>
@@ -41,9 +41,6 @@ import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
-
-const childrenCount = 2; // number of child components to wait for
-const childrenReady = ref(0);
 
 const props = defineProps<{
   metadata: Metadata
@@ -78,7 +75,6 @@ const container = ref<HTMLDivElement>();
 const slides = ref<HTMLDivElement>();
 
 watch(() => props.metadata, mt => {
-  childrenReady.value = 0;
   parser.value.parse(mt.content);
   content_html.value = parser.value.content;
   references.value = parser.value.references.map(ref => {
@@ -99,9 +95,7 @@ watch(() => props.metadata, mt => {
   immediate: true
 });
 
-async function onChildMounted() {
-    childrenReady.value++;
-    if (childrenReady.value < childrenCount) return;
+async function onSlidesReady() {
     installFootnoteList();
     sectionize();
     installPreviewer();

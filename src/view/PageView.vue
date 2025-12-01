@@ -10,7 +10,7 @@
   <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="mounted" />
   <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'dark' : 'default'" :run="mounted" />
   <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="mounted" />
-  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-dark'" :run="mounted" />
+  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-default'" :run="mounted" />
 </template>
 
 <script lang="ts" setup>

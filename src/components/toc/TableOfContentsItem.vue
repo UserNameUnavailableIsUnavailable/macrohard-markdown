@@ -34,8 +34,12 @@ const indent = computed(
   () => `${props.item.level * 0.5}em`
 ); // 根据标题级别计算缩进
 
-// TODO: 优化滚动行为
 function onClickAnchor(el: HTMLElement) {
+  // 设置锚点，使得页面跳转到对应位置
+  if (el.id) {
+    window.location.hash = `#${el.id}`;
+  }
+  // 跳转位置存在偏移，进行调整
   const top = el.offsetTop - el.offsetHeight;
   props.body?.scrollTo({
     top: top,
