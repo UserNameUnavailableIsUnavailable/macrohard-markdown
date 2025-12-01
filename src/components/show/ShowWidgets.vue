@@ -83,7 +83,7 @@ function change_font_size(from: number, to: number, duration: number) {
 const increaseFontSize = () => {
   const currentSize = parseFloat(getComputedStyle(root).getPropertyValue('--main-font-size'));
   change_font_size(currentSize, currentSize + 1, 150);
-  window.dispatchEvent(new Event('resize'));
+  document.dispatchEvent(new Event('resize'));
 }
 
 const decreaseFontSize = () => {
@@ -92,13 +92,13 @@ const decreaseFontSize = () => {
       getPropertyValue('--r-main-font-size')
   );
   change_font_size(currentSize, currentSize - 1, 150);
-  window.dispatchEvent(new Event('resize'));
+  document.dispatchEvent(new Event('resize'));
 }
 
 const resetFontSize = () => {
   const currentSize = parseFloat(getComputedStyle(root).getPropertyValue('--main-font-size'));
   change_font_size(currentSize, DEFAULT_FONT_SIZE, 150);
-  window.dispatchEvent(new Event('resize'));
+  document.dispatchEvent(new Event('resize'));
 }
 
 const toggleFullscreen = () => {

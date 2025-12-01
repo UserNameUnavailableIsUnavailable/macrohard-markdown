@@ -141,7 +141,6 @@ export default class CodeHighlighter {
             console.log(script.src)
             script.onload = () => {
               resolve() // 加载成功兑现
-              console.log(`Successfully loaded ${plugin.js_url}.`)
               plugin.after_load?.() // 加载完成后的操作
             }
             script.onerror = () => {

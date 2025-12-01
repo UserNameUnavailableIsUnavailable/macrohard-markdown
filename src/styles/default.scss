@@ -3,9 +3,10 @@
   --background-color: #1A1A1A;
   --text-color: #E5E5E5;
   font-size: var(--main-font-size);
+  font-weight: 400;
   color: var(--text-color);
   background-color: var(--background-color);
-  line-height: 1.5;
+  line-height: 160%;
   scrollbar-width: thin;
 }
 
@@ -51,15 +52,19 @@ div.csl-right-inline {
 }
 
 @font-face {
-  font-family: "code";
-  src: url("/assets/fonts/CascadiaCode.woff2");
+  font-family: "FiraCode-Medium";
+  src: url("/assets/fonts/FiraCode-Medium.woff2") format("woff2");
+}
+
+code[class*=language-] {
+  display: inline-block; // ensure inline code elements are inline-block for adaptive line height
 }
 
 :not(pre)>code[class*=language-], // inline code elements
 pre[class*=language-]>code[class*=language-] { // code blocks
   color: inherit;
-  font-family: "code", sans-serif;
-  font-variant-ligatures: common-ligatures discretionary-ligatures historical-ligatures contextual; // 启用所有连字特性
+  font-family: "FiraCode-Medium", sans-serif;
+  font-feature-settings: "liga" 0, "calt" 0; // disable font ligatures for better code readability
 }
 
 .columns {
