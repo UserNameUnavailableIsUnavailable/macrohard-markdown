@@ -8,13 +8,13 @@ const props = defineProps<{
   cdnRoot: string;
 }>();
 
-const codeHighlighter = new CodeHighlighter({
-  theme: props.theme,
-  cdnRoot: `${props.cdnRoot}prismjs/`
-});
-
 watch(() => props.run, (newVal) => {
   if (newVal) {
+    const codeHighlighter = new CodeHighlighter({
+      theme: props.theme,
+      cdnRoot: `${props.cdnRoot}prismjs/`
+    });
+    codeHighlighter.keep_compatibility_with_rmd();
     codeHighlighter.highlight_all();
   }
 }, { immediate: true });

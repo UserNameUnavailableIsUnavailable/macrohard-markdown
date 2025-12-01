@@ -16,11 +16,14 @@ declare global {
 }
 
 const Themes: Record<string, string> = {
-  "default": "themes/prism-tomorrow.min.css",
-  "dark": "themes/prism-okaidia.min.css",
-  "funky": "themes/prism-funky.min.css",
-  "solarizedlight": "themes/prism-solarizedlight.min.css",
-  "tomorrow": "themes/prism-tomorrow.min.css",
+  "prism-default": "themes/prism.min.css",
+  "prism-coy": "themes/prism-coy.min.css",
+  "prism-dark": "themes/prism-dark.min.css",
+  "prism-funky": "themes/prism-funky.min.css",
+  "prism-okaidia": "themes/prism-okaidia.min.css",
+  "prism-solarizedlight": "themes/prism-solarizedlight.min.css",
+  "prism-tomorrow": "themes/prism-tomorrow.min.css",
+  "prism-twilight": "themes/prism-twilight.min.css",
 };
 
 type Options = {

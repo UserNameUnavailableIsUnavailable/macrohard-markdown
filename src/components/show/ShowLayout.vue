@@ -10,7 +10,7 @@
         <!-- The title page, containing the presentation title, authors, and other info. -->
         <TitlePage :metadata="metadata" />
         <!-- The main content of the presentation. -->
-        <RawHTML :html="content_html" />
+        <RawHTML :html="content_html" @mounted="onChildMounted" />
       </div>
     </div>
   </div>
@@ -19,24 +19,16 @@
     If bibliography-location is defined, then references are placed there;
     otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
   -->
-  <div v-if="!metadata['bibliography-location'] && references && mounted" v-show="false" v-html="references"></div>
+  <div v-if="!metadata['bibliography-location'] && references" v-show="false" v-html="references"></div>
   <Teleport style="overflow: visible; max-height: none;"
-    v-if="metadata?.['bibliography-location'] && references && mounted" :to="`#${metadata['bibliography-location']}`">
+    v-if="metadata?.['bibliography-location'] && references" :to="`#${metadata['bibliography-location']}`">
     <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
-    <RawHTML :html="references" />
+    <RawHTML :html="references" @mounted="onChildMounted" />
   </Teleport>
   <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `bibliography-location`, so as not to affect the layout. -->
 </template>
 
 <script lang="ts" setup>
-const props = defineProps<{
-  metadata: Metadata
-}>();
-
-const emits = defineEmits<{
-  (e: "update:resolved", value: boolean): void;
-}>();
-
 import TitlePage from './ShowTitlePage.vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from "vue";
 import type { Metadata } from "@/scripts/markdown/Metadata";
@@ -50,6 +42,18 @@ import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
 
+const childrenCount = 2; // number of child components to wait for
+const childrenReady = ref(0);
+
+const props = defineProps<{
+  metadata: Metadata
+}>();
+
+const emits = defineEmits<{
+  (e: "mounted"): void;
+}>();
+
+
 // global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--r-main-font-size', '20px');
 document.documentElement.style.setProperty('--main-font-size', 'var(--r-main-font-size)');
@@ -61,7 +65,6 @@ const parser = computed(() => {
 }); // Markdown Parser for RevealJS
 const dom_parser = new DOMParser();
 
-const mounted = ref(false);
 const references = ref("");
 const darkMode = inject<Ref<boolean>>("darkMode");
 
@@ -75,7 +78,7 @@ const container = ref<HTMLDivElement>();
 const slides = ref<HTMLDivElement>();
 
 watch(() => props.metadata, mt => {
-  emits("update:resolved", false);
+  childrenReady.value = 0;
   parser.value.parse(mt.content);
   content_html.value = parser.value.content;
   references.value = parser.value.references.map(ref => {
@@ -92,12 +95,21 @@ watch(() => props.metadata, mt => {
       });
     });
   }
-  nextTick(() => {
-    emits("update:resolved", true);
-  });
 }, {
   immediate: true
 });
+
+async function onChildMounted() {
+    childrenReady.value++;
+    if (childrenReady.value < childrenCount) return;
+    installFootnoteList();
+    sectionize();
+    installPreviewer();
+    await setupReveal();
+    nextTick(() => {
+      emits("mounted"); // notify parent that mounting is complete
+    });
+}
 
 // re-layout the slides when the window is fullscreened
 function relayout() {
@@ -117,8 +129,7 @@ const toggle_notes_canvas = ref();
 const toggle_help = ref();
 const toggle_overview = ref();
 
-onMounted(() => {
-  mounted.value = true;
+function installFootnoteList() {
   const fl = document.querySelector(".footnote-list") as HTMLElement | null;
   // If footnotes-location is defined, move footnotes to that location
   if (props.metadata["footnotes-location"] && fl) {
@@ -133,7 +144,9 @@ onMounted(() => {
   } else {
     fl?.style.setProperty("display", "none"); // hide footnotes by default
   }
+}
 
+function sectionize() {
   // Get all parent sections
   const parent_sections = Array.from(document.querySelectorAll("section"))
     .filter(section => section.querySelector("section"));
@@ -163,7 +176,9 @@ onMounted(() => {
       }
     }
   });
+}
 
+function installPreviewer() {
   tippy("a.footnote-ref", {
     appendTo: document.body,
     theme: 'light-border',
@@ -208,25 +223,28 @@ onMounted(() => {
     theme: 'light-border',
     placement: "bottom",
   });
-  nextTick(async () => {
+}
+
+async function setupReveal() {
+// todo: load plugins based on metadata
     try {
-      await LoadScript("https://www.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
+      await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
         .then(() => {
           console.log("Reveal.js menu plugin loaded successfully.");
         })
         .catch(err => {
           console.error("Failed to load Reveal.js menu plugin:", err);
         });
-      await LoadScript("https://www.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
-      await LoadCSS("https://www.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
-      await LoadScript("https://www.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
+      await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
+      await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
+      await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
         .then(() => {
           console.log("Reveal.js chalkboard plugin loaded successfully.");
         })
         .catch(err => {
           console.error("Failed to load Reveal.js chalkboard plugin:", err);
         });
-      await LoadCSS("https://www.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
+      await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
       Reveal.initialize({
         // @ts-expect-error RevealMenu is mounted on window
         plugins: [RevealMenu, RevealChalkboard],
@@ -255,11 +273,13 @@ onMounted(() => {
       toggle_notes_canvas.value = RevealChalkboard.toggleNotesCanvas;
       toggle_help.value = Reveal.toggleHelp;
       toggle_overview.value = Reveal.toggleOverview;
-      document.addEventListener('resize', relayout);
     } catch (error) {
       console.error(error);
     }
-  });
+}
+
+onMounted(() => {
+  document.addEventListener('resize', relayout);
 });
 
 onUnmounted(() => {

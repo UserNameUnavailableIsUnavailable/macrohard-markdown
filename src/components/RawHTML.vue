@@ -1,5 +1,5 @@
 <script lang="ts">
-import { defineComponent, h, Fragment } from 'vue'
+import { defineComponent, h, Fragment, onMounted } from 'vue'
 
 export default defineComponent({
   name: 'RawHtml',
@@ -9,22 +9,25 @@ export default defineComponent({
       required: true
     }
   },
-  setup(props) {
+  emits: ['mounted'],
+  setup(props, { emit }) {
+    onMounted(() => {
+      emit("mounted");
+    });
     return () => {
       // 1. Parse the HTML string into a temporary container
-      const container = document.createElement('div')
-      container.innerHTML = props.html
-
+      const container = document.createElement('div');
+      container.innerHTML = props.html;
       // 2. Convert each child into a VNode (text or element)
       const children = Array.from(container.childNodes).map(n => {
         const node = n as HTMLElement;
         if (node.nodeType === Node.TEXT_NODE) {
-          return node.textContent
+          return node.textContent;
         }
-const attrs: Record<string, string> = {};
-for (const attr of node.attributes) {
-  attrs[attr.name] = attr.value;
-}
+        const attrs: Record<string, string> = {};
+        for (const attr of node.attributes) {
+          attrs[attr.name] = attr.value;
+        }
         return h(
           node.tagName.toLowerCase(),
           { innerHTML: node.innerHTML, ...attrs },

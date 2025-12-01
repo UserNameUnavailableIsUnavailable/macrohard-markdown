@@ -20,18 +20,18 @@ const scriptSrc = `${props.cdnRoot}viewerjs/dist/viewer.min.js`;
 const styleSrc = `${props.cdnRoot}viewerjs/dist/viewer.min.css`;
 const viewerAvailable = ref(false);
 
-  const styleEl = document.createElement("link");
-  styleEl.rel = "stylesheet";
-  styleEl.href = styleSrc;
-  document.head.appendChild(styleEl);
+const styleEl = document.createElement("link");
+styleEl.rel = "stylesheet";
+styleEl.href = styleSrc;
+document.head.appendChild(styleEl);
 
-  const scriptEl = document.createElement("script");
-  scriptEl.src = scriptSrc;
-  scriptEl.async = true;
-  scriptEl.onload = () => { // 脚本加载后初始化 viewer
-    viewerAvailable.value = true;
-  };
-  document.body.appendChild(scriptEl);
+const scriptEl = document.createElement("script");
+scriptEl.src = scriptSrc;
+scriptEl.async = true;
+scriptEl.onload = () => { // 脚本加载后初始化 viewer
+  viewerAvailable.value = true;
+};
+document.body.appendChild(scriptEl);
 
 let viewer: Viewer;
 
@@ -44,12 +44,13 @@ watch(() => {
     filter(image: HTMLImageElement) {
       return image.hasAttribute("data-viewable");
     }
-  })
+  });
 })
 </script>
 
 <style>
 img[data-viewable] {
-  cursor: pointer; /* Makes the cursor look like a magnifying glass */
+  cursor: pointer;
+  /* Makes the cursor look like a magnifying glass */
 }
 </style>

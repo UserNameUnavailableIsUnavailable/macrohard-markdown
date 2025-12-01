@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import AsyncMathRenderer from '@/scripts/markdown/AsyncMathRenderer';
-import { watch } from 'vue';
+import { watch, nextTick } from 'vue';
 
 const props = defineProps<{
   run: boolean;
@@ -17,7 +17,9 @@ const mathRenderer = new AsyncMathRenderer({
 
 watch(() => props.run, (newVal) => {
   if (newVal) {
-    mathRenderer.render_all();
+    nextTick(() => {
+      mathRenderer.render_all();
+    });
   }
 });
 </script>

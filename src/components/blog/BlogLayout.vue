@@ -46,7 +46,7 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
-  (e: "update:resolved", value: boolean): void;
+  (e: "mounted"): void;
 }>();
 
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
@@ -62,7 +62,6 @@ const loaded = ref(false);
 const headings = ref<HTMLHeadingElement[]>([]); // 所有标题元素
 
 watch(content, content => {
-  emits("update:resolved", false);
   parser.value.parse(content);
   content_html.value = parser.value.content;
   toc.value = parser.value.toc;
@@ -82,10 +81,10 @@ watch(content, content => {
   }
   nextTick(() => { // 等待内容渲染完成后，进行后续处理
     extractHeadings();
-    installReferencePreview();
     installFootnoteList();
+    installPreviewer();
     numberTitle();
-    emits("update:resolved", true);
+    emits("mounted");
   });
   loaded.value = true;
 }, {
@@ -106,7 +105,7 @@ function extractHeadings() {
   headings.value = headingEls;
 }
 
-function installReferencePreview() {
+function installPreviewer() {
   tippy('a.citation', { // preview references by hovering on citation links
     appendTo: document.body,
     onShow(instance) {
@@ -130,20 +129,6 @@ function installReferencePreview() {
     theme: 'material',
     placement: "bottom",
   });
-}
-
-function installFootnoteList() {
-  const footnoteList = document.querySelector(".footnote-list") as HTMLElement | null;
-  if (props.metadata["footnotes-location"] && footnoteList) {
-    const container = document.getElementById(props.metadata["footnotes-location"]);
-    if (container) {
-      // it is okay to move the footnote list element like this
-      // appendChild moves rather than clones
-      container.appendChild(footnoteList);
-    } else {
-      console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
-    }
-  }
   tippy("a.footnote-ref", { // preview footnotes by hovering on footnote links
     appendTo: document.body,
     theme: 'material',
@@ -166,6 +151,20 @@ function installFootnoteList() {
       instance.setContent(content);
     }
   });
+}
+
+function installFootnoteList() {
+  const footnoteList = document.querySelector(".footnote-list") as HTMLElement | null;
+  if (props.metadata["footnotes-location"] && footnoteList) {
+    const container = document.getElementById(props.metadata["footnotes-location"]);
+    if (container) {
+      // it is okay to move the footnote list element like this
+      // appendChild moves rather than clones
+      container.appendChild(footnoteList);
+    } else {
+      console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
+    }
+  }
 }
 
 function numberTitle() {

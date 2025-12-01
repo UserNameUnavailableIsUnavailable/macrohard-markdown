@@ -4,7 +4,6 @@ import type { Token, Options, Renderer } from "markdown-it/index.js";
 export default function (md: MarkdownIt) {
     md.renderer.rules.image = (tokens: Token[], idx: number, options: Options, env: unknown, self: Renderer) => {
         const token = tokens[idx];
-        console.log(token);
         const alt = token.content;
         if (!alt.trim()) { // 如果没有提供 alt，则不使用 figure 包裹
           const attr_list = new Array<string>();

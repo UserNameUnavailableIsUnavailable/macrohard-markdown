@@ -1,10 +1,11 @@
 <script lang="ts" setup>
 import { MermaidRenderer } from '@/scripts/MermaidRenderer';
-import { nextTick, onMounted, watch } from 'vue';
+import { watch } from 'vue';
 
 const props = defineProps<{
   theme?: "dark" | "default";
   cdnRoot: string;
+  run: boolean;
 }>();
 
 const installedMermaidImages: HTMLElement[] = [];
@@ -62,10 +63,10 @@ function renderMermaid() {
   });
 }
 
-onMounted(() => {
-  nextTick(() => {
+watch(() => props.run, (newVal) => {
+  if (newVal) {
     renderMermaid();
-  });
+  }
 });
 
 watch(() => props.theme, () => {
