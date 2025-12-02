@@ -45,9 +45,8 @@ watch(() => route.params.documentPath, async (newDocumentPath) => {
       if (res.ok) {
         const mt = await res.json() as Metadata;
         metadata.value = mt;
-        console.log(`Loaded metadata from ${metadataUrl}`, mt);
       } else {
-        console.error(`Failed to fetch metadata from ${metadataUrl}: ${res.status} ${res.statusText}`);
+        alert(`Failed to load metadata for ${newDocumentPath}: ${res.status} ${res.statusText}`);
       }
     } catch (error) {
       console.error(`Error fetching metadata from ${metadataUrl}:`, error);

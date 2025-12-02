@@ -18,7 +18,7 @@
 
 <script lang="ts" setup>
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import RawHTML from '@/components/RawHTML.vue';
+import RawHTML from '@/components/RawHtml.vue';
 import { DefaultHTMLParser, DefaultRevealJSParser } from '@/scripts/markdown/Parser';
 import { computed } from 'vue';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-import { defineComponent, h, Fragment, onMounted } from 'vue'
+import { defineComponent, h, Fragment, onUpdated } from 'vue';
 
 export default defineComponent({
   name: 'RawHtml',
@@ -9,10 +9,10 @@ export default defineComponent({
       required: true
     }
   },
-  emits: ['mounted'],
+  emits: ["loaded"],
   setup(props, { emit }) {
-    onMounted(() => {
-      emit("mounted");
+    onUpdated(() => {
+      emit("loaded");
     });
     return () => {
       // 1. Parse the HTML string into a temporary container

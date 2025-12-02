@@ -1,7 +1,7 @@
 <template>
   <div class="blog">
     <div class="main">
-      <blog-list v-if="metadata.sidebar" :metadata="markRaw(metadata)" />
+      <blog-list v-if="metadata.sidebar" :metadata="metadata" />
       <!-- The list of related articles. -->
       <!-- The content of the article. -->
       <div class="content" ref="contentEl" v-html="content_html">
@@ -30,7 +30,7 @@
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
-import { computed, markRaw, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Footer from './BlogFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
@@ -46,7 +46,7 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
-  (e: "mounted"): void;
+  (e: "loaded"): void;
 }>();
 
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
@@ -84,7 +84,7 @@ watch(content, content => {
     installFootnoteList();
     installPreviewer();
     numberTitle();
-    emits("mounted");
+    emits("loaded");
   });
   loaded.value = true;
 }, {

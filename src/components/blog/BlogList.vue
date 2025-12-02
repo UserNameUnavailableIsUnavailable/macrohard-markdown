@@ -18,7 +18,7 @@ import type { Metadata } from '@/scripts/markdown/Metadata';
 import AsideContainer from '@/components/aside/AsideContainer.vue';
 import type { SidebarItem } from '@/scripts/markdown/Sidebar';
 import type { Directory, DirectoryItem } from '@/components/directory/Directory';
-import DirectoryContainer from '../directory/DirectoryContainer.vue';
+import DirectoryContainer from '@/components/directory/DirectoryContainer.vue';
 
 const props = defineProps<{
   metadata: Metadata

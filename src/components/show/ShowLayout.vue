@@ -10,7 +10,7 @@
         <!-- The title page, containing the presentation title, authors, and other info. -->
         <TitlePage :metadata="metadata" />
         <!-- The main content of the presentation. -->
-        <RawHTML :html="content_html" @mounted="onSlidesReady" />
+        <RawHTML :html="content_html" @loaded="onSlidesReady" />
       </div>
     </div>
   </div>
@@ -36,7 +36,7 @@ import type { Metadata } from "@/scripts/markdown/Metadata";
 import Reveal from 'reveal.js/dist/reveal.js';
 import 'reveal.js/dist/reveal.css';
 import { Parser } from '@/scripts/markdown/Parser';
-import RawHTML from '../RawHTML.vue';
+import RawHTML from '../RawHtml.vue';
 import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
@@ -47,7 +47,7 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
-  (e: "mounted"): void;
+  (e: "loaded"): void;
 }>();
 
 
@@ -101,7 +101,7 @@ async function onSlidesReady() {
     installPreviewer();
     await setupReveal();
     nextTick(() => {
-      emits("mounted"); // notify parent that mounting is complete
+      emits("loaded"); // notify parent that mounting is complete
     });
 }
 

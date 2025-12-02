@@ -30,6 +30,9 @@ print(f"server root: {ServerRoot}")
 print(f"document root: {DocumentRoot}")
 print(f"port: {Port}")
 
+# SVG 图标：错误
+ERROR_SVG = r'''<svg t="1764670951359" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="14536" width="200" height="200" style="fill: var(--text-color);"><path d="M96.711111 1024C96.711111 682.666667 96.711111 341.333333 96.711111 0c214.91358 0 431.091358 0 646.004938 0 0 34.133333 0 68.266667 0 102.4-32.869136 0-64.474074 0-99.871605 0 0 64.474074 0 126.419753 0 188.365432 64.474074 0 189.62963 0 189.62963 0L832.474074 202.271605c0 0 61.945679 0 94.814815 0 0 275.595062 0 546.133333 0 821.728395C647.901235 1024 372.306173 1024 96.711111 1024zM197.846914 102.4C197.846914 383.051852 197.846914 657.382716 197.846914 931.71358c213.649383 0 423.506173 0 632.098765 0 0-180.780247 0-356.503704 0-541.076543-98.607407 0-194.68642 0-295.822222 0 0-102.4 0-195.950617 0-289.501235C420.345679 102.4 311.624691 102.4 197.846914 102.4z" p-id="14537"></path><path d="M324.266667 251.575309c31.604938 0 60.681481 0 91.022222 0 0 48.039506 0 93.550617 0 140.325926-31.604938 0-59.417284 0-91.022222 0C324.266667 345.125926 324.266667 302.14321 324.266667 251.575309z" p-id="14538"></path><path d="M743.980247 102.4l99.871605 0 0 99.871605-99.871605 0 0-99.871605Z" p-id="14539"></path><path d="M415.288889 613.135802l193.422222 0 0 104.928395-193.422222 0 0-104.928395Z" p-id="14540"></path><path d="M317.945679 718.064198l97.34321 0 0 97.34321-97.34321 0 0-97.34321Z" p-id="14541"></path><path d="M608.711111 718.064198l97.34321 0 0 97.34321-97.34321 0 0-97.34321Z" p-id="14542"></path></svg>'''
+
 def map_to_document_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
     '''
     映射请求路径到本地文档路径，优先映射到 DocumentRoot，其次映射到 ServerRoot
@@ -70,7 +73,7 @@ def find_markdown_source(path: pathlib.Path) -> pathlib.Path | None:
     if md_path.is_file(): return md_path
     return None
 
-href_fields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon"]
+href_fields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon", "back"]
 def hook_href(obj, prefix):
     # dict
     if isinstance(obj, dict):
@@ -156,21 +159,23 @@ def inline_href(mt: dict):
 
 def make_metadata(path: pathlib.Path) -> dict:
     '''
-    为 Markdown 源文件生成元数据
+    为请求的 HTML 生成元数据
     Args:
-    path (pathlib.Path): Markdown 源文件的本地路径
+    path (pathlib.Path): 请求的 HTML 文件路径
     '''
-    assert(path.is_file())
-    with path.open(mode='r', encoding='utf-8') as file:
-        content = file.read()
+    content = ERROR_SVG
+    mt = {
+        "@context": "https://schema.org",
+        "@type": "Markdown",
+        "title": "404 Not Found",
+        "content": content
+    }
+    source_path = find_markdown_source(path)
+    if source_path:
+        with source_path.open(mode='r', encoding='utf-8') as file:
+            content = file.read()
         # 提取元数据
         match = re.search(r'^\s*---([\s\S]*?)---\s*', content)
-        mt = {
-            "@context": "https://schema.org",
-            "@type": "Markdown",
-            "title": "File Not Found",
-            "content": "😱😱😱😱😱",
-        }
         if match:
             mt_str = match[1].strip()
             content = content[match.end():].strip() # 去掉元数据部分
@@ -181,29 +186,9 @@ def make_metadata(path: pathlib.Path) -> dict:
             except yaml.YAMLError:
                 pass
         mt["content"] = content
-        mt = resolve_metadata(mt, path.parent) # 合并目录元数据
-        inline_href(mt) # 内联 href 指向的内容
+    mt = resolve_metadata(mt, path.parent) # 合并目录元数据
+    inline_href(mt) # 内联 href 指向的内容
     return mt
-
-def make_html(path: pathlib.Path) -> str:
-    '''
-    为 Markdown 源文件生成 HTML 内容
-    '''
-    mt = make_metadata(path)
-    template_html = ServerRoot / 'index.html'
-    with template_html.open(mode='r', encoding='utf-8') as file:
-        template = file.read()
-        soup = BeautifulSoup(template, 'html.parser')
-        script = soup.new_tag('script', id='__metadata__', type='application/ld+json')
-        script.string = json.dumps(mt, ensure_ascii=False, indent=2)
-        soup.find('head').append(script)
-        title_tag = soup.find('title')
-        if title_tag is None:
-            title_tag = soup.new_tag('title')
-            soup.find('head').append(title_tag)
-        title_tag.string = mt.get("title", "Untitled")
-        return str(soup)
-
 server = Flask(__name__)
 CORS(server)
 @server.route('/')
@@ -229,14 +214,12 @@ def handle(path=""):
     elif request_path.name.endswith('.html.metadata'):
         metadata_path = DocumentRoot / request_path
         html_path = metadata_path.with_suffix('') # 去掉 .metadata 后缀
-        md_path = find_markdown_source(html_path)
-        if md_path:
-            mt = make_metadata(md_path)
-            return json.dumps(mt, ensure_ascii=False, indent=2), 200, {'Content-Type': 'application/ld+json; charset=utf-8'}
+        mt = make_metadata(html_path)
+        return json.dumps(mt, ensure_ascii=False), 200, {'Content-Type': 'application/ld+json; charset=utf-8'}
     # 在服务器根目录中查找文件
     local_path = map_to_server_path(request_path)
     if not local_path:
-        return "File Not Found", 404
+        return "404 Not Found", 404
     elif local_path.is_file():
         return send_file(str(local_path))
     elif local_path.is_dir():
