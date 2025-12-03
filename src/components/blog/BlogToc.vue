@@ -13,41 +13,14 @@ import { ref, watch } from 'vue';
 import type { TableOfContents, TableOfContentsItem } from '@/components/toc/TableOfContents';
 
 const props = defineProps<{
-  body?: HTMLElement; // 与目录对应的内容区域
-  headings: HTMLHeadingElement[];
+  body: HTMLElement; // 与目录对应的内容区域
 }>();
 
 const toc = ref<TableOfContents>([]);
 const activatedIndices = ref<number[]>([]);
-
-watch( // 根据 headings 生成目录（toc）
-  () => props.headings,
-  (newHeadings) => {
-    if (newHeadings.length === 0) {
-      toc.value = [];
-      activatedIndices.value = [];
-      return;
-    }
-    const result: TableOfContents = [];
-    for (const heading of newHeadings) {
-      const level = parseInt(heading.tagName.substring(1)); // 获取标题级别
-      const item = {
-        name: heading.innerHTML, // 使用 innerHTML 以保留标题中的 HTML 结构
-        nameType: "html",
-        level,
-        el: heading,
-        activated: false // 是否为当前激活的标题
-      } as TableOfContentsItem;
-      result.push(item);
-    }
-    toc.value = result;
-    onScroll(); // 重新计算激活状态
-  },
-  { immediate: true }
-);
+const headings: HTMLHeadingElement[] = [];
 
 function onScroll() {
-  const headings = props.headings;
   // 标题元素距离视口顶部可能存在距离相同的情况（使用 columns 进行布局）
   // 需要维护各个标题元素距离视口顶部的距离
   // 并根据距离远近进行筛选
@@ -93,15 +66,38 @@ function onScroll() {
 watch(
   () => props.body,
   (newEl, oldEl) => {
-    if (oldEl) {
-      oldEl.removeEventListener('scroll', onScroll);
-    }
-    if (newEl) {
-      newEl.addEventListener('scroll', onScroll);
-    }
+    updateHeadings();
+    oldEl?.removeEventListener('scroll', onScroll);
+    newEl?.addEventListener('scroll', onScroll);
   },
   { immediate: true }
 );
+
+function updateHeadings() {
+  headings.length = 0;
+  props.body.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
+    headings.push(h as HTMLHeadingElement);
+  });
+      if (headings.length === 0) {
+      toc.value = [];
+      activatedIndices.value = [];
+      return;
+    }
+    const result: TableOfContents = [];
+    for (const heading of headings) {
+      const level = parseInt(heading.tagName.substring(1)); // 获取标题级别
+      const item = {
+        name: heading.innerHTML, // 使用 innerHTML 以保留标题中的 HTML 结构
+        nameType: "html",
+        level,
+        el: heading,
+        activated: false // 是否为当前激活的标题
+      } as TableOfContentsItem;
+      result.push(item);
+    }
+    toc.value = result;
+    onScroll(); // 重新计算激活状态
+}
 </script>
 
 <style>

@@ -5,7 +5,6 @@
 </template>
 
 <script lang="ts" setup>
-import { watch } from 'vue';
 import type { TableOfContents } from './TableOfContents';
 import TocItem from './TableOfContentsItem.vue';
 

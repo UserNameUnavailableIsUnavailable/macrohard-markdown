@@ -4,7 +4,7 @@
       v-if="props.item.nameType==='html'"
       v-html="props.item.name"
       :class="{ activated: props.activated }"
-      @click="$event.preventDefault(); onClickAnchor(props.item.el)"
+      @click.prevent="onClickAnchor(props.item.el)"
     ></a>
     <a
       v-else-if="props.item.nameType==='text'"
@@ -14,7 +14,7 @@
       v-else-if="props.item.nameType==='markdown'"
       v-html="resolveMarkdownName(props.item.name)"
       :class="{ activated: props.activated }"
-      @click="$event.preventDefault(); onClickAnchor(props.item.el)"
+      @click.prevent="onClickAnchor(props.item.el)"
     ></a>
   </li>
 </template>
@@ -50,6 +50,7 @@ function onClickAnchor(el: HTMLElement) {
 const markdownParser = new Parser({
   format: "html"
 });
+
 const htmlParser = new DOMParser();
 
 function resolveMarkdownName(str: string) {

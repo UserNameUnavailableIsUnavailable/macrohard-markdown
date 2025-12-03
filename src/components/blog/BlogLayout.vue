@@ -7,14 +7,14 @@
       <div class="content" ref="contentEl" v-html="content_html">
       </div>
       <!-- ToC for the article. -->
-      <blog-toc :headings="headings" :body="contentEl" />
+      <blog-toc v-if="contentEl" :body="contentEl" />
       <!--
       The references of the article.
       If bibliography-location is defined, then references are placed there;
       otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
       -->
-      <div v-if="!metadata['bibliography-location'] && references && loaded" v-show="false" v-html="references"></div>
-      <Teleport v-if="metadata?.['bibliography-location'] && references && loaded"
+      <div v-if="!metadata['bibliography-location'] && references" v-show="false" v-html="references"></div>
+      <Teleport v-if="metadata?.['bibliography-location'] && references"
         :to="`#${metadata['bibliography-location']}`">
         <div v-html="references"></div>
       </Teleport>
@@ -30,7 +30,7 @@
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
 import Footer from './BlogFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
@@ -49,6 +49,8 @@ const emits = defineEmits<{
   (e: "loaded"): void;
 }>();
 
+
+const contentEl = useTemplateRef<HTMLElement>("contentEl");
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
 const content_html = ref(""); // 解析后的 HTML 内容
 const toc = ref<TableOfContents>([]); // 文章目录
@@ -57,9 +59,7 @@ const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
 const dom_parser = new DOMParser();
-const contentEl = ref<HTMLElement>(); // 文章内容的主元素
 const loaded = ref(false);
-const headings = ref<HTMLHeadingElement[]>([]); // 所有标题元素
 
 watch(content, content => {
   parser.value.parse(content);
@@ -80,7 +80,6 @@ watch(content, content => {
     });
   }
   nextTick(() => { // 等待内容渲染完成后，进行后续处理
-    extractHeadings();
     installFootnoteList();
     installPreviewer();
     numberTitle();
@@ -97,13 +96,6 @@ const footer_html = computed(() => {
   return DefaultHTMLParser.content;
 });
 
-function extractHeadings() {
-  const headingEls: HTMLHeadingElement[] = [];
-  document.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
-    headingEls.push(h as HTMLHeadingElement);
-  });
-  headings.value = headingEls;
-}
 
 function installPreviewer() {
   tippy('a.citation', { // preview references by hovering on citation links

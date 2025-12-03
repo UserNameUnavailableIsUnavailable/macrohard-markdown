@@ -5,12 +5,12 @@
   <teleport v-if="metadata?.title" to="head">
     <title>{{ metadata.title }}</title>
   </teleport>
-  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="loaded = true" />
-  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="loaded = true" />
-  <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="loaded" />
-  <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'dark' : 'default'" :run="loaded" />
-  <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="loaded" />
-  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-default'" :run="loaded" />
+  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="finished = true" />
+  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="finished = true" />
+  <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="finished" />
+  <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'dark' : 'default'" :run="finished" />
+  <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="finished" />
+  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-default'" :run="finished" />
 </template>
 
 <script lang="ts" setup>
@@ -35,11 +35,11 @@ const cdnRoot = computed(() => {
   return metadata.value?.cdn.endsWith("/") ? metadata.value.cdn : metadata.value?.cdn + "/" ;
 });
 
-const loaded = ref(false); // 加载完成标识，即 Markdown 已解析并挂载到 DOM
+const finished = ref(false); // 加载完成标识，即 Markdown 已解析并挂载到 DOM
 watch(() => route.params.documentPath, async (newDocumentPath) => {
   if (newDocumentPath) {
     const metadataUrl = (newDocumentPath as string) + ".metadata";
-    loaded.value = false;
+    finished.value = false;
     try {
       const res = await fetch(`/${metadataUrl}`);
       if (res.ok) {
@@ -92,7 +92,7 @@ function propertyHandler() {
   });
 };
 
-watch(loaded, newVal => {
+watch(finished, newVal => {
   if (newVal) {
     nextTick(() => {
       propertyHandler();
