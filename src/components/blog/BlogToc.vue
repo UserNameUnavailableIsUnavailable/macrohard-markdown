@@ -67,15 +67,16 @@ watch(
   () => props.body,
   (newEl, oldEl) => {
     updateHeadings();
+    onScroll();
     oldEl?.removeEventListener('scroll', onScroll);
-    newEl?.addEventListener('scroll', onScroll);
+    newEl.addEventListener('scroll', onScroll);
   },
   { immediate: true }
 );
 
 function updateHeadings() {
   headings.length = 0;
-  props.body.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
+  props.body?.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
     headings.push(h as HTMLHeadingElement);
   });
       if (headings.length === 0) {
@@ -96,7 +97,6 @@ function updateHeadings() {
       result.push(item);
     }
     toc.value = result;
-    onScroll(); // 重新计算激活状态
 }
 </script>
 

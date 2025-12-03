@@ -4,8 +4,7 @@
       <blog-list v-if="metadata.sidebar" :metadata="metadata" />
       <!-- The list of related articles. -->
       <!-- The content of the article. -->
-      <div class="content" ref="contentEl" v-html="content_html">
-      </div>
+      <div class="content" ref="contentEl" v-html="contentHtml"></div>
       <!-- ToC for the article. -->
       <blog-toc v-if="contentEl" :body="contentEl" />
       <!--
@@ -13,11 +12,13 @@
       If bibliography-location is defined, then references are placed there;
       otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
       -->
-      <div v-if="!metadata['bibliography-location'] && references" v-show="false" v-html="references"></div>
-      <Teleport v-if="metadata?.['bibliography-location'] && references"
-        :to="`#${metadata['bibliography-location']}`">
-        <div v-html="references"></div>
-      </Teleport>
+      <template v-if="Loaded && bibliography && bibliography.length > 0">
+        <teleport :to="`#${metadata['bibliography-location']}`">
+          <InPlaceHtml :html="bibliography.join('')" />
+        </teleport>
+        <div v-show="false" v-html="bibliography.join('')">
+        </div>
+      </template>
     </div>
     <!-- The site's footer. -->
     <footer v-if="footer_html" class="footer">
@@ -30,11 +31,14 @@
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import { computed, inject, nextTick, ref, useTemplateRef, watch, type Ref } from 'vue';
 import Footer from './BlogFooter.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
+import InPlaceHtml from '../InPlaceHtml.vue';
+
+const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
 
 // global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--main-font-size', '16px');
@@ -49,28 +53,27 @@ const emits = defineEmits<{
   (e: "loaded"): void;
 }>();
 
-
-const contentEl = useTemplateRef<HTMLElement>("contentEl");
+const contentEl = useTemplateRef<HTMLDivElement>("contentEl");
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
-const content_html = ref(""); // 解析后的 HTML 内容
+const contentHtml = ref(""); // 解析后的 HTML 内容
 const toc = ref<TableOfContents>([]); // 文章目录
-const references = ref(""); // 参考文献内容
+const bibliography = ref<string[]>(); // 参考文献内容
 const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
-const dom_parser = new DOMParser();
-const loaded = ref(false);
+const domParser = new DOMParser();
 
 watch(content, content => {
   parser.value.parse(content);
-  content_html.value = parser.value.content;
+  contentHtml.value = parser.value.content;
   toc.value = parser.value.toc;
-  references.value = parser.value.references.map(ref => {
-    const doc = dom_parser.parseFromString(ref.html, 'text/html');
+  bibliography.value = parser.value.bibliography.map(ref => {
+    const doc = domParser.parseFromString(ref.html, 'text/html');
     const csl_entry = doc.body.firstChild as HTMLDivElement;
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
-  }).join(""); // 更新参考文献内容
+  }); // 更新参考文献内容
+  console.log("Bibliography:", bibliography.value);
   if (props.metadata["bibliography-location"]) {
     nextTick(() => { // 若定义了锚点位置，则更新引用链接
       document.body.querySelectorAll("a.citation").forEach(el => {
@@ -85,7 +88,6 @@ watch(content, content => {
     numberTitle();
     emits("loaded");
   });
-  loaded.value = true;
 }, {
   immediate: true
 });

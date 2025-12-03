@@ -10,7 +10,7 @@
         <!-- The title page, containing the presentation title, authors, and other info. -->
         <TitlePage :metadata="metadata" />
         <!-- The main content of the presentation. -->
-        <RawHTML :html="content_html" @loaded="onSlidesReady" />
+        <InPlaceHtml :html="content_html" @loaded="onSlidesReady" />
       </div>
     </div>
   </div>
@@ -19,12 +19,13 @@
     If bibliography-location is defined, then references are placed there;
     otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
   -->
-  <div v-if="!metadata['bibliography-location'] && references" v-show="false" v-html="references"></div>
-  <Teleport style="overflow: visible; max-height: none;"
-    v-if="metadata?.['bibliography-location'] && references" :to="`#${metadata['bibliography-location']}`">
-    <!-- Since a container is already present, we can use RawHTML so as not to introduce a dummy container. -->
-    <RawHTML :html="references" />
-  </Teleport>
+  <template v-if="Loaded && bibliography && bibliography.length > 0">
+    <teleport :to="`#${metadata['bibliography-location']}`">
+      <InPlaceHtml :html="bibliography.join('')" />
+    </teleport>
+    <div v-show="false" v-html="bibliography.join('')">
+    </div>
+  </template>
   <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `bibliography-location`, so as not to affect the layout. -->
 </template>
 
@@ -36,7 +37,7 @@ import type { Metadata } from "@/scripts/markdown/Metadata";
 import Reveal from 'reveal.js/dist/reveal.js';
 import 'reveal.js/dist/reveal.css';
 import { Parser } from '@/scripts/markdown/Parser';
-import RawHTML from '../RawHtml.vue';
+import InPlaceHtml from '@/components/InPlaceHtml.vue';
 import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
@@ -50,6 +51,7 @@ const emits = defineEmits<{
   (e: "loaded"): void;
 }>();
 
+const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
 
 // global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--r-main-font-size', '20px');
@@ -62,7 +64,7 @@ const parser = computed(() => {
 }); // Markdown Parser for RevealJS
 const dom_parser = new DOMParser();
 
-const references = ref("");
+const bibliography = ref<string[]>();
 const darkMode = inject<Ref<boolean>>("darkMode");
 
 if (darkMode) {
@@ -77,12 +79,12 @@ const slides = ref<HTMLDivElement>();
 watch(() => props.metadata, mt => {
   parser.value.parse(mt.content);
   content_html.value = parser.value.content;
-  references.value = parser.value.references.map(ref => {
+  bibliography.value = parser.value.bibliography.map(ref => {
     const doc = dom_parser.parseFromString(ref.html, 'text/html');
     const csl_entry = doc.body.firstChild as HTMLDivElement;
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
-  }).join(""); // update references
+  }); // update references
   if (props.metadata["bibliography-location"]) {
     nextTick(() => { // if bibliography-location is defined, then all citations link to that location
       document.body.querySelectorAll("a.citation").forEach(el => {
@@ -312,10 +314,11 @@ onUnmounted(() => {
   text-align: left;
   max-width: calc(100% - var(--widget-size) - 10px);
   max-height: calc(100% - var(--widget-size));
+  height: max-content;
   padding-top: 0;
-  padding-left: var(--widget-size);
-  padding-right: 6px;
-  padding-bottom: var(--widget-size);
+  padding-left: var(--widget-size); // leave space for widgets
+  padding-right: 6px; // prevent horizontal scrollbar
+  padding-bottom: var(--widget-size); // leave space for widgets
 }
 
 .reveal .slides section section {

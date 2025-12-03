@@ -1,8 +1,8 @@
 <script lang="ts">
-import { defineComponent, h, Fragment, onUpdated } from 'vue';
+import { defineComponent, h, Fragment, onUpdated, onMounted } from 'vue';
 
 export default defineComponent({
-  name: 'RawHtml',
+  name: 'InPlaceHtml',
   props: {
     html: {
       type: String,
@@ -11,6 +11,9 @@ export default defineComponent({
   },
   emits: ["loaded"],
   setup(props, { emit }) {
+    onMounted(() => {
+      emit("loaded");
+    });
     onUpdated(() => {
       emit("loaded");
     });

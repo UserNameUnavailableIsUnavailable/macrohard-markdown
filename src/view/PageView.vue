@@ -5,12 +5,12 @@
   <teleport v-if="metadata?.title" to="head">
     <title>{{ metadata.title }}</title>
   </teleport>
-  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="finished = true" />
-  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="finished = true" />
-  <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="finished" />
-  <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'dark' : 'default'" :run="finished" />
-  <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="finished" />
-  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-default'" :run="finished" />
+  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="Loaded = true" />
+  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="Loaded = true" />
+  <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
+  <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'dark' : 'default'" :run="Loaded ?? false" />
+  <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
+  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-default'" :run="Loaded ?? false" />
 </template>
 
 <script lang="ts" setup>
@@ -26,6 +26,9 @@ import MathRenderer from '@/components/MathRenderer.vue';
 import CodeHighlighter from '@/components/CodeHighlighter.vue';
 import { useRoute } from 'vue-router';
 
+const Loaded = ref(false); // whether the app's content is fully loaded
+provide("Loaded", Loaded);
+
 const route = useRoute();
 const metadata = ref<Metadata | null>(null);
 const cdnRoot = computed(() => {
@@ -35,11 +38,12 @@ const cdnRoot = computed(() => {
   return metadata.value?.cdn.endsWith("/") ? metadata.value.cdn : metadata.value?.cdn + "/" ;
 });
 
-const finished = ref(false); // 加载完成标识，即 Markdown 已解析并挂载到 DOM
 watch(() => route.params.documentPath, async (newDocumentPath) => {
   if (newDocumentPath) {
     const metadataUrl = (newDocumentPath as string) + ".metadata";
-    finished.value = false;
+    if (Loaded.value) {
+      Loaded.value = false;
+    }
     try {
       const res = await fetch(`/${metadataUrl}`);
       if (res.ok) {
@@ -92,7 +96,7 @@ function propertyHandler() {
   });
 };
 
-watch(finished, newVal => {
+watch(() => Loaded?.value, newVal => {
   if (newVal) {
     nextTick(() => {
       propertyHandler();

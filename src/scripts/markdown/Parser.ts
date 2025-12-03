@@ -41,7 +41,7 @@ export class Parser {
   private parser_: MarkdownIt;
   private content_: string = "";
   private toc_: TableOfContents = [];
-  private references_: Array<{id: string, html: string}> = [];
+  private bibliography_: Array<{id: string, html: string}> = [];
   private footnote_list_: Array<{id: string, html: string}> = [];
 
   public constructor(options: {
@@ -150,7 +150,7 @@ export class Parser {
       runtime_stack.push(node); // 当前节点作为最近处理过的节点，入栈
     }
     this.toc_ = toc;
-    this.references_ = env.references;
+    this.bibliography_ = env.references;
     // const dom = dom_parser.parseFromString(this.content_, "text/html");
     // const footnoteList = dom.body.querySelector(".footnotes-list");
     // this.footnote_list_ = footnoteList ? Array.from(footnoteList.children).map(child => ({
@@ -168,8 +168,8 @@ export class Parser {
     return this.toc_;
   }
   // 获取参考文献
-  public get references() {
-    return this.references_;
+  public get bibliography() {
+    return this.bibliography_;
   }
   // // 获取脚注列表
   // public get footnote_list() {

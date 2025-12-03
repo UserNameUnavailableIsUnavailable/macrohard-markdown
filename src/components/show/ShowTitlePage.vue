@@ -11,14 +11,14 @@
       </div>
     </div>
     <div class="title-page-additional" v-if="metadata['additional']">
-      <RawHTML v-for="item in additional" :key="item" :html="item"></RawHTML>
+      <InPlaceHtml v-for="item in additional" :key="item" :html="item" />
     </div>
   </section>
 </template>
 
 <script lang="ts" setup>
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import RawHTML from '@/components/RawHtml.vue';
+import InPlaceHtml from '@/components/InPlaceHtml.vue';
 import { DefaultHTMLParser, DefaultRevealJSParser } from '@/scripts/markdown/Parser';
 import { computed } from 'vue';
 

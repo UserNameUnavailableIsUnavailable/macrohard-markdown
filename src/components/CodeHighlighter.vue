@@ -10,16 +10,11 @@ const props = defineProps<{
 
 watch(() => props.run, (newVal) => {
   if (newVal) {
-    const codeHighlighter = new CodeHighlighter({
-      theme: props.theme,
-      cdnRoot: `${props.cdnRoot}prismjs/`
-    });
-    codeHighlighter.keep_compatibility_with_rmd();
-    codeHighlighter.highlight_all();
+    render();
   }
 }, { immediate: true });
 
-function reRenderOnResize() {
+function render() {
   // Re-highlight code blocks on window resize to adjust line numbers
   if (props.run) {
     const codeHighlighter = new CodeHighlighter({
@@ -33,10 +28,10 @@ function reRenderOnResize() {
 }
 
 onMounted(() => {
-  document.addEventListener("resize", reRenderOnResize);
+  document.addEventListener("resize", render);
 });
 
 onUnmounted(() => {
-  document.removeEventListener("resize", reRenderOnResize);
+  document.removeEventListener("resize", render);
 });
 </script>

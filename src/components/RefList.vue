@@ -1,6 +1,6 @@
 <template>
   <Teleport v-if="props.containerId" :to="`#${props.containerId}`">
-    <RawHTML :html="references_list" />
+    <InPlaceHtml :html="references_list" />
   </Teleport>
   <div v-else style="display: none;" v-html="references_list">
   </div>
@@ -8,7 +8,7 @@
 
 <script lang="ts" setup>
 import { computed, onMounted } from 'vue';
-import RawHTML from './RawHtml.vue';
+import InPlaceHtml from './InPlaceHtml.vue';
 import tippy from 'tippy.js';
 import 'tippy.js/dist/tippy.css';
 import 'tippy.js/themes/light-border.css';
