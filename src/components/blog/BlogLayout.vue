@@ -9,11 +9,11 @@
       <blog-toc v-if="contentEl" :body="contentEl" />
       <!--
       The references of the article.
-      If bibliography-location is defined, then references are placed there;
+      If reference-container is defined, then references are placed there;
       otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
       -->
       <template v-if="Loaded && bibliography && bibliography.length > 0">
-        <teleport :to="`#${metadata['bibliography-location']}`">
+        <teleport :to="`#${metadata['reference-container']}`">
           <InPlaceHtml :html="bibliography.join('')" />
         </teleport>
         <div v-show="false" v-html="bibliography.join('')">
@@ -74,11 +74,11 @@ watch(content, content => {
     return csl_entry.outerHTML;
   }); // 更新参考文献内容
   console.log("Bibliography:", bibliography.value);
-  if (props.metadata["bibliography-location"]) {
+  if (props.metadata["reference-container"]) {
     nextTick(() => { // 若定义了锚点位置，则更新引用链接
       document.body.querySelectorAll("a.citation").forEach(el => {
         const a = el as HTMLAnchorElement;
-        a.setAttribute("href", `#${props.metadata['bibliography-location']}`);
+        a.setAttribute("href", `#${props.metadata['reference-container']}`);
       });
     });
   }
@@ -149,14 +149,14 @@ function installPreviewer() {
 
 function installFootnoteList() {
   const footnoteList = document.querySelector(".footnote-list") as HTMLElement | null;
-  if (props.metadata["footnotes-location"] && footnoteList) {
-    const container = document.getElementById(props.metadata["footnotes-location"]);
+  if (props.metadata["footnote-container"] && footnoteList) {
+    const container = document.getElementById(props.metadata["footnote-container"]);
     if (container) {
       // it is okay to move the footnote list element like this
       // appendChild moves rather than clones
       container.appendChild(footnoteList);
     } else {
-      console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
+      console.warn(`Footnote container with Id "${props.metadata["footnote-container"]}" not found.`);
     }
   }
 }

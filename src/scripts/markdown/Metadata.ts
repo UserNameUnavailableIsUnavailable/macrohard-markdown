@@ -14,8 +14,8 @@ export type Metadata = {
     background?: string | null, // 幻灯片背景
     brand?: string | null, // 徽标
   },
-  ["footnotes-location"]?: string | null, // 存放脚注的容器，若不指定则脚注的定义将被隐藏
-  ["bibliography-location"]?: string | null, // 存放参考文献的容器，若不指定则参考文献的定义将被隐藏
+  ["footnote-container"]?: string | null, // 存放脚注的容器，若不指定则脚注的定义将被隐藏
+  ["reference-container"]?: string | null, // 存放参考文献的容器，若不指定则参考文献的定义将被隐藏
   ["title-numbering"]?: boolean | null, // 是否为标题启用自动编号
   author?: string | string[] | null, // 作者
   date?: string | null, // 日期

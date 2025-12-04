@@ -16,17 +16,17 @@
   </div>
   <!--
     The reference list.
-    If bibliography-location is defined, then references are placed there;
+    If reference-container is defined, then references are placed there;
     otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
   -->
   <template v-if="Loaded && bibliography && bibliography.length > 0">
-    <teleport :to="`#${metadata['bibliography-location']}`">
+    <teleport :to="`#${metadata['reference-container']}`">
       <InPlaceHtml :html="bibliography.join('')" />
     </teleport>
     <div v-show="false" v-html="bibliography.join('')">
     </div>
   </template>
-  <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `bibliography-location`, so as not to affect the layout. -->
+  <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `reference-container`, so as not to affect the layout. -->
 </template>
 
 <script lang="ts" setup>
@@ -85,11 +85,11 @@ watch(() => props.metadata, mt => {
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
   }); // update references
-  if (props.metadata["bibliography-location"]) {
-    nextTick(() => { // if bibliography-location is defined, then all citations link to that location
+  if (props.metadata["reference-container"]) {
+    nextTick(() => { // if reference-container is defined, then all citations link to that location
       document.body.querySelectorAll("a.citation").forEach(el => {
         const a = el as HTMLAnchorElement;
-        a.setAttribute("href", `#${props.metadata['bibliography-location']}`);
+        a.setAttribute("href", `#${props.metadata['reference-container']}`);
       });
     });
   }
@@ -127,15 +127,15 @@ const toggle_overview = ref();
 
 function installFootnoteList() {
   const fl = document.querySelector(".footnote-list") as HTMLElement | null;
-  // If footnotes-location is defined, move footnotes to that location
-  if (props.metadata["footnotes-location"] && fl) {
-    const container = document.getElementById(props.metadata["footnotes-location"]);
+  // If footnote-container is defined, move footnotes to that location
+  if (props.metadata["footnote-container"] && fl) {
+    const container = document.getElementById(props.metadata["footnote-container"]);
     if (container) {
       container.appendChild(fl);
       fl.style.setProperty("display", "block"); // show footnotes
     } else {
       fl.style.setProperty("display", "none"); // hide footnotes
-      console.warn(`Footnote container with Id "${props.metadata["footnotes-location"]}" not found.`);
+      console.warn(`Footnote container with Id "${props.metadata["footnote-container"]}" not found.`);
     }
   } else {
     fl?.style.setProperty("display", "none"); // hide footnotes by default
