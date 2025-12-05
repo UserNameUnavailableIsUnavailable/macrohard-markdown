@@ -2,8 +2,8 @@ type Plugin = {
   id?: string
   dependencies: number[] | undefined
   before_load?: (() => void)
-  css_url: string | undefined
-  js_url: string | undefined
+  cssRelativePath: string | undefined
+  jsRelativePath: string | undefined
   after_load?: (() => void)
   promise: Promise<void> | undefined
 }
@@ -39,8 +39,8 @@ export default class CodeHighlighter {
       0,
       {
         id: "Core",
-        js_url: "components/prism-core.min.js",
-        css_url: Themes["default"],
+        jsRelativePath: "components/prism-core.min.js",
+        cssRelativePath: Themes["default"],
         after_load: () => {
           window.Prism.manual = true
         }
@@ -50,45 +50,45 @@ export default class CodeHighlighter {
       1,
       {
         dependencies: [0],
-        js_url: "plugins/toolbar/prism-toolbar.min.js",
-        css_url: "plugins/toolbar/prism-toolbar.min.css"
+        jsRelativePath: "plugins/toolbar/prism-toolbar.min.js",
+        cssRelativePath: "plugins/toolbar/prism-toolbar.min.css"
       } as Plugin
     ],
     [
       2,
       {
         dependencies: [0, 1],
-        js_url: "plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"
+        jsRelativePath: "plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js"
       } as Plugin
     ],
     [
       3,
       {
         dependencies: [0, 1],
-        js_url: "plugins/show-language/prism-show-language.min.js"
+        jsRelativePath: "plugins/show-language/prism-show-language.min.js"
       } as Plugin
     ],
     [
       4,
       {
         dependencies: [0, 1],
-        js_url: "plugins/line-numbers/prism-line-numbers.min.js",
-        css_url: "plugins/line-numbers/prism-line-numbers.min.css"
+        jsRelativePath: "plugins/line-numbers/prism-line-numbers.min.js",
+        cssRelativePath: "plugins/line-numbers/prism-line-numbers.min.css"
       } as Plugin
     ],
     [
       5,
       {
         dependencies: [0, 1],
-        js_url: "plugins/line-highlight/prism-line-highlight.min.js",
-        css_url: "plugins/line-highlight/prism-line-highlight.min.css"
+        jsRelativePath: "plugins/line-highlight/prism-line-highlight.min.js",
+        cssRelativePath: "plugins/line-highlight/prism-line-highlight.min.css"
       } as Plugin
     ],
     [
       6,
       {
         dependencies: [0, 1],
-        js_url: "plugins/autoloader/prism-autoloader.min.js",
+        jsRelativePath: "plugins/autoloader/prism-autoloader.min.js",
         after_load: () => {
           window.Prism.plugins.autoloader.languages_path = this.assets_root + 'components/'
         }
@@ -98,8 +98,8 @@ export default class CodeHighlighter {
       7,
       {
         dependencies: [0],
-        js_url: "plugins/inline-color/prism-inline-color.min.js",
-        css_url: "plugins/inline-color/prism-inline-color.min.css"
+        jsRelativePath: "plugins/inline-color/prism-inline-color.min.js",
+        cssRelativePath: "plugins/inline-color/prism-inline-color.min.css"
       } as Plugin
     ]
   ]);
@@ -110,7 +110,7 @@ export default class CodeHighlighter {
     if (options?.theme) {
       this.plugins_.forEach(plugin => {
         if (plugin.id === "Core") {
-          plugin.css_url = Themes[options.theme as string] ?? Themes["default"];
+          plugin.cssRelativePath = Themes[options.theme as string] ?? Themes["default"];
         }
       })
     }
@@ -127,24 +127,23 @@ export default class CodeHighlighter {
       // 插件尚未被加载，则加载当前插件
       if (!plugin.promise) {
         plugin.promise = new Promise<void>((resolve, reject) => {
-          if (plugin.css_url) {
+          if (plugin.cssRelativePath) {
             plugin.before_load?.() // 加载前的操作
             const link = document.createElement("link")
             link.rel = "stylesheet"
-            link.href = this.assets_root + plugin.css_url
+            link.href = this.assets_root + plugin.cssRelativePath
             document.head.appendChild(link)
           }
-          if (plugin.js_url) {
+          if (plugin.jsRelativePath) {
             const script = document.createElement("script")
             script.async = true
-            script.src = this.assets_root + plugin.js_url
-            console.log(script.src)
+            script.src = this.assets_root + plugin.jsRelativePath
             script.onload = () => {
               resolve() // 加载成功兑现
               plugin.after_load?.() // 加载完成后的操作
             }
             script.onerror = () => {
-              console.log(`Failed to load ${plugin.js_url}.`)
+              console.error(`Failed to load ${plugin.jsRelativePath}.`)
               reject() // 加载失败拒绝
             }
             document.body.appendChild(script)

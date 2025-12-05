@@ -7,7 +7,7 @@ const props = defineProps<{
   cdnRoot: string;
 }>();
 
-console.log("MathRenderer using CDN root:", props.cdnRoot);
+console.debug("MathRenderer using CDN root:", props.cdnRoot);
 
 const mathRenderer = new AsyncMathRenderer({
   url: `${props.cdnRoot}mathjax/es5/tex-chtml-full.js`,

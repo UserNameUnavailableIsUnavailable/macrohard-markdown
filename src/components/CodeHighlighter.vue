@@ -23,7 +23,7 @@ function render() {
     });
     codeHighlighter.keep_compatibility_with_rmd();
     codeHighlighter.highlight_all();
-    console.log("Re-rendered code blocks on window resize");
+    console.debug("Re-rendered code blocks on window resize");
   }
 }
 

@@ -111,7 +111,7 @@ async function onSlidesReady() {
 function relayout() {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  console.log(`Adjusting slide layout to ${width}x${height}`);
+  console.debug(`Adjusting slide layout to ${width}x${height}`);
   Reveal.configure({
     width: width,
     height: height
@@ -226,7 +226,7 @@ async function setupReveal() {
     try {
       await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
         .then(() => {
-          console.log("Reveal.js menu plugin loaded successfully.");
+          console.debug("Reveal.js menu plugin loaded successfully.");
         })
         .catch(err => {
           console.error("Failed to load Reveal.js menu plugin:", err);
@@ -235,7 +235,7 @@ async function setupReveal() {
       await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
       await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
         .then(() => {
-          console.log("Reveal.js chalkboard plugin loaded successfully.");
+          console.debug("Reveal.js chalkboard plugin loaded successfully.");
         })
         .catch(err => {
           console.error("Failed to load Reveal.js chalkboard plugin:", err);

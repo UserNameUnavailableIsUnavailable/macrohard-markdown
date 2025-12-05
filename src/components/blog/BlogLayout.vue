@@ -73,7 +73,7 @@ watch(content, content => {
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;
   }); // 更新参考文献内容
-  console.log("Bibliography:", bibliography.value);
+  console.debug("Bibliography:", bibliography.value);
   if (props.metadata["reference-container"]) {
     nextTick(() => { // 若定义了锚点位置，则更新引用链接
       document.body.querySelectorAll("a.citation").forEach(el => {

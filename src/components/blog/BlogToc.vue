@@ -1,8 +1,6 @@
 <template>
   <aside-container type="right" width="15%" visible>
-    <toc-container :toc="toc" :activated-indices="activatedIndices"
-      :body="body"
-    />
+    <toc-container :toc="toc" :activated-indices="activatedIndices" :body="body" />
   </aside-container>
 </template>
 
@@ -63,11 +61,25 @@ function onScroll() {
   activatedIndices.value = activatedHeadings.map(e => e.index); // 取出待激活的标题索引
 }
 
+let tocObserver: MutationObserver | null = null;
+
 watch(
   () => props.body,
   (newEl, oldEl) => {
     updateHeadings();
     onScroll();
+    tocObserver?.disconnect(); // 断开之前的观察器
+    tocObserver = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (mutation.addedNodes.length > 0) {
+          // 增加标题节点或删除标题节点时，更新目录
+          updateHeadings();
+          onScroll();
+          break;
+        }
+      }
+    });
+    tocObserver.observe(newEl, { childList: true, subtree: true });
     oldEl?.removeEventListener('scroll', onScroll);
     newEl.addEventListener('scroll', onScroll);
   },
@@ -79,29 +91,30 @@ function updateHeadings() {
   props.body?.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach(h => {
     headings.push(h as HTMLHeadingElement);
   });
-      if (headings.length === 0) {
-      toc.value = [];
-      activatedIndices.value = [];
-      return;
-    }
-    const result: TableOfContents = [];
-    for (const heading of headings) {
-      const level = parseInt(heading.tagName.substring(1)); // 获取标题级别
-      const item = {
-        name: heading.innerHTML, // 使用 innerHTML 以保留标题中的 HTML 结构
-        nameType: "html",
-        level,
-        el: heading,
-        activated: false // 是否为当前激活的标题
-      } as TableOfContentsItem;
-      result.push(item);
-    }
-    toc.value = result;
+  if (headings.length === 0) {
+    toc.value = [];
+    activatedIndices.value = [];
+    return;
+  }
+  const result: TableOfContents = [];
+  for (const heading of headings) {
+    const level = parseInt(heading.tagName.substring(1)); // 获取标题级别
+    const item = {
+      name: heading.innerHTML, // 使用 innerHTML 以保留标题中的 HTML 结构
+      nameType: "html",
+      level,
+      el: heading,
+      activated: false // 是否为当前激活的标题
+    } as TableOfContentsItem;
+    result.push(item);
+  }
+  toc.value = result;
 }
 </script>
 
 <style>
 .header-anchor {
-  display: none; /* 隐藏锚点图标 */
+  display: none;
+  /* 隐藏锚点图标 */
 }
 </style>

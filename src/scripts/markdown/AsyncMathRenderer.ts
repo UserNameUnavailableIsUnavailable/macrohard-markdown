@@ -46,7 +46,7 @@ export default class AsyncMathRenderer {
         script.async = true
         script.src = this.options_.url
         script.onload = () => {
-          console.log("MathJax3 loaded successfully.")
+          console.debug("MathJax3 loaded successfully.")
           resolve()
         }
         script.onerror = (e) => {
