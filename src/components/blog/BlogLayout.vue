@@ -298,18 +298,6 @@ function numberTitle() {
   display: inline;
 }
 
-.blog .left {
-  text-align: left;
-}
-
-.blog .center {
-  text-align: center;
-}
-
-.blog .right {
-  text-align: right;
-}
-
 .blog table {
   margin-left: auto;
   margin-right: auto;
