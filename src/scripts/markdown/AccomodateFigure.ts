@@ -36,4 +36,36 @@ export default function (md: MarkdownIt) {
         const ret = `<figure ${figAttrList.join(' ')}>\n<img ${imgAttrList.join(' ')} data-viewable />\n<figcaption>${caption_html}</figcaption>\n</figure>`;
         return ret;
     };
+      const originalParagraphOpen = md.renderer.rules.paragraph_open || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+  const originalParagraphClose = md.renderer.rules.paragraph_close || ((tokens, idx, options, env, self) => self.renderToken(tokens, idx, options));
+
+  md.renderer.rules.paragraph_open = function (tokens, idx, options, env, self) {
+    // If the paragraph only contains an image, skip opening <p>
+    const nextToken = tokens[idx + 1];
+    if (
+      nextToken &&
+      nextToken.type === 'inline' &&
+      nextToken.children &&
+      nextToken.children.length === 1 &&
+      nextToken.children[0].type === 'image'
+    ) {
+      return '';
+    }
+    return originalParagraphOpen(tokens, idx, options, env, self);
+  };
+
+  md.renderer.rules.paragraph_close = function (tokens, idx, options, env, self) {
+    // If the paragraph only contains an image, skip closing </p>
+    const prevToken = tokens[idx - 1];
+    if (
+      prevToken &&
+      prevToken.type === 'inline' &&
+      prevToken.children &&
+      prevToken.children.length === 1 &&
+      prevToken.children[0].type === 'image'
+    ) {
+      return '';
+    }
+    return originalParagraphClose(tokens, idx, options, env, self);
+  };
 }
