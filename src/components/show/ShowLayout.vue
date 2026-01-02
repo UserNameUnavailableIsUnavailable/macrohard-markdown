@@ -42,6 +42,7 @@ import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
+import RubyToTable from '@/scripts/RubyToTable';
 
 const props = defineProps<{
   metadata: Metadata
@@ -219,6 +220,22 @@ function installPreviewer() {
     theme: 'light-border',
     placement: "bottom",
   });
+  tippy(
+    "ruby",
+    {
+      appendTo: document.body,
+      theme: 'material',
+      allowHTML: true,
+      maxWidth: 500,
+      placement: 'top',
+      interactive: true,
+      onShow(instance) {
+        const ruby = instance.reference as HTMLElement;
+        const html = RubyToTable(ruby);
+        instance.setContent(html);
+      }
+    }
+  );
 }
 
 async function setupReveal() {

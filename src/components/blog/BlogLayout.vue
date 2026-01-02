@@ -37,6 +37,7 @@ import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 import InPlaceHtml from '../InPlaceHtml.vue';
+import RubyToTable from '@/scripts/RubyToTable';
 
 const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
 
@@ -145,6 +146,22 @@ function installPreviewer() {
       instance.setContent(content);
     }
   });
+  tippy(
+    "ruby",
+    {
+      appendTo: document.body,
+      theme: 'material',
+      allowHTML: true,
+      maxWidth: 500,
+      placement: 'top',
+      interactive: true,
+      onShow(instance) {
+        const ruby = instance.reference as HTMLElement;
+        const html = RubyToTable(ruby);
+        instance.setContent(html);
+      }
+    }
+  );
 }
 
 function installFootnoteList() {

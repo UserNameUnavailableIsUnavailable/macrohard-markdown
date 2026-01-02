@@ -22,6 +22,7 @@ import MarkdownBracketedSpans from "markdown-it-bracketed-spans";
 import MarkdownBibliography from "@/scripts/markdown/Citations";
 import SmartTable from "./SmartTable";
 import type { SidebarItem } from "./Sidebar";
+import Phonetic from "@/scripts/markdown/Phonetic";
 
 export class ParseResult {
   main_content: string = "";
@@ -64,6 +65,7 @@ export class Parser {
       this.parser_
         .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
         .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
+        .use(Phonetic) // 语音注释（ruby）
         .use(MarkdownSub) // 下标
         .use(MarkdownSup) // 上标
         .use(MarkdownUnderline) // 下划线
@@ -89,6 +91,7 @@ export class Parser {
       this.parser_
         .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
         .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
+        .use(Phonetic) // 语音注释（ruby）
         .use(MarkdownSub) // 下标
         .use(MarkdownSup) // 上标
         .use(MarkdownUnderline) // 下划线
