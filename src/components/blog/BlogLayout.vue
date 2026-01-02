@@ -41,7 +41,7 @@ import InPlaceHtml from '../InPlaceHtml.vue';
 const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
 
 // global styles, see @/styles/default.scss
-document.documentElement.style.setProperty('--main-font-size', '16px');
+document.documentElement.style.setProperty('--main-font-size', '20px');
 document.documentElement.style.setProperty('--background-color', '#1A1A1A');
 document.documentElement.style.setProperty('--text-color', '#F3F3F3');
 

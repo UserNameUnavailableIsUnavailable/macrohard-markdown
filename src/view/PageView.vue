@@ -24,6 +24,7 @@ import resolveTeleport from '@/scripts/markdown/Teleport';
 import MermaidRenderer from '@/components/MermaidRenderer.vue';
 import MathRenderer from '@/components/MathRenderer.vue';
 import CodeHighlighter from '@/components/CodeHighlighter.vue';
+import MakeTable from '@/scripts/MakeTable';
 import { useRoute } from 'vue-router';
 
 const Loaded = ref(false); // whether the app's content is fully loaded
@@ -94,6 +95,8 @@ function propertyHandler() {
     }
     resolveTeleport();
   });
+  // make table
+  MakeTable(document.body);
 };
 
 watch(() => Loaded?.value, newVal => {

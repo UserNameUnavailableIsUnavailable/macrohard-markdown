@@ -37,8 +37,7 @@ a.activated {
 }
 
 .chevron.hidden {
-  // 预留位置，但不显示
-  visibility: hidden;
+  visibility: hidden; // 预留位置，但不显示
 }
 
 .chevron::after {

@@ -5,6 +5,7 @@ import MarkdownFootnote from "@/scripts/markdown/Footnote";
 import MarkdownSectionize from "@/scripts/markdown/Sectionize";
 import MarkdownAccomodateFigure from "@/scripts/markdown/AccomodateFigure";
 import MarkdownContainer from "markdown-it-container";
+import MarkdownGridtables from "markdown-it-gridtables";
 import * as CustomContainer from '@/scripts/markdown/CustomContainer';
 import MarkdownInlineCodeHandler from "./InlineCodeHandler";
 import MarkdownBlockQuoteHandler from "./BlockQuoteHandler";
@@ -70,6 +71,7 @@ export class Parser {
         .use(MarkdownBlockQuoteHandler) // 引用块
         .use(MarkdownFootnote) // 生成脚注
         .use(MarkdownAnchor, { permalink: true, permalinkBefore: false, permalinkSymbol: '§' }) // 锚点
+        .use(MarkdownGridtables) // 支持 gridtables 表格
         .use(ToCGenerator)
         .use(
           MarkdownContainer,

@@ -60,7 +60,7 @@ function isDirectory(path: string) {
   }
 }
 
-const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon"];
+const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon", "back"];
 // 处理对象中的 href 字段，将其从相对路径（如：`foo/bar.html`）改为绝对路径（`/rcd/foo/bar.html`）
 function absolutizeHref(obj: unknown, rcd: string) {
   if (typeof obj === "object") {
