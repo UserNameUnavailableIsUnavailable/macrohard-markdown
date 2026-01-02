@@ -240,7 +240,7 @@ function middleware() {
           // return res.end(ret);
         } else if (requested_path.endsWith(".html.metadata")) {
           // 请求某个 HTML 文件的元数据
-          console.log(`Generating metadata for ${requested_path}`);
+          console.debug(`Generating metadata for ${requested_path}`);
           const json = generateMetadata(requested_path);
           res.writeHead(200, { "Content-Type": "application/ld+json" });
           return res.end(JSON.stringify(json));

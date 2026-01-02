@@ -411,18 +411,6 @@ onUnmounted(() => {
   font-size: calc(var(--main-font-size));
 }
 
-.left {
-  text-align: left;
-}
-
-.center {
-  text-align: center;
-}
-
-.right {
-  text-align: right;
-}
-
 .reveal .slides table {
   margin-top: 1em;
   margin-bottom: 1em;

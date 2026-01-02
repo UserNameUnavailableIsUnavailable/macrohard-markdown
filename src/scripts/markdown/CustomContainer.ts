@@ -78,11 +78,30 @@ export const render = (tokens: Token[], index: number) => {
   const m = token.attrs || []
   const attrList: string[] = []
   m.forEach(e => {
-    attrList.push(`${e[0]}="${e[1]}"`)
+    if (e[0] === "is") {
+      token.tag = e[1];
+    } else {
+      attrList.push(`${e[0]}="${e[1]}"`);
+    }
   });
+  if (token.tag !== "div" && token.nesting === 1) { // opening tag
+    // find the matching closing tag, change its tag too
+    let nesting = 1;
+    for (let i = index + 1; i < tokens.length; i++) {
+      const test = tokens[i]; // the token to be tested
+      nesting += test.nesting;
+      if (nesting === 0) { // if nesting is reset to 0, then we have found the matching token
+        test.tag = token.tag;
+        break;
+      }
+    }
+
+  }
+  const open = `<${token.tag} ${attrList.join(' ')}>\n`;
+  const close = `</${token.tag}>\n`;
   if (tokens[index].nesting === 1) {
-    return `<div ${attrList.join(' ')} >\n`
+    return open;
   } else {
-    return "</div>\n"
+    return close;
   }
 }
