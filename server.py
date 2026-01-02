@@ -163,15 +163,15 @@ def make_metadata(path: pathlib.Path) -> dict:
     Args:
     path (pathlib.Path): 请求的 HTML 文件路径
     '''
-    content = ERROR_SVG
     mt = {
         "@context": "https://schema.org",
         "@type": "Markdown",
-        "title": "404 Not Found",
-        "content": content
     }
+    content = ""
     source_path = find_markdown_source(path)
     if source_path:
+        mt["title"] = "Untitled" # 默认标题
+        mt["content"] = "" # 默认内容
         with source_path.open(mode='r', encoding='utf-8') as file:
             content = file.read()
         # 提取元数据
@@ -186,6 +186,9 @@ def make_metadata(path: pathlib.Path) -> dict:
             except yaml.YAMLError:
                 pass
         mt["content"] = content
+    else:
+        mt["title"] = "404 Not Found"
+        mt["content"] = ERROR_SVG
     mt = resolve_metadata(mt, path.parent) # 合并目录元数据
     inline_href(mt) # 内联 href 指向的内容
     return mt
@@ -194,8 +197,8 @@ CORS(server)
 @server.route('/')
 @server.route('/<path:path>', methods=['GET'])
 def handle(path=""):
+    path = f"/{path}"
     request_path = pathlib.PurePosixPath(path) # 资源请求的路径
-
     # 先在文档目录中查找文件
     local_path = map_to_document_path(request_path)
     if local_path: # 找到了对应的本地文件
@@ -209,7 +212,7 @@ def handle(path=""):
     # 在文档目录中未找到指定文件，但请求的文件类型为 html，返回模板
     if request_path.suffix == ".html":
         with (ServerRoot / "index.html").open(mode='r', encoding='utf-8') as file:
-            return file.read()
+            return file.read(), 200, {'Content-Type': 'text/html; charset=utf-8'}
     # 未在文档目录中找到指定文件，但请求的文件后缀为 .html.metadata，尝试生成元数据
     elif request_path.name.endswith('.html.metadata'):
         metadata_path = DocumentRoot / request_path

@@ -88,37 +88,46 @@ function absolutizeHref(obj: unknown, rcd: string) {
   }
 }
 
-function generateMetadata(filePath: string) {
+function fetchMarkdownSource(filePath: string): string {
   assert(filePath.endsWith(".html.metadata")); // 必须是对 json 的请求
   const rmdPath = filePath.replace(/\.html\.metadata$/, ".rmd"); // 用于获取 rmd 文件
   const qmdPath = filePath.replace(/\.html\.metadata$/, ".qmd"); // 用于获取 qmd 文件
-  let json: Record<string, string | null> = {
+  const mdPath = filePath.replace(/\.html\.metadata$/, ".md"); // 用于获取 md 文件
+  const candidates = [rmdPath, qmdPath, mdPath];
+  for (const path of candidates) {
+    if (isFile(path)) {
+      const content = FS.readFileSync(path, "utf-8");
+      return content;
+    }
+  }
+  return "";
+}
+
+function generateMetadata(filePath: string) {
+  let mt: Record<string, string | null> = {
     "@context": "https://schema.org",
     "@type": "Markdown",
-    title: "404 Not Found",
-    content: "😱😱😱😱😱",
+    "content": ""
   };
-  if (isFile(rmdPath) || isFile(qmdPath)) {
-    json.title = "Untitled"; // 默认标题
-    const content = isFile(rmdPath)
-      ? FS.readFileSync(rmdPath, "utf-8")
-      : FS.readFileSync(qmdPath, "utf-8");
-    json.content = content;
-    const match = content.match(/^\s*---([\s\S]*?)---\s*/);
-    if (match) {
-      const metadata_str = match[1].trim();
-      json.content = content.slice(match[0].length); // 去掉 YAML 元数据
-      try {
-        const metadata = YAML.load(metadata_str) as Record<string, string | null>;
-        json = { ...json, ...metadata }; // 合并元数据
-        json.content = `${json.content}`; // 将标题放在内容前面
-      } catch {
-        // 解析失败，忽略
-      }
+  const content = fetchMarkdownSource(filePath);
+  if (!content) {
+    mt.title = "404 Not Found";
+  } else {
+    mt.title = "Untitled"; // 默认标题
+  }
+  const match = content.match(/^\s*---([\s\S]*?)---\s*/);
+  if (match) {
+    const metadata_str = match[1].trim();
+    mt.content = content.slice(match[0].length); // 去掉 YAML 元数据
+    try {
+      const metadata = YAML.load(metadata_str) as Record<string, string | null>;
+      mt = { ...mt, ...metadata }; // 合并元数据
+    } catch {
+      // 解析失败，忽略
     }
   }
   // 当前查找路径（绝对）
-  let acd = PATH.dirname(rmdPath);
+  let acd = PATH.dirname(filePath);
   // 当前查找路径（相对）
   let rcd = PATH.relative(DocumentRoot, acd);
   while (true) {
@@ -128,7 +137,7 @@ function generateMetadata(filePath: string) {
       const obj = YAML.load(raw) as object; // 解析为对象
       // 遍历所有的 href 字段，若是相对路径，则在其前面加上 /rcd/
       absolutizeHref(obj, rcd.replace(/\\/g, "/")); // Windows 平台下替换反斜线
-      json = { ...obj, ...json }; // 目录越具体，元数据优先级越高
+      mt = { ...obj, ...mt }; // 目录越具体，元数据优先级越高
     }
     const parent = getParentPath(acd);
     if (acd === parent) break;
@@ -137,44 +146,44 @@ function generateMetadata(filePath: string) {
       rcd = PATH.relative(DocumentRoot, acd);
     }
   }
-  if (json.footer) {
-    const footer_path = getAbsolutePath(json.footer);
+  if (mt.footer) {
+    const footer_path = getAbsolutePath(mt.footer);
     if (isFile(footer_path)) {
       const footer = FS.readFileSync(footer_path, "utf-8");
-      json.footer = footer;
+      mt.footer = footer;
     } else {
-      json.footer = null;
+      mt.footer = null;
     }
   }
-  if (json.csl) {
-    let csl_path = json.csl;
+  if (mt.csl) {
+    let csl_path = mt.csl;
     if (PATH.isAbsolute(csl_path)) {
-      csl_path = PATH.normalize(PATH.join(DocumentRoot, json.csl));
+      csl_path = PATH.normalize(PATH.join(DocumentRoot, mt.csl));
     } else {
-      csl_path = PATH.join(PATH.dirname(rmdPath), json.csl);
+      csl_path = PATH.join(PATH.dirname(filePath), mt.csl);
     }
     if (isFile(csl_path)) {
       const csl = FS.readFileSync(csl_path, "utf-8");
-      json.csl = csl;
+      mt.csl = csl;
     } else {
-      json.csl = null;
+      mt.csl = null;
     }
   }
-  if (json.bibliography) {
-    let bibliography_path = json.bibliography;
+  if (mt.bibliography) {
+    let bibliography_path = mt.bibliography;
     if (PATH.isAbsolute(bibliography_path)) {
-      bibliography_path = PATH.normalize(PATH.join(DocumentRoot, json.bibliography));
+      bibliography_path = PATH.normalize(PATH.join(DocumentRoot, mt.bibliography));
     } else {
-      bibliography_path = PATH.join(PATH.dirname(rmdPath), json.bibliography);
+      bibliography_path = PATH.join(PATH.dirname(filePath), mt.bibliography);
     }
     if (isFile(bibliography_path)) {
       const bibliography = FS.readFileSync(bibliography_path, "utf-8");
-      json.bibliography = bibliography;
+      mt.bibliography = bibliography;
     } else {
-      json.bibliography = null;
+      mt.bibliography = null;
     }
   }
-  return json;
+  return mt;
 }
 
 function respondWithFile(requested_path: string, res: ServerResponse<IncomingMessage>) {
@@ -213,7 +222,8 @@ function middleware() {
         } else if (isFile(requested_path)) {
           // 请求的文件在 DOCUMENT_ROOT 下存在
           return respondWithFile(requested_path, res);
-        } else if (requested_path.endsWith(".html")) { // 请求不存在的 HTML 文件
+        } else if (requested_path.endsWith(".html")) {
+          // 请求不存在的 HTML 文件
           // 读取 index.html 模板并返回
           const templatePath = PATH.join(ServerRoot, "index.html");
           if (!isFile(templatePath)) {
