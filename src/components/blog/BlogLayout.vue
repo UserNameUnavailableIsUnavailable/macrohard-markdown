@@ -37,7 +37,7 @@ import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 import InPlaceHtml from '../InPlaceHtml.vue';
-import RubyToTable from '@/scripts/RubyToTable';
+import { RubyToTable } from '@/scripts/RubyToTable';
 
 const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
 
@@ -121,6 +121,7 @@ function installPreviewer() {
     },
     allowHTML: true,
     interactive: true,
+    maxWidth: "100%",
     theme: 'material',
     placement: "bottom",
   });
@@ -128,7 +129,7 @@ function installPreviewer() {
     appendTo: document.body,
     theme: 'material',
     allowHTML: true,
-    maxWidth: 500,
+    maxWidth: "100%",
     placement: 'top',
     interactive: true,
     onShow(instance) {
@@ -152,7 +153,7 @@ function installPreviewer() {
       appendTo: document.body,
       theme: 'material',
       allowHTML: true,
-      maxWidth: 500,
+      maxWidth: "100%",
       placement: 'top',
       interactive: true,
       onShow(instance) {

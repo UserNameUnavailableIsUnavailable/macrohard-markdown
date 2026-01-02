@@ -42,7 +42,7 @@ import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
-import RubyToTable from '@/scripts/RubyToTable';
+import { RubyToTable } from '@/scripts/RubyToTable';
 
 const props = defineProps<{
   metadata: Metadata
@@ -180,7 +180,7 @@ function installPreviewer() {
     appendTo: document.body,
     theme: 'light-border',
     allowHTML: true,
-    maxWidth: 500,
+    maxWidth: "100%",
     interactive: true,
     onShow(instance) {
       const href = instance.reference.getAttribute('href');
@@ -217,6 +217,7 @@ function installPreviewer() {
     },
     allowHTML: true,
     interactive: true,
+    maxWidth: "100%",
     theme: 'light-border',
     placement: "bottom",
   });
@@ -224,9 +225,9 @@ function installPreviewer() {
     "ruby",
     {
       appendTo: document.body,
-      theme: 'material',
+      theme: 'light-border',
       allowHTML: true,
-      maxWidth: 500,
+      maxWidth: "100%",
       placement: 'top',
       interactive: true,
       onShow(instance) {

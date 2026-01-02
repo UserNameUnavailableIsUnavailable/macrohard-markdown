@@ -63,6 +63,18 @@ const darkMode = ref(true);
 provide("darkMode", darkMode);
 
 function propertyHandler() {
+  // <pre><code data-html></code></pre>
+  document.body.querySelectorAll("pre > code[data-html]").forEach(el => {
+    const htmlContent = el.textContent || "";
+    const domParser = new DOMParser();
+    const doc = domParser.parseFromString(htmlContent, 'text/html');
+    const fragment = document.createDocumentFragment();
+    Array.from(doc.body.childNodes).forEach(node => {
+      fragment.appendChild(node);
+    });
+    const preElement = el.parentElement as HTMLPreElement;
+    preElement.replaceWith(fragment);
+  });
   // data-style-* attributes to style
   // e.g., data-style-font-size="16px" => style="font-size: 16px"
   document.querySelectorAll('*').forEach(el => {

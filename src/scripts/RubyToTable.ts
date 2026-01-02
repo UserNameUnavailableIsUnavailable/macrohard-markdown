@@ -9,8 +9,7 @@
 // <tr><th>漢</th><th>字</th></tr>
 // </table>
 
-
-export default function RubyToTable(el: HTMLElement): string {
+export function RubyToTable(el: HTMLElement): string {
   // el must be a <ruby> element
   if (el.tagName.toLowerCase() !== "ruby") {
     return "";
@@ -42,7 +41,7 @@ export default function RubyToTable(el: HTMLElement): string {
   // titles row
   table += "<tr>";
   for (const pair of pairs) {
-    table += `<td>${pair.title}</td>`;
+    table += `<th>${pair.title}</th>`;
   }
   table += "</tr>";
   // bases row
@@ -52,6 +51,6 @@ export default function RubyToTable(el: HTMLElement): string {
   }
   table += "</tr>";
   table += "</table>";
-  console.log(pairs)
+  console.log(table)
   return table;
 }

@@ -195,3 +195,23 @@ figcaption {
 .justify {
   text-align: justify;
 }
+
+// suppress selection of <rt>
+rt {
+  user-select: none;
+}
+
+table.ruby-preview-table {
+  border-collapse: collapse;
+  font-size: 1.5rem;
+}
+
+table.ruby-preview-table th,
+table.ruby-preview-table td {
+  padding: 0.25rem;
+  border-top: 1px solid #ccc;
+  border-bottom: 1px solid #ccc;
+  border-left: 1px solid #ccc;
+  border-right: 1px solid #ccc;
+}
+

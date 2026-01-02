@@ -52,7 +52,7 @@ export class Parser {
     csl?: string | null,
     locale?: string | null
   }) {
-    this.parser_ = new MarkdownIt({ html: true, linkify: true, typographer: true });
+    this.parser_ = new MarkdownIt({ linkify: true, typographer: true });
     // 保护数学公式
     const math_renderer = new MathHandler({
       allow_white_space_padding: true,
