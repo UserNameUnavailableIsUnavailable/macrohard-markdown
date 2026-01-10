@@ -25,16 +25,19 @@
       @click="toggleHelp?.()">
       <FontAwesomeIcon :icon="faQuestion" />
     </button>
+    <button ref="pdfExportBtn" class="left-widget" data-description="export as PDF" @click="jumpToPdfExportPage">
+      <FontAwesomeIcon :icon="faFilePdf" />
+    </button>
   </div>
   <div class="bottom-widgets">
-    <button ref="menuBtn" v-if="toggleMenu" class="bottom-widget" @click="toggleMenu?.()" data-description="menu (M)">
+    <button ref="menuBtn" v-show="toggleMenu" class="bottom-widget" @click="toggleMenu?.()" data-description="menu (M)">
       <FontAwesomeIcon :icon="faBars" />
     </button>
-    <button ref="chalkboardBtn" v-if="toggleChalkboard" class="bottom-widget" @click="toggleChalkboard?.()"
+    <button ref="chalkboardBtn" v-show="toggleChalkboard" class="bottom-widget" @click="toggleChalkboard?.()"
       data-description="toogle chalkboard (B)">
       <FontAwesomeIcon :icon="faChalkboard" />
     </button>
-    <button ref="chalkBtn" v-if="toggleNotesCanvas" class="bottom-widget" @click="toggleNotesCanvas?.()"
+    <button ref="chalkBtn" v-show="toggleNotesCanvas" class="bottom-widget" @click="toggleNotesCanvas?.()"
       data-description="toogle chalk (C)">
       <FontAwesomeIcon :icon="faPencil" />
     </button>
@@ -47,7 +50,17 @@ import 'tippy.js/dist/tippy.css';
 import 'tippy.js/themes/translucent.css';
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faMinimize, faMaximize, faBars, faChalkboard, faArrowRotateRight, faMinus, faPlus, faQuestion, faSection, faPencil } from '@fortawesome/free-solid-svg-icons';
+import { faMinimize, faMaximize, faBars, faChalkboard, faArrowRotateRight, faMinus, faPlus, faQuestion, faSection, faPencil, faFilePdf } from '@fortawesome/free-solid-svg-icons';
+
+function jumpToPdfExportPage() {
+  const pdfExportUrl = `${window.location.origin}${window.location.pathname}?print-pdf`;
+  const link = document.createElement('a');
+  link.href = pdfExportUrl;
+  link.target = '_blank';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
 const props = defineProps<{
   toggleMenu?: (e?: Event) => void;
@@ -270,8 +283,9 @@ onUnmounted(() => {
 .left-widget {
   padding: 0;
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.2rem;
   border-radius: 5px;
   cursor: pointer;
   box-shadow: none;
@@ -291,8 +305,9 @@ onUnmounted(() => {
 .bottom-widget {
   padding: 0;
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.2rem;
   border-style: solid;
   border-radius: 5px;
   cursor: pointer;
