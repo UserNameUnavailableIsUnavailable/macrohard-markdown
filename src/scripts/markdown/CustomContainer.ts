@@ -78,7 +78,7 @@ export const render = (tokens: Token[], index: number) => {
   const m = token.attrs || []
   const attrList: string[] = []
   m.forEach(e => {
-    if (e[0] === "is") {
+    if (e[0] === "data-is") {
       token.tag = e[1];
     } else {
       attrList.push(`${e[0]}="${e[1]}"`);

@@ -1,24 +1,58 @@
 type Table = {
-  type: "plain" | "horizontal" | "vertical" | "grid-horizontal" | "grid-vertical";
-  properties: HTMLElement[];
+  type: "plain-horizontal" | "plain-vertical" | "horizontal" | "vertical" | "grid-horizontal" | "grid-vertical";
+  horizontal_properties: HTMLElement[];
+  vertical_properties: HTMLElement[];
   records: HTMLElement[][];
+  caption: HTMLElement | null;
 };
 
 export default function MakeTable(doc: HTMLElement) {
   // find all divs with "data-as='table'" attribute
   const table_divs = doc.querySelectorAll("div[data-as='table']");
   table_divs.forEach((table_div) => {
-    const type = table_div.getAttribute("data-type") || "plain";
+    const type = table_div.getAttribute("data-type") || "plain-horizontal";
     // get properties (<ul> in <div data-type='properties'>)
-    const properties: HTMLElement[] = [];
-    if (type !== "plain") {
-      const property_elements = table_div.querySelector("div[data-type='properties'] ul");
-      if (property_elements) {
+    const horizontal_properties: HTMLElement[] = [];
+    const vertical_properties: HTMLElement[] = [];
+    const caption_element = table_div.querySelector("div[data-type='caption']") as HTMLElement | null;
+    if (type !== "plain-horizontal" && type !== "plain-vertical") {
+      const property_definitions = table_div.querySelectorAll("div[data-type='properties'] ul");
+      if (type === "horizontal") {
+        const property_element = property_definitions[0] ?? new NodeList();
         // get all first-level li elements
-        const property_items = Array.from(property_elements.children).filter((item) => item.tagName.toLowerCase() === "li");
-        property_items.forEach((item) => {
-          properties.push(item as HTMLElement);
-        });
+        const property_items = Array.from(property_element.children).filter((item) => item.tagName.toLowerCase() === "li");
+        horizontal_properties.push(...(property_items as HTMLElement[]));
+      } else if (type === "vertical") {
+        const property_element = property_definitions[0] ?? new NodeList();
+        // get all first-level li elements
+        const property_items = Array.from(property_element.children).filter((item) => item.tagName.toLowerCase() === "li");
+        vertical_properties.push(...(property_items as HTMLElement[]));
+      } else if (type === "grid-horizontal") {
+        const horizontal_property_element = property_definitions[0] ?? new NodeList();
+        const vertical_property_element = property_definitions[1] ?? horizontal_property_element; // fallback to horizontal properties
+        {
+          // get all first-level li elements
+          const property_items = Array.from(horizontal_property_element.children).filter((item) => item.tagName.toLowerCase() === "li");
+          horizontal_properties.push(...(property_items as HTMLElement[]));
+        }
+        {
+          // get all first-level li elements
+          const property_items = Array.from(vertical_property_element.children).filter((item) => item.tagName.toLowerCase() === "li");
+          vertical_properties.push(...(property_items as HTMLElement[]));
+        }
+      } else if (type === "grid-vertical") {
+        const vertical_property_element = property_definitions[0] ?? new NodeList();
+        const horizontal_property_element = property_definitions[1] ?? vertical_property_element; // fallback to vertical properties
+        {
+          // get all first-level li elements
+          const property_items = Array.from(vertical_property_element.children).filter((item) => item.tagName.toLowerCase() === "li");
+          vertical_properties.push(...(property_items as HTMLElement[]));
+        }
+        {
+          // get all first-level li elements
+          const property_items = Array.from(horizontal_property_element.children).filter((item) => item.tagName.toLowerCase() === "li");
+          horizontal_properties.push(...(property_items as HTMLElement[]));
+        }
       }
     }
     // get records (<ul> in <div data-type='records'>)
@@ -33,8 +67,10 @@ export default function MakeTable(doc: HTMLElement) {
     }
     const table: Table = {
       type: type as Table["type"],
-      properties: properties,
-      records: records
+      horizontal_properties: horizontal_properties,
+      vertical_properties: vertical_properties,
+      records: records,
+      caption: caption_element
     };
     const attributes: { [key: string]: string } = {};
     // copy all attributes from table_div to attributes object
@@ -44,7 +80,7 @@ export default function MakeTable(doc: HTMLElement) {
     let table_element: HTMLTableElement;
     console.log(table);
     switch (table.type) {
-      case "plain":
+      case "plain-horizontal":
         table_element = MakePlainTable(table);
         break;
       case "horizontal": // fall through
@@ -67,8 +103,33 @@ export default function MakeTable(doc: HTMLElement) {
   });
 }
 
-function MakePlainTable(table: Table): HTMLTableElement {
-  const el = document.createElement("table");
+function MakePlainTable(table: Omit<Table, "horizontal_properties" | "vertical_properties">): HTMLTableElement {
+  if (table.type === "plain-vertical") { // vertical plain table, convert to horizontal
+    // transpose
+    const transposed_records: HTMLElement[][] = [];
+    let max_cells = 0;
+    for (const record of table.records) {
+      if (record.length > max_cells) {
+        max_cells = record.length;
+      }
+    }
+    for (let j = 0; j < max_cells; j++) {
+      transposed_records[j] = new Array(table.records.length);
+      for (let i = 0; i < table.records.length; i++) {
+        if (table.records[i][j]) {
+          transposed_records[j][i] = table.records[i][j];
+        }
+      }
+    }
+    table.records = transposed_records;
+  }
+  const tableEl = document.createElement("table");
+  if (table.caption) {
+    const caption = ChangeTagName(table.caption, "caption") as HTMLTableCaptionElement;
+    tableEl.appendChild(caption);
+  }
+  const tbodyEl = document.createElement("tbody");
+  tableEl.appendChild(tbodyEl);
   table.records.forEach((record) => {
     const row = document.createElement("tr");
     record.forEach((cell) => {
@@ -85,32 +146,37 @@ function MakePlainTable(table: Table): HTMLTableElement {
       // append td to row
       row.appendChild(td);
     });
-    el.appendChild(row);
+    tbodyEl.appendChild(row);
   });
-  return el;
+  return tableEl;
 }
 
 // in a horizontal table, each row represents a record, and each column represents a property
 function MakeHorizontalTable(table: Table): HTMLTableElement {
   const grid = table.type.startsWith("grid");
-  const el = document.createElement("table");
+  const tableEl = document.createElement("table");
+  if (table.caption) {
+    const caption = ChangeTagName(table.caption, "caption") as HTMLTableCaptionElement;
+    tableEl.appendChild(caption);
+  }
   // create header
-  const thead = document.createElement("thead");
+  const theadEl = document.createElement("thead");
   const headerRow = document.createElement("tr");
   // insert an empty th at the start if grid
   if (grid) {
     const emptyTh = document.createElement("th");
     headerRow.appendChild(emptyTh);
   }
-  table.properties.forEach((prop) => {
+  table.horizontal_properties.forEach((prop) => {
     const th = ChangeTagName(prop, "th") as HTMLTableCellElement;
     // append th to headerRow
     headerRow.appendChild(th);
   });
-  thead.appendChild(headerRow);
-  el.appendChild(thead);
+  theadEl.appendChild(headerRow);
+  tableEl.appendChild(theadEl);
   // create body
-  const tbody = document.createElement("tbody");
+  const tbodyEl = document.createElement("tbody");
+  tableEl.appendChild(tbodyEl);
   table.records.forEach((record) => {
     const row = document.createElement("tr");
     record.forEach((cell) => {
@@ -118,18 +184,24 @@ function MakeHorizontalTable(table: Table): HTMLTableElement {
       // append td to row
       row.appendChild(td);
     });
-    tbody.appendChild(row);
+    tbodyEl.appendChild(row);
   });
-  el.appendChild(tbody);
-  return el;
+  tableEl.appendChild(tbodyEl);
+  return tableEl;
 }
 
 // in a vertical table, each column represents a record, and each row represents a property
 function MakeVerticalTable(table: Table) {
   const grid = table.type.startsWith("grid");
-  const el = document.createElement("table");
+  const tableEl = document.createElement("table");
+  if (table.caption) {
+    const caption = ChangeTagName(table.caption, "caption") as HTMLTableCaptionElement;
+    tableEl.appendChild(caption);
+  }
+  const tbodyEl = document.createElement("tbody");
+  tableEl.appendChild(tbodyEl);
   // reverse properties and records (make them stacks so we can pop from them to form rows)
-  table.properties.reverse();
+  table.vertical_properties.reverse();
   // transpose records
   // compute max number of cells in each record
   let max_cells = 0;
@@ -148,8 +220,9 @@ function MakeVerticalTable(table: Table) {
     }
   }
   transposed_records.reverse();
+  transposed_records.push(table.horizontal_properties); // header row
   let row_number = grid ? -1 : 0; // -1 indicates the header row in grid table
-  while (table.properties.length > 0 || transposed_records.length > 0) {
+  while (table.vertical_properties.length > 0 || transposed_records.length > 0) {
     // a cell may specify rowspan, so we have to make cells until both stacks are empty
     const row = document.createElement("tr");
     if (row_number === -1) {
@@ -157,7 +230,7 @@ function MakeVerticalTable(table: Table) {
       const emptyTh = document.createElement("th");
       row.appendChild(emptyTh);
     } else {
-      const prop = table.properties.pop();
+      const prop = table.vertical_properties.pop();
       if (prop) {
         const th = ChangeTagName(prop, "th") as HTMLTableCellElement;
         row.appendChild(th);
@@ -171,10 +244,10 @@ function MakeVerticalTable(table: Table) {
         row.appendChild(td);
       });
     }
-    el.appendChild(row);
+    tbodyEl.appendChild(row);
     row_number++;
   }
-  return el;
+  return tableEl;
 }
 
 function ChangeTagName(el: HTMLElement, newTagName: string): HTMLElement {

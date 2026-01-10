@@ -19,7 +19,7 @@
 <script lang="ts" setup>
 import type { Metadata } from '@/scripts/markdown/Metadata';
 import InPlaceHtml from '@/components/InPlaceHtml.vue';
-import { DefaultHTMLParser, DefaultRevealJSParser } from '@/scripts/markdown/Parser';
+import { DefaultRevealJSParser } from '@/scripts/markdown/Parser';
 import { computed } from 'vue';
 
   const props = defineProps<{
@@ -29,8 +29,8 @@ import { computed } from 'vue';
   const additional = computed(() => {
     if (!props.metadata.additional) return [];
     return props.metadata.additional.map(item => {
-      DefaultHTMLParser.parse(item);
-      return DefaultHTMLParser.content;
+      DefaultRevealJSParser.parse(item);
+      return DefaultRevealJSParser.content;
     });
   });
 

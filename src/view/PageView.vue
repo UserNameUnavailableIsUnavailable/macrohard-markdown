@@ -105,10 +105,10 @@ function propertyHandler() {
     if (color) {
       el.style.setProperty("color", color);
     }
-    resolveTeleport();
   });
   // make table
   MakeTable(document.body);
+  resolveTeleport();
 };
 
 watch(() => Loaded?.value, newVal => {

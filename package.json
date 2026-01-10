@@ -14,6 +14,9 @@
   "dependencies": {
     "@arothuis/markdown-it-biblatex": "^2.1.0",
     "@element-plus/icons-vue": "^2.3.2",
+    "@fortawesome/fontawesome-svg-core": "^7.1.0",
+    "@fortawesome/free-solid-svg-icons": "^7.1.0",
+    "@fortawesome/vue-fontawesome": "^3.0.0-5",
     "@panzoom/panzoom": "^4.6.0",
     "@sindresorhus/slugify": "^2.2.1",
     "axios": "^1.10.0",

@@ -1,0 +1,9 @@
+html.reveal-print .reveal {
+  width: 100% !important;
+  height: auto !important;
+  overflow: hidden !important;
+}
+
+html.reveal-print .reveal .slides section {
+  overflow: visible;
+}

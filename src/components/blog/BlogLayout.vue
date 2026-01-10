@@ -37,7 +37,7 @@ import type { Metadata } from '@/scripts/markdown/Metadata';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 import InPlaceHtml from '../InPlaceHtml.vue';
-import { RubyToTable } from '@/scripts/RubyToTable';
+import { ScrutinizeRuby } from '@/scripts/ScrutinizeRuby';
 
 const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
 
@@ -158,8 +158,8 @@ function installPreviewer() {
       interactive: true,
       onShow(instance) {
         const ruby = instance.reference as HTMLElement;
-        const html = RubyToTable(ruby);
-        instance.setContent(html);
+        const el = ScrutinizeRuby(ruby);
+        instance.setContent(el ?? "");
       }
     }
   );
@@ -321,12 +321,13 @@ function numberTitle() {
   margin-right: auto;
   table-layout: auto;
   width: auto;
+  border-collapse: collapse;
 }
 
 .blog th,
 .blog td {
-  padding: 12px 15px;
-  border: 1px solid #ddd;
+  padding: 0.75em 1em; /* 0.75em vertical padding, 1em horizontal padding */
+  border: 2px solid #ddd;
 }
 
 .blog th {

@@ -3,8 +3,9 @@
   <div class="container" ref="container">
     <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
     <!-- Some useful slide widgets, e.g., changing font size. -->
-    <SlideWidgets :toggle-menu="toggle_menu" :toggle-help="toggle_help" :toggle-overview="toggle_overview"
-      :toggle-chalkboard="toggle_chalkboard" :toggle-notes-canvas="toggle_notes_canvas" />
+    <SlideWidgets v-if="loadPlugins" :toggle-menu="toggle_menu" :toggle-help="toggle_help"
+      :toggle-overview="toggle_overview" :toggle-chalkboard="toggle_chalkboard"
+      :toggle-notes-canvas="toggle_notes_canvas" />
     <div class="reveal">
       <div class="slides" ref="slides">
         <!-- The title page, containing the presentation title, authors, and other info. -->
@@ -42,7 +43,7 @@ import SlideWidgets from './ShowWidgets.vue';
 import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
-import { RubyToTable } from '@/scripts/RubyToTable';
+import { ScrutinizeRuby } from '@/scripts/ScrutinizeRuby';
 
 const props = defineProps<{
   metadata: Metadata
@@ -53,6 +54,10 @@ const emits = defineEmits<{
 }>();
 
 const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
+
+// whether we are in print-pdf mode (?print-pdf)
+const printMode = window.location.search.includes('print-pdf');
+const loadPlugins = !printMode; // do not load plugins in print-pdf mode
 
 // global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--r-main-font-size', '20px');
@@ -73,9 +78,6 @@ if (darkMode) {
 }
 
 const content_html = ref("");
-
-const container = ref<HTMLDivElement>();
-const slides = ref<HTMLDivElement>();
 
 watch(() => props.metadata, mt => {
   parser.value.parse(mt.content);
@@ -99,13 +101,20 @@ watch(() => props.metadata, mt => {
 });
 
 async function onSlidesReady() {
-    installFootnoteList();
-    sectionize();
-    installPreviewer();
+  installFootnoteList();
+  sectionize();
+  installPreviewer();
+  if (printMode) {
+    inlineSectionPreamble();
+  }
+  if (loadPlugins) {
     await setupReveal();
-    nextTick(() => {
-      emits("loaded"); // notify parent that mounting is complete
-    });
+  } else {
+    await setupRevealWithoutPlugins();
+  }
+  nextTick(() => {
+    emits("loaded"); // notify parent that mounting is complete
+  });
 }
 
 // re-layout the slides when the window is fullscreened
@@ -232,64 +241,145 @@ function installPreviewer() {
       interactive: true,
       onShow(instance) {
         const ruby = instance.reference as HTMLElement;
-        const html = RubyToTable(ruby);
-        instance.setContent(html);
+        const html = ScrutinizeRuby(ruby);
+        instance.setContent(html ?? "");
       }
     }
   );
 }
 
-async function setupReveal() {
-// todo: load plugins based on metadata
-    try {
-      await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
-        .then(() => {
-          console.debug("Reveal.js menu plugin loaded successfully.");
-        })
-        .catch(err => {
-          console.error("Failed to load Reveal.js menu plugin:", err);
-        });
-      await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
-      await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
-      await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
-        .then(() => {
-          console.debug("Reveal.js chalkboard plugin loaded successfully.");
-        })
-        .catch(err => {
-          console.error("Failed to load Reveal.js chalkboard plugin:", err);
-        });
-      await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
-      Reveal.initialize({
-        // @ts-expect-error RevealMenu is mounted on window
-        plugins: [RevealMenu, RevealChalkboard],
-        controls: true,
-        progress: true,
-        history: true,
-        center: false,
-        slideNumber: true,
-        width: window.innerWidth,
-        height: window.innerHeight,
-        margin: 0,
-        padding: 0,
-        menu: {
-          side: "left",
-          width: "normal",
-          markers: true,
-          transitions: true,
-          openButton: false,
-          titleSelector: "h1, h2, h3, h4, h5, h6",
-        },
+// for nested sections, e.g.,
+// <section>
+// some non-section preamble
+//   <section>
+//   ...
+//   </section>
+// </section>
+// we copy the preamble content into each of its child sections
+// and remove the preamble from the parent section
+function inlineSectionPreamble() {
+  const parent_sections = Array.from(document.querySelectorAll("section"))
+    .filter(section => section.querySelector("section"));
+  parent_sections.forEach(section => {
+    const subsections = Array.from(section.querySelectorAll("section"));
+    // extract preamble content
+    const preamble_nodes = new Array<Node>();
+    section.childNodes.forEach(node => {
+      if (node.nodeName.toLowerCase() !== "section") {
+        preamble_nodes.push(node);
+      }
+    });
+    // inline preamble content into each subsection
+    subsections.forEach(subsec => {
+      preamble_nodes.forEach(node => {
+        subsec.insertBefore(node.cloneNode(true), subsec.firstChild);
       });
-      toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ way of retrieving a plugin
-      // @ts-expect-error RevealChalkboard is mounted on window
-      toggle_chalkboard.value = RevealChalkboard.toggleChalkboard;
-      // @ts-expect-error RevealChalkboard is mounted on window
-      toggle_notes_canvas.value = RevealChalkboard.toggleNotesCanvas;
-      toggle_help.value = Reveal.toggleHelp;
-      toggle_overview.value = Reveal.toggleOverview;
-    } catch (error) {
-      console.error(error);
+    });
+    // remove preamble nodes from parent section
+    preamble_nodes.forEach(node => {
+      section.removeChild(node);
+    });
+  });
+}
+
+async function setupRevealWithoutPlugins() {
+  // todo: load plugins based on metadata
+  const init = {
+    plugins: [],
+    controls: true,
+    progress: true,
+    history: true,
+    center: false,
+    slideNumber: true,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    margin: 0,
+    padding: 0,
+    menu: {
+      side: "left",
+      width: "normal",
+      markers: true,
+      transitions: true,
+      openButton: false,
+      titleSelector: "h1, h2, h3, h4, h5, h6",
     }
+  };
+  try {
+    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
+    await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
+    Reveal.initialize(init);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+async function setupReveal() {
+  // todo: load plugins based on metadata
+  const pdfUrl = `${window.location.origin}${window.location.pathname}?print-pdf`;
+  const init = {
+    plugins: [],
+    controls: true,
+    progress: true,
+    history: true,
+    center: false,
+    slideNumber: true,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    margin: 0,
+    padding: 0,
+    menu: {
+      side: "left",
+      width: "normal",
+      markers: true,
+      transitions: true,
+      openButton: false,
+      titleSelector: "h1, h2, h3, h4, h5, h6",
+      custom: [
+        {
+          title: 'Utilities',
+          icon: `<i class="fa-solid fa-toolbox"></i>`,
+          content: `<ul class="slide-menu-items">
+              <li class="slide-menu-item" >
+                <a href="${pdfUrl}" target="_blank">Export to PDF</a>
+              </li>
+            </ul>`
+        },
+      ]
+    }
+  };
+  try {
+    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
+      .then(() => {
+        console.debug("Reveal.js menu plugin loaded successfully.");
+      })
+      .catch(err => {
+        console.error("Failed to load Reveal.js menu plugin:", err);
+      });
+    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
+      .then(() => {
+        console.debug("Reveal.js chalkboard plugin loaded successfully.");
+      })
+      .catch(err => {
+        console.error("Failed to load Reveal.js chalkboard plugin:", err);
+      });
+    await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
+    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
+    await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
+    // @ts-expect-error RevealMenu is mounted on window
+    init.plugins.push(window.RevealMenu);
+    // @ts-expect-error RevealMenu is mounted on window
+    init.plugins.push(window.RevealChalkboard);
+    Reveal.initialize(init);
+    toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ way of retrieving a plugin
+    // @ts-expect-error RevealChalkboard is mounted on window
+    toggle_chalkboard.value = RevealChalkboard.toggleChalkboard;
+    // @ts-expect-error RevealChalkboard is mounted on window
+    toggle_notes_canvas.value = RevealChalkboard.toggleNotesCanvas;
+    toggle_help.value = Reveal.toggleHelp;
+    toggle_overview.value = Reveal.toggleOverview;
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 onMounted(() => {
@@ -354,14 +444,16 @@ onUnmounted(() => {
   z-index: 0;
 }
 
-.reveal .slides section.present.stack { // 在嵌套幻灯片中，允许与当前可见的父级 section 内容允许交互
+.reveal .slides section.present.stack {
+  // 在嵌套幻灯片中，允许与当前可见的父级 section 内容允许交互
   pointer-events: auto;
 }
 
 .reveal:not(.overview)> // 非概览模式（ESC）下
-.slides section:not(.present) * { // 不可见的幻灯片内的所有子元素
+
+.slides section:not(.present) * {
+  // 不可见的幻灯片内的所有子元素
   display: none;
-  // height: 0 !important; // 隐藏非当前幻灯片的内容（将章节中所有元素高度置为 0，这样不会影响切换特效）
   pointer-events: none; // 禁用非当前幻灯片的所有元素的鼠标事件
 }
 
@@ -446,7 +538,8 @@ onUnmounted(() => {
 
 .reveal .slides th,
 .reveal>.slides td {
-  padding: 12px 15px;
+  padding: 0.75em 1em;
+  /* 0.75em vertical padding, 1em horizontal padding */
   border: 2px solid darkgray;
 }
 
@@ -457,4 +550,8 @@ onUnmounted(() => {
 .reveal .slides .footnotes {
   display: none;
 }
+</style>
+
+<style lang="scss">
+@use "./reveal-print.scss";
 </style>
