@@ -1,45 +1,48 @@
 <!-- 幻灯片使用的小组件 -->
 <template>
-  <div ref="leftWidgets" class="left-widgets">
-    <button ref="overviewBtn" v-show="toggleOverview" class="left-widget" data-description="overview"
+  <div class="bottom-widgets" v-show="!isWidgetsVisible">
+    <button class="widget" ref="showWidgets" @click="toggleHideWidgets"
+      data-description="show widgets">
+      <FontAwesomeIcon :icon="faEye" />
+    </button>
+  </div>
+  <div class="bottom-widgets" v-show="isWidgetsVisible">
+    <button class="widget" ref="hideWidgets" @click="toggleHideWidgets"
+      data-description="hide widgets">
+      <FontAwesomeIcon :icon="faEyeSlash" />
+    </button>
+    <button ref="menuBtn" v-show="toggleMenu" class="widget" @click="toggleMenu?.()" data-description="menu (M)">
+      <FontAwesomeIcon :icon="faBars" />
+    </button>
+    <button ref="overviewBtn" v-show="toggleOverview" class="widget" data-description="overview"
       @click="toggleOverview?.()">
       <FontAwesomeIcon :icon="faSection" />
     </button>
-    <button ref="fullscreenBtn" class="left-widget" data-description="toggle fullscreen (F11)"
-      @click="toggleFullscreen">
+    <button ref="fullscreenBtn" class="widget" data-description="toggle fullscreen (F11)" @click="toggleFullscreen">
       <FontAwesomeIcon :icon="isFullscreen ? faMinimize : faMaximize" />
     </button>
-    <button ref="resetFontSizeBtn" class="left-widget" data-description="reset font size" @click="resetFontSize">
-      <FontAwesomeIcon :icon="faArrowRotateRight" />
-    </button>
-    <button ref="increaseFontSizeBtn" class="left-widget" data-description="increase font size"
-      @click="increaseFontSize">
-      <FontAwesomeIcon :icon="faPlus" />
-    </button>
-    <button ref="decreaseFontSizeBtn" class="left-widget" data-description="decrease font size"
-      @click="decreaseFontSize">
-      <FontAwesomeIcon :icon="faMinus" />
-    </button>
-    <!-- 直接将描述文本放入 body 中，位置设为 fixed 并调整 z-index 确保能够显示在所有内容上方 -->
-    <button ref="helpBtn" v-show="toggleHelp" class="left-widget" data-description="shortcuts help"
-      @click="toggleHelp?.()">
-      <FontAwesomeIcon :icon="faQuestion" />
-    </button>
-    <button ref="pdfExportBtn" class="left-widget" data-description="export as PDF" @click="jumpToPdfExportPage">
-      <FontAwesomeIcon :icon="faFilePdf" />
-    </button>
-  </div>
-  <div class="bottom-widgets">
-    <button ref="menuBtn" v-show="toggleMenu" class="bottom-widget" @click="toggleMenu?.()" data-description="menu (M)">
-      <FontAwesomeIcon :icon="faBars" />
-    </button>
-    <button ref="chalkboardBtn" v-show="toggleChalkboard" class="bottom-widget" @click="toggleChalkboard?.()"
-      data-description="toogle chalkboard (B)">
+    <button ref="chalkboardBtn" v-show="toggleChalkboard" class="widget" @click="toggleChalkboard?.()"
+      data-description="toggle chalkboard (B)">
       <FontAwesomeIcon :icon="faChalkboard" />
     </button>
-    <button ref="chalkBtn" v-show="toggleNotesCanvas" class="bottom-widget" @click="toggleNotesCanvas?.()"
-      data-description="toogle chalk (C)">
+    <button ref="chalkBtn" v-show="toggleNotesCanvas" class="widget" @click="toggleNotesCanvas?.()"
+      data-description="toggle chalk (C)">
       <FontAwesomeIcon :icon="faPencil" />
+    </button>
+    <button ref="increaseFontSizeBtn" class="widget" data-description="increase font size" @click="increaseFontSize">
+      <FontAwesomeIcon :icon="faMagnifyingGlassPlus" />
+    </button>
+    <button ref="resetFontSizeBtn" class="widget" data-description="reset font size" @click="resetFontSize">
+      <FontAwesomeIcon :icon="faMagnifyingGlass" />
+    </button>
+    <button ref="decreaseFontSizeBtn" class="widget" data-description="decrease font size" @click="decreaseFontSize">
+      <FontAwesomeIcon :icon="faMagnifyingGlassMinus" />
+    </button>
+    <button ref="pdfExportBtn" class="widget" data-description="export as PDF" @click="jumpToPdfExportPage">
+      <FontAwesomeIcon :icon="faFilePdf" />
+    </button>
+    <button ref="helpBtn" v-show="toggleHelp" class="widget" data-description="shortcuts help (?)" @click="toggleHelp?.()">
+      <FontAwesomeIcon :icon="faKeyboard" />
     </button>
   </div>
 </template>
@@ -50,7 +53,13 @@ import 'tippy.js/dist/tippy.css';
 import 'tippy.js/themes/translucent.css';
 import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faMinimize, faMaximize, faBars, faChalkboard, faArrowRotateRight, faMinus, faPlus, faQuestion, faSection, faPencil, faFilePdf } from '@fortawesome/free-solid-svg-icons';
+import { faMinimize, faMaximize, faBars, faChalkboard, faSection, faPencil, faFilePdf, faEye, faEyeSlash, faMagnifyingGlassPlus, faMagnifyingGlassMinus, faMagnifyingGlass, faKeyboard } from '@fortawesome/free-solid-svg-icons';
+
+const isWidgetsVisible = ref(true);
+
+function toggleHideWidgets() {
+  isWidgetsVisible.value = !isWidgetsVisible.value;
+}
 
 function jumpToPdfExportPage() {
   const pdfExportUrl = `${window.location.origin}${window.location.pathname}?print-pdf`;
@@ -73,16 +82,16 @@ const props = defineProps<{
 const root = document.documentElement;
 const DEFAULT_FONT_SIZE = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue("--main-font-size").trim());
 
-const leftButtons = [
+const bottomButtons = [
   useTemplateRef("overviewBtn"),
   useTemplateRef("fullscreenBtn"),
   useTemplateRef("resetFontSizeBtn"),
   useTemplateRef("increaseFontSizeBtn"),
   useTemplateRef("decreaseFontSizeBtn"),
   useTemplateRef("helpBtn"),
-];
-
-const bottomButtoms = [
+  useTemplateRef("pdfExportBtn"),
+  useTemplateRef("showWidgets"),
+  useTemplateRef("hideWidgets"),
   useTemplateRef("menuBtn"),
   useTemplateRef("chalkboardBtn"),
   useTemplateRef("chalkBtn"),
@@ -231,9 +240,7 @@ onMounted(() => {
       }
     }
   };
-  const leftBtns = leftButtons.map(btnRef => btnRef.value);
-  tippy(leftBtns.filter(v => { return !!v; }), { ...init, placement: 'right' });
-  const bottomBtns = bottomButtoms.map(btnRef => btnRef.value);
+  const bottomBtns = bottomButtons.map(btnRef => btnRef.value);
   tippy(bottomBtns.filter(v => { return !!v; }), { ...init, placement: 'top' });
 
   document.addEventListener("fullscreenchange", onFullscreenChange);
@@ -280,7 +287,7 @@ onUnmounted(() => {
   z-index: 150;
 }
 
-.left-widget {
+.widget {
   padding: 0;
   display: block;
   width: 2rem;
@@ -296,30 +303,9 @@ onUnmounted(() => {
   background-color: var(--background-color);
 }
 
-.left-widget:hover {
+.widget:hover {
   /* reverse color on hover */
   background-color: var(--text-color);
   color: var(--background-color);
-}
-
-.bottom-widget {
-  padding: 0;
-  display: block;
-  width: 2rem;
-  height: 2rem;
-  font-size: 1.2rem;
-  border-style: solid;
-  border-radius: 5px;
-  cursor: pointer;
-  box-shadow: none;
-  margin: 5px;
-  color: var(--text-color, black);
-  background-color: var(--background-color, white);
-}
-
-.bottom-widget:hover {
-  /* reverse color on hover */
-  background-color: var(--text-color, black);
-  color: var(--background-color, white);
 }
 </style>

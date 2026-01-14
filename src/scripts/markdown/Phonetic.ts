@@ -1,25 +1,31 @@
 import type MarkdownIt from "markdown-it";
 import type { StateInline } from "markdown-it/index.js";
 
+const LBRACKET = 0x5B; // [
+const RBRACKET = 0x5D; // ]
+const LPAREN = 0x28;   // (
+const RPAREN = 0x29;   // )
+const CARET = 0x5E;    // ^
+
 // Markdown-It inline plugin to parse phonetic ruby annotations
 // Syntax: [base]^(reading) -> <ruby><rb>base</rb><rt>reading</rt></ruby>
 export default function Phonetic(md: MarkdownIt) {
 	function parsePhonetic(state: StateInline, silent: boolean): boolean {
 		const src = state.src;
-		let pos = state.pos;
+		const pos = state.pos;
 
 		// Must start with '['
-		if (src.charCodeAt(pos) !== 0x5B /* '[' */) return false;
+		if (src.charCodeAt(pos) !== LBRACKET) return false;
 
 		// Collect one or more [base] segments
 		const bases: string[] = [];
 		let cursor = pos;
-		while (cursor < src.length && src.charCodeAt(cursor) === 0x5B /* '[' */) {
+		while (cursor < src.length && src.charCodeAt(cursor) === LBRACKET) {
 			let i = cursor + 1;
 			let labelEnd = -1;
 			while (i < src.length) {
 				const ch = src.charCodeAt(i);
-				if (ch === 0x5D /* ']' */) {
+				if (ch === RBRACKET) {
 					const backslashes = countBackslashes(src, i - 1);
 					if (backslashes % 2 === 0) { // not escaped
 						labelEnd = i;
@@ -35,25 +41,25 @@ export default function Phonetic(md: MarkdownIt) {
 			// allow optional spaces between bases
 			while (cursor < src.length && isSpace(src.charCodeAt(cursor))) cursor++;
 			// next loop continues only if next char is '['
-			if (cursor >= src.length || src.charCodeAt(cursor) !== 0x5B /* '[' */) break;
+			if (cursor >= src.length || src.charCodeAt(cursor) !== LBRACKET) break;
 		}
 
 		if (bases.length === 0) return false;
 
 		// Expect '^'
-		if (cursor >= src.length || src.charCodeAt(cursor) !== 0x5E /* '^' */) return false;
+		if (cursor >= src.length || src.charCodeAt(cursor) !== CARET) return false;
 		cursor++;
 		// allow spaces
 		while (cursor < src.length && isSpace(src.charCodeAt(cursor))) cursor++;
 
 		// Collect one or more (reading) segments equal in count to bases
 		const readings: string[] = [];
-		while (cursor < src.length && src.charCodeAt(cursor) === 0x28 /* '(' */ && readings.length < bases.length) {
+		while (cursor < src.length && src.charCodeAt(cursor) === LPAREN && readings.length < bases.length) {
 			let j = cursor + 1;
 			let parenEnd = -1;
 			while (j < src.length) {
 				const ch = src.charCodeAt(j);
-				if (ch === 0x29 /* ')' */) {
+				if (ch === RPAREN) {
 					const backslashes = countBackslashes(src, j - 1);
 					if (backslashes % 2 === 0) {
 						parenEnd = j;

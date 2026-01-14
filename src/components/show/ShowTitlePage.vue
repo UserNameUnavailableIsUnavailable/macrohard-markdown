@@ -3,10 +3,10 @@
   <section id="title-slide">
     <div class="title-page-main">
       <h1 v-html="title_html"></h1>
-      <div class="columns" v-if="author_html">
+      <div class="columns author" v-if="author_html">
         <div class="column" v-for="author in author_html" :key="author" v-html="author"></div>
       </div>
-      <div class="columns" v-if="institute_html">
+      <div class="columns institute" v-if="institute_html">
         <div class="column" v-for="institute in institute_html" :key="institute" v-html="institute"></div>
       </div>
     </div>
@@ -103,5 +103,13 @@ import { computed } from 'vue';
   line-height: 1em;
   margin: 0.3em;
   padding: 0;
+}
+
+.reveal .slides .author p {
+  font-size: 1.25rem;
+}
+
+.reveal .slides .institute p {
+  font-size: 1.25rem;
 }
 </style>

@@ -28,6 +28,34 @@
     </div>
   </template>
   <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `reference-container`, so as not to affect the layout. -->
+  <el-dialog v-model="showPrintModeTip" width="400px" @close="showPrintModeTip = false;" center>
+    <div class="callout-tip">
+      <ul style="line-height: 150%;">
+        <li>
+          This is the PDF export preview page. Some interactive features are disabled to ensure proper rendering of
+          slides.
+        </li>
+        <li>
+          To export PDF, you may:
+          <ul>
+            <li>
+              press "Ctrl + P" (or "Cmd + P" on Mac) and select "Save as PDF" in the print dialog;
+            </li>
+            <li>
+              right click on this page, and click "Print" to open the print dialog.
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+    <template #footer>
+      <div class="dialog-footer">
+        <el-button type="primary" @click="showPrintModeTip = false">
+          OK
+        </el-button>
+      </div>
+    </template>
+  </el-dialog>
 </template>
 
 <script lang="ts" setup>
@@ -36,6 +64,9 @@ import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Re
 import type { Metadata } from "@/scripts/markdown/Metadata";
 // @ts-expect-error this plugin provides no type info
 import Reveal from 'reveal.js/dist/reveal.js';
+// @ts-expect-error this plugin provides no type info
+import RevealMenu from './RevealMenu.js';
+import "./RevealMenu.css";
 import 'reveal.js/dist/reveal.css';
 import { Parser } from '@/scripts/markdown/Parser';
 import InPlaceHtml from '@/components/InPlaceHtml.vue';
@@ -44,6 +75,7 @@ import { LoadScript, LoadCSS } from '@/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
 import { ScrutinizeRuby } from '@/scripts/ScrutinizeRuby';
+import { ElDialog, ElButton } from 'element-plus';
 
 const props = defineProps<{
   metadata: Metadata
@@ -57,6 +89,15 @@ const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is f
 
 // whether we are in print-pdf mode (?print-pdf)
 const printMode = window.location.search.includes('print-pdf');
+const showPrintModeTip = ref(false);
+
+watch(() => Loaded?.value, ld => {
+  if (ld && printMode) {
+    console.log("Print-PDF mode detected. Some interactive features are disabled.");
+    showPrintModeTip.value = true;
+  }
+});
+
 const loadPlugins = !printMode; // do not load plugins in print-pdf mode
 
 // global styles, see @/styles/default.scss
@@ -295,14 +336,6 @@ async function setupRevealWithoutPlugins() {
     height: window.innerHeight,
     margin: 0,
     padding: 0,
-    menu: {
-      side: "left",
-      width: "normal",
-      markers: true,
-      transitions: true,
-      openButton: false,
-      titleSelector: "h1, h2, h3, h4, h5, h6",
-    }
   };
   try {
     await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
@@ -333,7 +366,7 @@ async function setupReveal() {
       markers: true,
       transitions: true,
       openButton: false,
-      titleSelector: "h1, h2, h3, h4, h5, h6",
+      titleSelector: "h1, h2, h3",
       custom: [
         {
           title: 'Utilities',
@@ -348,13 +381,6 @@ async function setupReveal() {
     }
   };
   try {
-    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-menu/menu.js")
-      .then(() => {
-        console.debug("Reveal.js menu plugin loaded successfully.");
-      })
-      .catch(err => {
-        console.error("Failed to load Reveal.js menu plugin:", err);
-      });
     await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
       .then(() => {
         console.debug("Reveal.js chalkboard plugin loaded successfully.");
@@ -365,8 +391,8 @@ async function setupReveal() {
     await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
     await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
     await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
-    // @ts-expect-error RevealMenu is mounted on window
-    init.plugins.push(window.RevealMenu);
+    // @ts-expect-error RevealMenu is imported above
+    init.plugins.push(RevealMenu);
     // @ts-expect-error RevealMenu is mounted on window
     init.plugins.push(window.RevealChalkboard);
     Reveal.initialize(init);

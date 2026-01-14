@@ -13,7 +13,25 @@ export default function(context: Context) {
   const marks = [suppressAuthorMark, authorOnlyMark, compositeMark]
     .map((mark) => mark.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('|');
-  const validCitation = new RegExp(`(?<=^\\[)((${marks})?@)(.+?)[^](?=])`);
+  // Match citations of the form [@key] / [-@key] / [!@key] / [~@key] at the current inline position.
+  // IMPORTANT: anchor with ^ so we don't accidentally match a later citation and push a token at the wrong pos.
+  const validCitation = new RegExp(`^\\[((?:${marks})?@[^\\]]+)\\]`);
+
+  function normalizeClusterEntry(entry: unknown): { citationID: string; formatted: string; noteIndex: number } | null {
+    if (!Array.isArray(entry) || entry.length < 3) {
+      return null;
+    }
+    const [a, b, c] = entry as [unknown, unknown, unknown];
+    // citeproc-js typically returns [citationID, formatted, noteIndex]
+    // but some wrappers/examples use [noteIndex, formatted, citationID].
+    if (typeof a === 'string' && typeof b === 'string' && typeof c === 'number') {
+      return { citationID: a, formatted: b, noteIndex: c };
+    }
+    if (typeof a === 'number' && typeof b === 'string' && typeof c === 'string') {
+      return { citationID: c, formatted: b, noteIndex: a };
+    }
+    return null;
+  }
 
   function reference(state: StateInline) {
     const { pos, posMax, src } = state;
@@ -28,29 +46,54 @@ export default function(context: Context) {
       return false;
     }
 
-    const match = src.slice(pos).match(validCitation);
-
-    if (match === null) {
+    // Quick reject: citation must start with '[' at the current parsing position.
+    if (src.charCodeAt(pos) !== 0x5B /* [ */) {
       return false;
     }
 
-    if (match[0].slice(0, suppressAuthorMark.length) === suppressAuthorMark) {
-      return processReference(state, match[0], 'suppress-author');
+    // IMPORTANT: only inspect the active inline range; src may contain more than the current segment.
+    const piece = src.slice(pos, posMax);
+    const match = piece.match(validCitation);
+
+    if (!match) {
+      return false;
     }
 
-    if (match[0].slice(0, authorOnlyMark.length) === authorOnlyMark) {
-      return processReference(state, match[0], 'author-only');
+    // match[1] is the bracket inner content, e.g. '@key' or '-@key'.
+    const inner = match[1];
+
+    if (inner.slice(0, suppressAuthorMark.length) === suppressAuthorMark) {
+      return processReference(state, inner, match[0].length, 'suppress-author');
     }
 
-    if (match[0].slice(0, compositeMark.length) === compositeMark) {
-      return processReference(state, match[0], 'composite');
+    if (inner.slice(0, authorOnlyMark.length) === authorOnlyMark) {
+      return processReference(state, inner, match[0].length, 'author-only');
     }
 
-    return processReference(state, match[0]);
+    if (inner.slice(0, compositeMark.length) === compositeMark) {
+      return processReference(state, inner, match[0].length, 'composite');
+    }
+
+    return processReference(state, inner, match[0].length);
   }
 
-  function processReference(state: StateInline, ref: string, mode?: string) {
+  function processReference(state: StateInline, ref: string, consumedLength: number, mode?: string) {
+    // IMPORTANT: markdown-it accumulates plain text in `state.pending` and flushes it later.
+    // If we push a citation token while pending is non-empty, the citation token may end up
+    // *before* that pending text in the token stream, making it look like citations moved.
+    if (state.pending) {
+      const maybePushPending = (state as unknown as { pushPending?: () => void }).pushPending;
+      if (maybePushPending) {
+        maybePushPending.call(state);
+      } else {
+        const text = state.push('text', '', 0);
+        text.content = state.pending;
+        state.pending = '';
+      }
+    }
+
     let infix: string|null = null;
+    const currentNoteIndex = state.env.bib.refs.length;
     const citationItems = ref.split(';').map((rawItem) => {
       const item = rawItem.trim();
 
@@ -88,7 +131,7 @@ export default function(context: Context) {
     const citation = {
       citationItems,
       properties: {
-        noteIndex: state.env.bib.refs.length,
+        noteIndex: currentNoteIndex,
         mode: mode,
         infix: infix
       }
@@ -100,19 +143,16 @@ export default function(context: Context) {
       []
     );
 
-    let index = 0;
-    for (; index < state.env.bib.precedingCitations.length; index++) {
-      if (state.env.bib.precedingCitations[index][0] === clusters[0][2]) {
-        // 出现重复的 clusterID，说明从这一项开始（包含该项）往后要替换为 clusters 中的内容
-        state.env.bib.precedingCitations.length = index; // 截断
-        state.env.bib.formatted.length = index; // 截断
-        break;
+    // citeproc may return re-rendered strings for *previous* citations.
+    // Store them by noteIndex so earlier tokens render the updated strings.
+    for (const rawEntry of clusters as unknown[]) {
+      const normalized = normalizeClusterEntry(rawEntry);
+      if (!normalized) {
+        continue;
       }
-    }
-
-    for (const [noteIndex, formatted, clusterID] of clusters) {
-      state.env.bib.precedingCitations.push([clusterID, noteIndex]);
-      state.env.bib.formatted.push(formatted);
+      const { citationID, formatted, noteIndex } = normalized;
+      state.env.bib.precedingCitations[noteIndex] = [citationID, noteIndex];
+      state.env.bib.formatted[noteIndex] = formatted;
     }
 
     const [meta, bibEntries] = context.citeproc.makeBibliography();
@@ -126,7 +166,8 @@ export default function(context: Context) {
     const token = state.push('biblatex_reference', '', 0);
     token.meta = {
       ref: `[${ref}]`,
-      index: state.env.bib.formatted.length - 1,
+      // Index into env.bib.formatted by noteIndex so citeproc updates work correctly.
+      index: currentNoteIndex,
       items: citationItems,
       // citation: {
       //   citationItems,
@@ -139,7 +180,7 @@ export default function(context: Context) {
     };
 
     state.env.bib.refs.push(token.meta);
-    state.pos += ref.length + 2;
+    state.pos += consumedLength;
 
     return true;
   }

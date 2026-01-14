@@ -78,7 +78,6 @@ export default function MakeTable(doc: HTMLElement) {
       attributes[attr.name] = attr.value;
     }
     let table_element: HTMLTableElement;
-    console.log(table);
     switch (table.type) {
       case "plain-horizontal":
         table_element = MakePlainTable(table);
