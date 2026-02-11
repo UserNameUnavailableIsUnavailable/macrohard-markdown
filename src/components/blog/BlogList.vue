@@ -1,13 +1,5 @@
 <template>
-  <aside-container type="left" width="15%" visible>
-    <div style="text-align: center;">
-      <a style="color: inherit; text-decoration: none;"
-        v-if="metadata.website?.homepage" :href="metadata.website.homepage">
-        <img v-if="metadata.website.logo" :src="metadata.website.logo" :alt="metadata.website.name ?? metadata.website.homepage" />
-        <p v-else-if="metadata.website.name">{{ metadata.website.name }}</p>
-        <p v-else>{{ metadata.website.homepage }}</p>
-      </a>
-    </div>
+  <aside-container type="left">
     <directory-container :directory="directory" :back="metadata.sidebar?.back" />
   </aside-container>
 </template>
@@ -15,10 +7,10 @@
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import AsideContainer from '@/components/aside/AsideContainer.vue';
 import type { SidebarItem } from '@/scripts/markdown/Sidebar';
 import type { Directory, DirectoryItem } from '@/components/directory/Directory';
 import DirectoryContainer from '@/components/directory/DirectoryContainer.vue';
+import AsideContainer from '@/components/aside/AsideContainer.vue';
 
 const props = defineProps<{
   metadata: Metadata

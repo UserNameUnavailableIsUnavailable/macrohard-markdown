@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import CodeHighlighter from '@/scripts/markdown/CodeHighlighter';
-import { onMounted, onUnmounted, watch } from 'vue';
+import { computed, onMounted, onUnmounted, watch } from 'vue';
 
 const props = defineProps<{
   run: boolean;
@@ -8,23 +8,34 @@ const props = defineProps<{
   cdnRoot: string;
 }>();
 
+let rawCodeHighlighter: CodeHighlighter | null = null;
+const codeHighlighter = computed(() => {
+  if (props.run) {
+    if (!rawCodeHighlighter) {
+      rawCodeHighlighter = new CodeHighlighter({
+        theme: props.theme,
+        cdnRoot: `${props.cdnRoot}prismjs/`
+      });
+      rawCodeHighlighter.keep_compatibility_with_rmd();
+    }
+    return rawCodeHighlighter;
+  } else {
+    return null;
+  }
+});
+
 watch(() => props.run, (newVal) => {
   if (newVal) {
     render();
   }
 }, { immediate: true });
 
+watch(() => props.theme, () => {
+  codeHighlighter.value?.changeTheme(props.theme);
+});
+
 function render() {
-  // Re-highlight code blocks on window resize to adjust line numbers
-  if (props.run) {
-    const codeHighlighter = new CodeHighlighter({
-      theme: props.theme,
-      cdnRoot: `${props.cdnRoot}prismjs/`
-    });
-    codeHighlighter.keep_compatibility_with_rmd();
-    codeHighlighter.highlight_all();
-    console.debug("Re-rendered code blocks on window resize");
-  }
+  codeHighlighter.value?.highlight_all();
 }
 
 onMounted(() => {

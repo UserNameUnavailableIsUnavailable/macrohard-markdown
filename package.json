@@ -19,6 +19,7 @@
     "@fortawesome/vue-fontawesome": "^3.0.0-5",
     "@panzoom/panzoom": "^4.6.0",
     "@sindresorhus/slugify": "^2.2.1",
+    "@vueuse/core": "^14.2.1",
     "axios": "^1.10.0",
     "babel-plugin-prismjs": "^2.1.0",
     "bootstrap": "^5.3.7",

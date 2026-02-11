@@ -3,9 +3,9 @@
   <div class="container" ref="container">
     <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
     <!-- Some useful slide widgets, e.g., changing font size. -->
-    <SlideWidgets v-if="loadPlugins" :toggle-menu="toggle_menu" :toggle-help="toggle_help"
-      :toggle-overview="toggle_overview" :toggle-chalkboard="toggle_chalkboard"
-      :toggle-notes-canvas="toggle_notes_canvas" />
+    <SlideWidgets v-if="loadPlugins" :toggle-menu="toggleMenu" :toggle-help="toggleHelp"
+      :toggle-overview="toggleOverview" :toggle-chalkboard="toggleChalkboard"
+      :toggle-notes-canvas="toggleChalk" />
     <div class="reveal">
       <div class="slides" ref="slides">
         <!-- The title page, containing the presentation title, authors, and other info. -->
@@ -112,10 +112,10 @@ const parser = computed(() => {
 const dom_parser = new DOMParser();
 
 const bibliography = ref<string[]>();
-const darkMode = inject<Ref<boolean>>("darkMode");
+const isDark = inject<Ref<boolean>>("isDark");
 
-if (darkMode) {
-  darkMode.value = false; // light theme for presentation
+if (isDark) {
+  isDark.value = false; // light theme for presentation
 }
 
 const content_html = ref("");
@@ -170,11 +170,11 @@ function relayout() {
   Reveal.layout();
 }
 
-const toggle_menu = ref(); // The togglable menu
-const toggle_chalkboard = ref();
-const toggle_notes_canvas = ref();
-const toggle_help = ref();
-const toggle_overview = ref();
+const toggleMenu = ref(); // The togglable menu
+const toggleChalkboard = ref();
+const toggleChalk = ref();
+const toggleHelp = ref();
+const toggleOverview = ref();
 
 function installFootnoteList() {
   const fl = document.querySelector(".footnote-list") as HTMLElement | null;
@@ -367,42 +367,28 @@ async function setupReveal() {
       transitions: true,
       openButton: false,
       titleSelector: "h1, h2, h3",
-      custom: [
-        {
-          title: 'Utilities',
-          icon: `<i class="fa-solid fa-toolbox"></i>`,
-          content: `<ul class="slide-menu-items">
-              <li class="slide-menu-item" >
-                <a href="${pdfUrl}" target="_blank">Export to PDF</a>
-              </li>
-            </ul>`
-        },
-      ]
     }
   };
   try {
-    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/plugin.js")
-      .then(() => {
-        console.debug("Reveal.js chalkboard plugin loaded successfully.");
-      })
-      .catch(err => {
-        console.error("Failed to load Reveal.js chalkboard plugin:", err);
-      });
-    await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/reveal.js-plugins/chalkboard/style.css");
-    await LoadScript("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/js/all.min.js");
-    await LoadCSS("https://cdn.macrohard.fun/assets/node_modules/@fortawesome/fontawesome-free/css/all.min.css");
+    await LoadScript(`${props.metadata.cdn}reveal.js-plugins/chalkboard/plugin.js`);
+    await LoadScript(`${props.metadata.cdn}reveal.js-plugins/fullscreen/plugin.js`);
+    await LoadCSS(`${props.metadata.cdn}reveal.js-plugins/chalkboard/style.css`);
+    await LoadScript(`${props.metadata.cdn}@fortawesome/fontawesome-free/js/all.min.js`);
+    await LoadCSS(`${props.metadata.cdn}@fortawesome/fontawesome-free/css/all.min.css`);
     // @ts-expect-error RevealMenu is imported above
     init.plugins.push(RevealMenu);
+    // @ts-expect-error RevealFullscreen is mounted on window
+    init.plugins.push(window.RevealFullscreen);
     // @ts-expect-error RevealMenu is mounted on window
     init.plugins.push(window.RevealChalkboard);
     Reveal.initialize(init);
-    toggle_menu.value = Reveal.getPlugin("menu").toggle; // RevealJS v4+ way of retrieving a plugin
-    // @ts-expect-error RevealChalkboard is mounted on window
-    toggle_chalkboard.value = RevealChalkboard.toggleChalkboard;
-    // @ts-expect-error RevealChalkboard is mounted on window
-    toggle_notes_canvas.value = RevealChalkboard.toggleNotesCanvas;
-    toggle_help.value = Reveal.toggleHelp;
-    toggle_overview.value = Reveal.toggleOverview;
+    console.log("Reveal plugins: ", Reveal.getPlugins());
+    toggleMenu.value = Reveal.getPlugin("RevealMenu").toggle; // RevealJS v4+ way of retrieving a plugin
+
+    toggleChalkboard.value = Reveal.getPlugin("RevealChalkboard").toggleChalkboard;
+    toggleChalk.value = Reveal.getPlugin("RevealChalkboard").toggleNotesCanvas;
+    toggleHelp.value = Reveal.toggleHelp;
+    toggleOverview.value = Reveal.toggleOverview;
   } catch (error) {
     console.error(error);
   }

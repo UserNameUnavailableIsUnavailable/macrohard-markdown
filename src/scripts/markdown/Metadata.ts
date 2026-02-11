@@ -1,5 +1,11 @@
 import { type Sidebar } from "./Sidebar";
 
+type SlideNumber =
+  "c/t" | // slide number / total slides (default)
+  "c"   | // total slides only
+  "h/v" | // horizontal / vertical slides
+  "h.v"; // horizontal.vertical slides
+
 export type Metadata = {
   format: "html" | "revealjs", // 输出格式
   title: string, // 标题
@@ -13,6 +19,7 @@ export type Metadata = {
   revealjs?: {
     background?: string | null, // 幻灯片背景
     brand?: string | null, // 徽标
+    ["slide-number"]?: boolean | SlideNumber | null, // 幻灯片页码格式
   },
   ["footnote-container"]?: string | null, // 存放脚注的容器，若不指定则脚注的定义将被隐藏
   ["reference-container"]?: string | null, // 存放参考文献的容器，若不指定则参考文献的定义将被隐藏

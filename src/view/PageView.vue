@@ -8,9 +8,9 @@
   <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="Loaded = true" />
   <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="Loaded = true" />
   <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
-  <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'dark' : 'default'" :run="Loaded ?? false" />
+  <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="isDark ? 'dark' : 'default'" :run="Loaded ?? false" />
   <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
-  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="darkMode ? 'prism-twilight' : 'prism-default'" :run="Loaded ?? false" />
+  <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="isDark ? 'prism-twilight' : 'prism-default'" :run="Loaded ?? false" />
 </template>
 
 <script lang="ts" setup>
@@ -26,6 +26,7 @@ import MathRenderer from '@/components/MathRenderer.vue';
 import CodeHighlighter from '@/components/CodeHighlighter.vue';
 import MakeTable from '@/scripts/MakeTable';
 import { useRoute } from 'vue-router';
+import { useDark } from '@vueuse/core';
 
 const Loaded = ref(false); // whether the app's content is fully loaded
 provide("Loaded", Loaded);
@@ -59,8 +60,14 @@ watch(() => route.params.documentPath, async (newDocumentPath) => {
   }
 });
 
-const darkMode = ref(true);
-provide("darkMode", darkMode);
+const isDark = useDark({
+  initialValue: 'dark',
+  selector: "html",
+  attribute: "class",
+  valueDark: "dark",
+  valueLight: "light"
+});
+provide("isDark", isDark);
 
 function propertyHandler() {
   // <pre><code data-html></code></pre>

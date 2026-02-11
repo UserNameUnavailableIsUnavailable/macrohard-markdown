@@ -4,6 +4,9 @@
  * (c) Greg Denehy 2020
  */
 
+
+"use strict";
+
 const Plugin = () => {
   const ieVersion = (function () {
     let browser = /(msie) ([\w.]+)/.exec(
@@ -20,29 +23,8 @@ const Plugin = () => {
   var options;
   var initialised = false;
 
-  function scriptPath() {
-    // obtain plugin path from the script element
-    var path;
-
-    const script = document.querySelector('script[src$="menu.js"]');
-    if (script) {
-      var sel = document.querySelector('script[src$="menu.js"]');
-      if (sel) {
-        path = sel.src.slice(0, -7);
-      }
-    } else {
-      path = import.meta.url.slice(0, import.meta.url.lastIndexOf('/') + 1);
-    }
-
-    return path;
-  }
-
   function initOptions(config) {
     options = config.menu || {};
-    options.path = options.path || scriptPath() || 'plugin/menu/';
-    if (!options.path.endsWith('/')) {
-      options.path += '/';
-    }
 
     // Set defaults
     if (options.side === undefined) options.side = 'left';
@@ -134,11 +116,14 @@ const Plugin = () => {
   function reenableMouseSelection() {
     // wait until the mouse has moved before re-enabling mouse selection
     // to avoid selections on scroll
-    select('nav.slide-menu').addEventListener('mousemove', function fn(e) {
-      select('nav.slide-menu').removeEventListener('mousemove', fn);
-      //XXX this should select the item under the mouse
-      mouseSelectionEnabled = true;
-    });
+    var slideMenu = select('nav.slide-menu');
+    if (slideMenu) {
+      slideMenu.addEventListener('mousemove', function fn(e) {
+        slideMenu.removeEventListener('mousemove', fn);
+        //XXX this should select the item under the mouse
+        mouseSelectionEnabled = true;
+      });
+    }
   }
 
   //
@@ -416,13 +401,18 @@ const Plugin = () => {
 
   function openMenu(event) {
     if (event) event.preventDefault();
+    if (!initialised) {
+      initMenu();
+    }
     if (!isOpen()) {
       select('body').classList.add('slide-menu-active');
       select('.reveal').classList.add(
         'has-' + options.effect + '-' + options.side
       );
-      select('.slide-menu').classList.add('active');
-      select('.slide-menu-overlay').classList.add('active');
+      var slideMenu = select('.slide-menu');
+      if (slideMenu) slideMenu.classList.add('active');
+      var overlay = select('.slide-menu-overlay');
+      if (overlay) overlay.classList.add('active');
 
       // identify active theme
       if (options.themes) {
@@ -464,8 +454,10 @@ const Plugin = () => {
       select('.reveal').classList.remove(
         'has-' + options.effect + '-' + options.side
       );
-      select('.slide-menu').classList.remove('active');
-      select('.slide-menu-overlay').classList.remove('active');
+      var slideMenu = select('.slide-menu');
+      if (slideMenu) slideMenu.classList.remove('active');
+      var overlay = select('.slide-menu-overlay');
+      if (overlay) overlay.classList.remove('active');
       selectAll('.slide-menu-panel li.selected').forEach(function (i) {
         i.classList.remove('selected');
       });
@@ -603,8 +595,10 @@ const Plugin = () => {
   function matchRevealStyle() {
     var revealStyle = window.getComputedStyle(select('.reveal'));
     var element = select('.slide-menu');
-    element.style.fontFamily = revealStyle.fontFamily;
-    //XXX could adjust the complete menu style to match the theme, ie colors, etc
+    if (element) {
+      element.style.fontFamily = revealStyle.fontFamily;
+      //XXX could adjust the complete menu style to match the theme, ie colors, etc
+    }
   }
 
   var buttons = 0;
@@ -628,7 +622,11 @@ const Plugin = () => {
         }
       }
       top.appendChild(panels);
-      matchRevealStyle();
+
+      // Apply reveal style to the menu
+      var revealStyle = window.getComputedStyle(select('.reveal'));
+      panels.style.fontFamily = revealStyle.fontFamily;
+
       var overlay = create('div', { class: 'slide-menu-overlay' });
       top.appendChild(overlay);
       overlay.onclick = function () {
@@ -636,7 +634,7 @@ const Plugin = () => {
       };
 
       var toolbar = create('ol', { class: 'slide-menu-toolbar' });
-      select('.slide-menu').appendChild(toolbar);
+      panels.appendChild(toolbar);
 
       function addToolbarButton(title, ref, icon, style, fn, active) {
         var attrs = {
@@ -709,7 +707,8 @@ const Plugin = () => {
       //
       function generateItem(type, section, i, h, v) {
         var link = '/#/' + h;
-        if (typeof v === 'number' && !isNaN(v)) link += '/' + v;
+        const isVertical = typeof v === 'number' && !isNaN(v);
+        if (isVertical) link += '/' + v;
 
         function text(selector, parent) {
           if (selector === '') return null;
@@ -723,6 +722,13 @@ const Plugin = () => {
 
         // Find all titles in the section
         var titleElements = customTitle ? [{ textContent: customTitle }] : selectAll(options.titleSelector, section);
+
+        if (!isVertical) {
+          // For horizontal slides, only include titles not in subsections
+          titleElements = titleElements.filter(function(titleEl) {
+            return titleEl.closest('section') === section; // those titles whose closest section ancestor is the current section
+          });
+        }
 
         // Generate items for each title
         var items = [];
@@ -770,7 +776,7 @@ const Plugin = () => {
           class: itemType,
           'data-item': i,
           'data-slide-h': h,
-          'data-slide-v': v === undefined ? 0 : v
+          'data-slide-v': v ?? 0
         });
 
         if (options.markers) {
@@ -852,9 +858,8 @@ const Plugin = () => {
           );
           var slideCount = 0;
           selectAll('.slides > section').forEach(function (section, h) {
-            // nested slides
-            var subsections = selectAll('section', section);
-            if (subsections.length > 0) {
+            var subsections = selectAll('section', section); // vertical slides
+            if (subsections.length > 0) { // has vertical slides
               var generatedItems = generateItem(
                 'slide-menu-item',
                 section,
@@ -876,7 +881,7 @@ const Plugin = () => {
                 }
                 slideCount++;
               });
-            } else {
+            } else { // no vertical slides
               var generatedItems = generateItem(
                 'slide-menu-item',
                 section,
@@ -1239,22 +1244,13 @@ const Plugin = () => {
   }
 
   return {
-    id: 'menu',
+    id: 'RevealMenu',
     init: reveal => {
       deck = reveal;
       config = deck.getConfig();
       initOptions(config);
-      loadResource(options.path + 'menu.css', 'stylesheet', function () {
-        if (options.loadIcons === undefined || options.loadIcons) {
-          loadResource(
-            options.path + 'font-awesome/css/all.css',
-            'stylesheet',
-            loadPlugin
-          );
-        } else {
-          loadPlugin();
-        }
-      });
+      // CSS is already loaded in ShowLayout.vue, so directly initialize
+      loadPlugin();
     },
 
     toggle: toggleMenu,

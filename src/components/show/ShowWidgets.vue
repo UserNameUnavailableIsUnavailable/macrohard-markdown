@@ -18,6 +18,16 @@
       @click="toggleOverview?.()">
       <FontAwesomeIcon :icon="faSection" />
     </button>
+    <button ref="goBack" @click="goBack" class="widget" data-description="go back"
+      :disabled="!hasBackHistory"
+    >
+      <FontAwesomeIcon :icon="faArrowLeft" />
+    </button>
+    <button ref="goForward" @click="goForward" class="widget" data-description="go forward"
+      :disabled="!hasForwardHistory"
+    >
+      <FontAwesomeIcon :icon="faArrowRight" />
+    </button>
     <button ref="fullscreenBtn" class="widget" data-description="toggle fullscreen (F11)" @click="toggleFullscreen">
       <FontAwesomeIcon :icon="isFullscreen ? faMinimize : faMaximize" />
     </button>
@@ -41,6 +51,10 @@
     <button ref="pdfExportBtn" class="widget" data-description="export as PDF" @click="jumpToPdfExportPage">
       <FontAwesomeIcon :icon="faFilePdf" />
     </button>
+    <button ref="toggleDarkMode" class="widget" data-description="toggle dark mode" @click="toggleDark()">
+      <font-awesome-icon style="color: white;" v-if="isDark" :icon="faSun" />
+      <font-awesome-icon style="color: black" v-else :icon="faMoon" />
+    </button>
     <button ref="helpBtn" v-show="toggleHelp" class="widget" data-description="shortcuts help (?)" @click="toggleHelp?.()">
       <FontAwesomeIcon :icon="faKeyboard" />
     </button>
@@ -51,11 +65,58 @@
 import tippy, { type Props as TippyProps } from 'tippy.js';
 import 'tippy.js/dist/tippy.css';
 import 'tippy.js/themes/translucent.css';
-import { onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
+import { computed, inject, onMounted, onUnmounted, ref, useTemplateRef, watch, type Ref } from 'vue';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faMinimize, faMaximize, faBars, faChalkboard, faSection, faPencil, faFilePdf, faEye, faEyeSlash, faMagnifyingGlassPlus, faMagnifyingGlassMinus, faMagnifyingGlass, faKeyboard } from '@fortawesome/free-solid-svg-icons';
+import { faMinimize, faMaximize, faBars, faChalkboard, faSection, faPencil, faFilePdf, faEye, faEyeSlash, faMagnifyingGlassPlus, faMagnifyingGlassMinus, faMagnifyingGlass, faKeyboard, faArrowLeft, faArrowRight, faSun, faMoon } from '@fortawesome/free-solid-svg-icons';
+import { useToggle } from '@vueuse/core';
 
 const isWidgetsVisible = ref(true);
+
+const initHistoryLen = ref(0); // the initial length of the browser history
+const historyLen = ref(0); // current length of the browser history
+const virtualHistoryPos = ref(0); // the current position in the virtual history
+const virtualHistoryLen = computed(() => { // the length of the virtual history
+  return historyLen.value - initHistoryLen.value + 1;
+});
+const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
+
+watch(() => Loaded?.value, (newVal) => {
+  if (newVal) {
+    initHistoryLen.value = history.length;
+  }
+}, { immediate: true });
+
+const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
+const toggleDark = useToggle(isDark);
+toggleDark(false); // default to light mode, can be toggled by user
+
+const hasBackHistory = computed(() => {
+  return virtualHistoryPos.value > 0;
+});
+
+const hasForwardHistory = computed(() => {
+  return virtualHistoryPos.value < virtualHistoryLen.value - 1;
+});
+
+function onPopState() {
+  historyLen.value = history.length;
+  virtualHistoryPos.value = virtualHistoryLen.value - 1;
+  console.log(`History changed: length=${virtualHistoryLen.value}, virtual pos=${virtualHistoryPos.value}`);
+}
+
+function goBack() {
+  if (hasBackHistory.value) {
+    virtualHistoryPos.value--;
+    window.history.back();
+  }
+}
+
+function goForward() {
+  if (hasForwardHistory.value) {
+    virtualHistoryPos.value++;
+    window.history.forward();
+  }
+}
 
 function toggleHideWidgets() {
   isWidgetsVisible.value = !isWidgetsVisible.value;
@@ -85,6 +146,8 @@ const DEFAULT_FONT_SIZE = parseFloat(window.getComputedStyle(document.documentEl
 const bottomButtons = [
   useTemplateRef("overviewBtn"),
   useTemplateRef("fullscreenBtn"),
+  useTemplateRef("goBack"),
+  useTemplateRef("goForward"),
   useTemplateRef("resetFontSizeBtn"),
   useTemplateRef("increaseFontSizeBtn"),
   useTemplateRef("decreaseFontSizeBtn"),
@@ -94,6 +157,7 @@ const bottomButtons = [
   useTemplateRef("hideWidgets"),
   useTemplateRef("menuBtn"),
   useTemplateRef("chalkboardBtn"),
+  useTemplateRef("toggleDarkMode"),
   useTemplateRef("chalkBtn"),
 ];
 
@@ -243,6 +307,9 @@ onMounted(() => {
   const bottomBtns = bottomButtons.map(btnRef => btnRef.value);
   tippy(bottomBtns.filter(v => { return !!v; }), { ...init, placement: 'top' });
 
+  // Listen for browser history changes
+  window.addEventListener('popstate', onPopState);
+
   document.addEventListener("fullscreenchange", onFullscreenChange);
   document.addEventListener("webkitfullscreenchange", onFullscreenChange as EventListener);
   document.addEventListener("mozfullscreenchange", onFullscreenChange as EventListener);
@@ -253,6 +320,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  window.removeEventListener('popstate', onPopState);
+
   document.removeEventListener("fullscreenchange", onFullscreenChange);
   document.removeEventListener("webkitfullscreenchange", onFullscreenChange as EventListener);
   document.removeEventListener("mozfullscreenchange", onFullscreenChange as EventListener);
@@ -307,5 +376,10 @@ onUnmounted(() => {
   /* reverse color on hover */
   background-color: var(--text-color);
   color: var(--background-color);
+}
+
+.widget:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 </style>

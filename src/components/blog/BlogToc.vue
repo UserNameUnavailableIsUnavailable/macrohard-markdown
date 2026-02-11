@@ -1,5 +1,5 @@
 <template>
-  <aside-container type="right" width="15%" visible>
+  <aside-container type="right">
     <toc-container :toc="toc" :activated-indices="activatedIndices" :body="body" />
   </aside-container>
 </template>
@@ -7,84 +7,128 @@
 <script lang="ts" setup>
 import AsideContainer from '@/components/aside/AsideContainer.vue';
 import TocContainer from '@/components/toc/TableOfContentsContainer.vue';
-import { ref, watch } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
 import type { TableOfContents, TableOfContentsItem } from '@/components/toc/TableOfContents';
 
 const props = defineProps<{
   body: HTMLElement; // 与目录对应的内容区域
+  scrollContainer?: HTMLElement | null; // 滚动容器
 }>();
 
 const toc = ref<TableOfContents>([]);
 const activatedIndices = ref<number[]>([]);
 const headings: HTMLHeadingElement[] = [];
+let rafId: number | null = null;
 
-function onScroll() {
-  // 标题元素距离视口顶部可能存在距离相同的情况（使用 columns 进行布局）
-  // 需要维护各个标题元素距离视口顶部的距离
-  // 并根据距离远近进行筛选
-  let index = 0;
-  const candidates = headings.map(h => {
-    const rect = h.getBoundingClientRect();
+function getScrollMetrics() {
+  if (scrollTarget && scrollTarget !== window) {
+    const container = scrollTarget as HTMLElement;
     return {
-      index: index++, // 标题在 headings 中的索引
-      distance: rect.top // 标题元素顶部到视口顶部的距离
+      scrollTop: container.scrollTop,
+      containerTop: container.getBoundingClientRect().top
     };
-  });
-  candidates.sort((x, y) => Math.abs(x.distance) - Math.abs(y.distance)); // 按照距离绝对值进行排序（升序）
+  }
+  return {
+    scrollTop: window.scrollY,
+    containerTop: 0
+  };
+}
 
-  const positiveDistanceEls = []; // 距离是正数的元素
-  const negativeDistanceEls = []; // 距离是负数的元素
+function updateActiveHeading() {
+  if (headings.length === 0) {
+    activatedIndices.value = [];
+    return;
+  }
+  const { scrollTop, containerTop } = getScrollMetrics();
+  const threshold = 8;
+  const currentTop = scrollTop + threshold;
+  let activeIndex = 0;
 
-  // 采用 columns 布局时，可能存在多个标题距离视口顶部距离相同的情况
-  // 需要将这些标题都考虑进去
-  if (candidates.length > 0) {
-    const minDistance = Math.abs(candidates[0].distance); // 保存最小距离
-    for (let i = 0; i < candidates.length; i++) {
-      const item = candidates[i];
-      if (Math.abs(item.distance) === minDistance) { // 距离相等
-        if (item.distance >= 0) {
-          positiveDistanceEls.push(item);
-        } else {
-          negativeDistanceEls.push(item);
-        }
-      } else { // 一旦不相等，说明后面的距离都更大（递增）
-        break;
-      }
+  for (let i = 0; i < headings.length; i++) {
+    const rect = headings[i].getBoundingClientRect();
+    const offsetTop = rect.top - containerTop + scrollTop;
+    if (offsetTop <= currentTop) {
+      activeIndex = i;
+    } else {
+      break;
     }
   }
-  let activatedHeadings; // 当前激活的标题元素列表
-  if (positiveDistanceEls.length > 0) { // 优先选择在视口下方的元素
-    activatedHeadings = positiveDistanceEls;
-  } else { // 否则选择在视口上方的元素
-    activatedHeadings = negativeDistanceEls;
+
+  activatedIndices.value = [activeIndex];
+}
+
+function onScroll() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
   }
-  activatedIndices.value = activatedHeadings.map(e => e.index); // 取出待激活的标题索引
+  rafId = requestAnimationFrame(() => {
+    rafId = null;
+    updateActiveHeading();
+  });
 }
 
 let tocObserver: MutationObserver | null = null;
 
+let scrollTarget: HTMLElement | Window | null = null; // 当前监听滚动事件的目标
+
+function bindScrollTarget(nextTarget: HTMLElement | Window | null) {
+  if (scrollTarget) {
+    scrollTarget.removeEventListener('scroll', onScroll);
+  }
+  if (nextTarget) {
+    nextTarget.addEventListener('scroll', onScroll, { passive: true });
+  }
+  scrollTarget = nextTarget;
+}
+
+function isScrollable(el: HTMLElement) {
+  const overflowY = window.getComputedStyle(el).overflowY;
+  const canScroll = overflowY === 'auto' || overflowY === 'scroll';
+  return canScroll && el.scrollHeight > el.clientHeight;
+}
+
 watch(
-  () => props.body,
-  (newEl, oldEl) => {
+  [() => props.body, () => props.scrollContainer],
+  ([newEl, newScrollContainer], [_oldEl, _oldScrollContainer]) => {
+    if (!newEl) {
+      return;
+    }
     updateHeadings();
-    onScroll();
+    updateActiveHeading();
+    if (newScrollContainer && isScrollable(newScrollContainer)) {
+      bindScrollTarget(newScrollContainer);
+    } else {
+      // find the nearest scrollable ancestor of the newEl
+      let scrollableAncestor: HTMLElement | null = newEl;
+      while (scrollableAncestor) {
+        if (isScrollable(scrollableAncestor)) {
+          break;
+        }
+        scrollableAncestor = scrollableAncestor.parentElement;
+      }
+      bindScrollTarget(scrollableAncestor ?? window);
+    }
+
     tocObserver?.disconnect(); // 断开之前的观察器
     tocObserver = new MutationObserver((mutations) => {
       for (const mutation of mutations) {
         if (mutation.addedNodes.length > 0) {
           // 增加标题节点或删除标题节点时，更新目录
           updateHeadings();
-          onScroll();
+          updateActiveHeading();
           break;
         }
       }
     });
     tocObserver.observe(newEl, { childList: true, subtree: true });
-    oldEl?.removeEventListener('scroll', onScroll);
-    newEl.addEventListener('scroll', onScroll);
   },
   { immediate: true }
 );
+
+onUnmounted(() => {
+  bindScrollTarget(null);
+  tocObserver?.disconnect();
+});
 
 function updateHeadings() {
   headings.length = 0;

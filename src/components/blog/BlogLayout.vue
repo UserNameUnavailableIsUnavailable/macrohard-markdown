@@ -1,34 +1,71 @@
 <template>
-  <div class="blog">
-    <div class="main">
-      <blog-list v-if="metadata.sidebar" :metadata="metadata" />
-      <!-- The list of related articles. -->
-      <!-- The content of the article. -->
-      <div class="content" ref="contentEl" v-html="contentHtml"></div>
-      <!-- ToC for the article. -->
-      <blog-toc v-if="contentEl" :body="contentEl" />
-      <!--
-      The references of the article.
-      If reference-container is defined, then references are placed there;
-      otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
-      -->
-      <template v-if="Loaded && bibliography && bibliography.length > 0">
-        <teleport :to="`#${metadata['reference-container']}`">
-          <InPlaceHtml :html="bibliography.join('')" />
-        </teleport>
-        <div v-show="false" v-html="bibliography.join('')">
+  <div class="blog common-layout" ref="scrollEl">
+    <el-container class="blog-container" direction="vertical">
+      <el-header class="blog-header">
+        <div style="text-align: left; display: inline-block;">
+          <a style="color: inherit; text-decoration: none;" v-if="metadata.website?.homepage"
+            :href="metadata.website.homepage">
+            <img v-if="metadata.website.logo" :src="metadata.website.logo"
+              :alt="metadata.website.name ?? metadata.website.homepage" />
+            <p v-else-if="metadata.website.name">{{ metadata.website.name }}</p>
+            <p v-else>{{ metadata.website.homepage }}</p>
+          </a>
         </div>
-      </template>
-    </div>
-    <!-- The site's footer. -->
-    <footer v-if="footer_html" class="footer">
-      <Footer :html="footer_html" />
-    </footer>
+        <div class="widget-bar">
+          <el-button circle @click="toggleDark(!isDark)" title="Toggle dark mode">
+            <font-awesome-icon style="color: white;" v-if="isDark" :icon="faSun" />
+            <font-awesome-icon style="color: black" v-else :icon="faMoon" />
+          </el-button>
+          <el-button circle class="embed"><font-awesome-icon :icon="faBars" @click="displayList = !displayList" /></el-button>
+          <el-button circle class="embed"><font-awesome-icon :icon="faSection" @click="displayToc = !displayToc" /></el-button>
+          <el-button circle class="shift-in"><font-awesome-icon :icon="faBars" @click="displayShiftInList = !displayShiftInList" /></el-button>
+          <el-button circle class="shift-in"><font-awesome-icon :icon="faSection"
+              @click="displayShiftInToc = !displayShiftInToc" /></el-button>
+        </div>
+      </el-header>
+      <!-- The content of the article. -->
+      <el-main class="blog-main" style="overflow: visible;">
+        <el-card v-show="displayList" class="blog-list embed" v-if="metadata.sidebar">
+          <blog-list :metadata="metadata" />
+        </el-card>
+        <el-drawer v-model="displayShiftInList" direction="ltr" size="50%" :resizable="true">
+          <div class="blog-list"><blog-list :metadata="metadata" /></div>
+        </el-drawer>
+        <el-card class="blog-content">
+          <div>
+            <div v-html="contentHtml" ref="mainEl"></div>
+            <!--
+            The references of the article.
+            If reference-container is defined, then references are placed there;
+            otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
+            -->
+            <template v-if="Loaded && bibliography && bibliography.length > 0">
+              <teleport :to="`#${metadata['reference-container']}`">
+                <InPlaceHtml :html="bibliography.join('')" />
+              </teleport>
+              <div v-show="false" v-html="bibliography.join('')">
+              </div>
+            </template>
+          </div>
+        </el-card>
+        <el-card class="blog-toc embed" v-show="displayToc">
+          <blog-toc v-if="mainEl" :body="mainEl" :scroll-container="scrollEl" />
+        </el-card>
+        <el-drawer v-model="displayShiftInToc" direction="rtl" size="50%" :resizable="true">
+          <div class="blog-toc"><blog-toc v-if="mainEl" :body="mainEl" :scroll-container="scrollEl" /></div>
+        </el-drawer>
+      </el-main>
+      <!-- The site's footer. -->
+      <el-footer v-if="footer_html" class="blog-footer">
+        <Footer :html="footer_html" />
+      </el-footer>
+    </el-container>
   </div>
 </template>
 
 <script lang="ts" setup>
 import { DefaultHTMLParser, Parser, type TableOfContents } from '@/scripts/markdown/Parser';
+import { ElContainer, ElHeader, ElMain, ElFooter, ElButton, ElDrawer, ElCard } from 'element-plus';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
 import { computed, inject, nextTick, ref, useTemplateRef, watch, type Ref } from 'vue';
@@ -38,13 +75,13 @@ import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 import InPlaceHtml from '../InPlaceHtml.vue';
 import { ScrutinizeRuby } from '@/scripts/ScrutinizeRuby';
+import { useToggle } from '@vueuse/core';
+import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
+import { faBars, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
 
-const Loaded = inject<Ref<boolean>>("Loaded"); // whether the app's content is fully loaded
-
+const Loaded = inject<Ref<boolean>>("Loaded", ref(false)); // whether the app's content is fully loaded
 // global styles, see @/styles/default.scss
 document.documentElement.style.setProperty('--main-font-size', '20px');
-document.documentElement.style.setProperty('--background-color', '#1A1A1A');
-document.documentElement.style.setProperty('--text-color', '#F3F3F3');
 
 const props = defineProps<{
   metadata: Metadata
@@ -54,7 +91,12 @@ const emits = defineEmits<{
   (e: "loaded"): void;
 }>();
 
-const contentEl = useTemplateRef<HTMLDivElement>("contentEl");
+const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
+const toggleDark = useToggle(isDark) as (arg: boolean) => void;
+toggleDark(isDark.value); // default to dark mode
+
+const mainEl = useTemplateRef<HTMLElement>("mainEl");
+const scrollEl = useTemplateRef<HTMLElement>("scrollEl");
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
 const contentHtml = ref(""); // 解析后的 HTML 内容
 const toc = ref<TableOfContents>([]); // 文章目录
@@ -63,6 +105,10 @@ const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
 const domParser = new DOMParser();
+const displayList = ref(true);
+const displayToc = ref(true);
+const displayShiftInList = ref(false);
+const displayShiftInToc = ref(false);
 
 watch(content, content => {
   parser.value.parse(content);
@@ -198,147 +244,6 @@ function numberTitle() {
 }
 </script>
 
-<style lang="css">
-.blog {
-  position: absolute;
-  top: 0;
-  left: 0;
-  color: var(--text-color);
-  transition: 0.3s ease-in-out;
-  font-size: var(--main-font-size);
-  display: flex;
-  width: 100vw;
-  height: 100vh;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-}
-
-.blog .main {
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
-  align-items: start;
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-}
-
-.blog .main .list {
-  position: sticky;
-  float: left;
-  top: 0;
-  /* required for sticky to engage */
-  align-self: flex-start;
-  /* ensure it doesn't stretch */
-  max-height: 100vh;
-  /* stay within viewport height */
-  color: var(--text-color);
-  box-sizing: border-box;
-  width: 15%;
-  height: 100%;
-  padding-inline: 0.5em;
-  overflow: auto;
-}
-
-.blog .main .content {
-  position: relative;
-  line-height: 150%;
-  width: 70%;
-  height: 100%;
-  padding-inline: 0.5em;
-  overflow: auto;
-}
-
-.blog .main .toc {
-  position: sticky;
-  top: 0;
-  align-self: flex-start;
-  color: var(--text-color);
-  padding-inline: 0.5em;
-  box-sizing: border-box;
-  width: 15%;
-  height: 100%;
-  overflow: auto;
-}
-
-.blog .footer {
-  width: 100%;
-  height: auto;
-  border-top: 2px solid var(--text-color);
-}
-
-.blog h1 {
-  font-size: calc(var(--main-font-size) + 20px);
-}
-
-.blog h2 {
-  font-size: calc(var(--main-font-size) + 16px);
-}
-
-.blog h3 {
-  font-size: calc(var(--main-font-size) + 12px);
-}
-
-.blog h4 {
-  font-size: calc(var(--main-font-size) + 8px);
-}
-
-.blog h5 {
-  font-size: calc(var(--main-font-size) + 4px);
-}
-
-.blog h6 {
-  font-size: calc(var(--main-font-size) + 0px);
-}
-
-.blog p {
-  font-size: var(--main-font-size);
-}
-
-/* 小节标题后跟随的锚点元素，默认处于隐藏状态 */
-.blog h1 .header-anchor,
-.blog h2 .header-anchor,
-.blog h3 .header-anchor,
-.blog h4 .header-anchor,
-.blog h5 .header-anchor,
-.blog h6 .header-anchor {
-  display: none;
-}
-
-/* 指针悬停在小节标题上时，其后跟随的锚点元素变为可见 */
-.blog h1:hover .header-anchor,
-.blog h2:hover .header-anchor,
-.blog h3:hover .header-anchor,
-.blog h4:hover .header-anchor,
-.blog h5:hover .header-anchor,
-.blog h6:hover .header-anchor {
-  display: inline;
-}
-
-.blog table {
-  margin-left: auto;
-  margin-right: auto;
-  table-layout: auto;
-  width: auto;
-  border-collapse: collapse;
-}
-
-.blog th,
-.blog td {
-  padding: 0.75em 1em; /* 0.75em vertical padding, 1em horizontal padding */
-  border: 2px solid #ddd;
-}
-
-.blog th {
-  font-weight: bold;
-}
-
-.blog tr:nth-child(0) {
-  background-color: gray;
-}
-
-.blog .footnote-list {
-  border-top: 2px dotted var(--text-color);
-}
+<style lang="scss">
+@use "./blog.scss";
 </style>

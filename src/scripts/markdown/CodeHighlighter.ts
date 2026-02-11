@@ -1,11 +1,13 @@
 type Plugin = {
   id?: string
-  dependencies: number[] | undefined
+  dependencies?: number[]
   before_load?: (() => void)
-  cssRelativePath: string | undefined
-  jsRelativePath: string | undefined
+  cssRelativePath?: string
+  jsRelativePath?: string
   after_load?: (() => void)
-  promise: Promise<void> | undefined
+  promise?: Promise<void>
+  cssEl?: HTMLLinkElement
+  jsEl?: HTMLScriptElement
 }
 
 declare global {
@@ -128,28 +130,30 @@ export default class CodeHighlighter {
       if (!plugin.promise) {
         plugin.promise = new Promise<void>((resolve, reject) => {
           if (plugin.cssRelativePath) {
-            plugin.before_load?.() // 加载前的操作
-            const link = document.createElement("link")
-            link.rel = "stylesheet"
-            link.href = this.assets_root + plugin.cssRelativePath
-            document.head.appendChild(link)
+            plugin.before_load?.(); // 加载前的操作
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = this.assets_root + plugin.cssRelativePath;
+            document.head.appendChild(link);
+            plugin.cssEl = link;
           }
           if (plugin.jsRelativePath) {
-            const script = document.createElement("script")
-            script.async = true
-            script.src = this.assets_root + plugin.jsRelativePath
+            const script = document.createElement("script");
+            script.async = true;
+            script.src = this.assets_root + plugin.jsRelativePath;
             script.onload = () => {
-              resolve() // 加载成功兑现
-              plugin.after_load?.() // 加载完成后的操作
-            }
+              resolve(); // 加载成功兑现
+              plugin.after_load?.(); // 加载完成后的操作
+            };
             script.onerror = () => {
-              console.error(`Failed to load ${plugin.jsRelativePath}.`)
-              reject() // 加载失败拒绝
-            }
-            document.body.appendChild(script)
+              console.error(`Failed to load ${plugin.jsRelativePath}.`);
+              reject(); // 加载失败拒绝
+            };
+            document.body.appendChild(script);
+            plugin.jsEl = script;
           } else {
-            plugin.after_load?.() // 加载完成后的操作
-            resolve() // 不需要加载 JS 脚本，直接兑现
+            plugin.after_load?.(); // 加载完成后的操作
+            resolve(); // 不需要加载 JS 脚本，直接兑现
           }
         });
       }
@@ -188,6 +192,29 @@ export default class CodeHighlighter {
         console.error(e);
       })
   }
+
+  changeTheme(themeName: string) {
+    // check if the theme exists in the Themes object, if not, skip
+    if (!Themes[themeName]) {
+      console.warn(`Theme ${themeName} not found. Skipping theme change.`);
+      return;
+    }
+    const corePlugin = Array.from(this.plugins_.values()).find(plugin => plugin.id === "Core");
+    if (corePlugin) {
+      corePlugin.cssRelativePath = Themes[themeName];
+      if (corePlugin.cssEl) {
+        // remove from document
+        document.head.removeChild(corePlugin.cssEl);
+        // create new link element
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = this.assets_root + corePlugin.cssRelativePath;
+        document.head.appendChild(link);
+        corePlugin.cssEl = link; // update reference
+      }
+    }
+  }
+
   /**
    * 保持与 R Markdown 兼容性。
    */
