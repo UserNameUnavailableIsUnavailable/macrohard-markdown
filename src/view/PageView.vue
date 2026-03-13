@@ -2,9 +2,6 @@
   <teleport v-if="metadata?.favicon" to="head">
     <link rel="icon" type="image/x-icon" :href="metadata.favicon" />
   </teleport>
-  <teleport v-if="metadata?.title" to="head">
-    <title>{{ metadata.title }}</title>
-  </teleport>
   <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="Loaded = true" />
   <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="Loaded = true" />
   <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
@@ -16,10 +13,10 @@
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
 import ImageViewer from '@/components/ImageViewer.vue';
-import { provide, watch, nextTick, computed } from 'vue';
+import { provide, watch, nextTick, computed, inject } from 'vue';
 import ShowLayout from '@/components/show/ShowLayout.vue';
 import type { Metadata } from '@/scripts/markdown/Metadata';
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import resolveTeleport from '@/scripts/markdown/Teleport';
 import MermaidRenderer from '@/components/MermaidRenderer.vue';
 import MathRenderer from '@/components/MathRenderer.vue';
@@ -28,8 +25,7 @@ import MakeTable from '@/scripts/MakeTable';
 import { useRoute } from 'vue-router';
 import { useDark } from '@vueuse/core';
 
-const Loaded = ref(false); // whether the app's content is fully loaded
-provide("Loaded", Loaded);
+const Loaded = inject("Loaded") as Ref<boolean>; // whether the app's content is fully loaded
 
 const route = useRoute();
 const metadata = ref<Metadata | null>(null);
@@ -60,8 +56,11 @@ watch(() => route.params.documentPath, async (newDocumentPath) => {
   }
 });
 
+// query system preferred color scheme
+const theme = window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+
 const isDark = useDark({
-  initialValue: 'dark',
+  initialValue: theme,
   selector: "html",
   attribute: "class",
   valueDark: "dark",

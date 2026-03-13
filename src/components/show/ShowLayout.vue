@@ -1,4 +1,7 @@
 <template>
+  <teleport to="head">
+    <title>{{ title }}</title>
+  </teleport>
   <!-- The brand of the presentation. -->
   <div class="container" ref="container">
     <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
@@ -11,7 +14,7 @@
         <!-- The title page, containing the presentation title, authors, and other info. -->
         <TitlePage :metadata="metadata" />
         <!-- The main content of the presentation. -->
-        <InPlaceHtml :html="content_html" @loaded="onSlidesReady" />
+        <InPlaceHtml :html="contentHtml" @loaded="onSlidesReady" />
       </div>
     </div>
   </div>
@@ -109,22 +112,27 @@ document.documentElement.style.setProperty('--text-color', 'black');
 const parser = computed(() => {
   return new Parser(props.metadata);
 }); // Markdown Parser for RevealJS
-const dom_parser = new DOMParser();
+const domParser = new DOMParser();
 
 const bibliography = ref<string[]>();
-const isDark = inject<Ref<boolean>>("isDark");
+const title = computed(() => {
+  if (props.metadata.title) {
+    parser.value.parse(props.metadata.title);
+    const html = parser.value.content;
+    const el = domParser.parseFromString(html, 'text/html');
+    return el.body.textContent ?? "Untitled";
+  } else {
+    return "Untitled";
+  }
+});
 
-if (isDark) {
-  isDark.value = false; // light theme for presentation
-}
-
-const content_html = ref("");
+const contentHtml = ref("");
 
 watch(() => props.metadata, mt => {
   parser.value.parse(mt.content);
-  content_html.value = parser.value.content;
+  contentHtml.value = parser.value.content;
   bibliography.value = parser.value.bibliography.map(ref => {
-    const doc = dom_parser.parseFromString(ref.html, 'text/html');
+    const doc = domParser.parseFromString(ref.html, 'text/html');
     const csl_entry = doc.body.firstChild as HTMLDivElement;
     csl_entry.id = `ref-${ref.id}`;
     return csl_entry.outerHTML;

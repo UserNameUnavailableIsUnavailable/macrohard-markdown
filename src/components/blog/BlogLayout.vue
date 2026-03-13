@@ -1,4 +1,7 @@
 <template>
+  <teleport to="head">
+    <title>{{ title }}</title>
+  </teleport>
   <div class="blog common-layout" ref="scrollEl">
     <el-container class="blog-container" direction="vertical">
       <el-header class="blog-header">
@@ -13,14 +16,14 @@
         </div>
         <div class="widget-bar">
           <el-button circle @click="toggleDark(!isDark)" title="Toggle dark mode">
-            <font-awesome-icon style="color: white;" v-if="isDark" :icon="faSun" />
-            <font-awesome-icon style="color: black" v-else :icon="faMoon" />
+            <font-awesome-icon style="color: #FFFF99;" v-if="isDark" :icon="faSun" />
+            <font-awesome-icon style="color: #C0C0C0;" v-else :icon="faMoon" />
           </el-button>
-          <el-button circle class="embed"><font-awesome-icon :icon="faBars" @click="displayList = !displayList" /></el-button>
-          <el-button circle class="embed"><font-awesome-icon :icon="faSection" @click="displayToc = !displayToc" /></el-button>
-          <el-button circle class="shift-in"><font-awesome-icon :icon="faBars" @click="displayShiftInList = !displayShiftInList" /></el-button>
+          <el-button circle class="embed"><font-awesome-icon :icon="faBars" @click="displayList = !displayList" title="Toggle article list." /></el-button>
+          <el-button circle class="embed"><font-awesome-icon :icon="faSection" @click="displayToc = !displayToc" title="Toggle table of contents." /></el-button>
+          <el-button circle class="shift-in"><font-awesome-icon :icon="faBars" @click="displayShiftInList = !displayShiftInList" title="Toggle article list." /></el-button>
           <el-button circle class="shift-in"><font-awesome-icon :icon="faSection"
-              @click="displayShiftInToc = !displayShiftInToc" /></el-button>
+              @click="displayShiftInToc = !displayShiftInToc" title="Toggle table of contents." /></el-button>
         </div>
       </el-header>
       <!-- The content of the article. -->
@@ -28,11 +31,10 @@
         <el-card v-show="displayList" class="blog-list embed" v-if="metadata.sidebar">
           <blog-list :metadata="metadata" />
         </el-card>
-        <el-drawer v-model="displayShiftInList" direction="ltr" size="50%" :resizable="true">
+        <el-drawer v-model="displayShiftInList" direction="ltr" size="400px" :resizable="true" style="z-index: 2000;">
           <div class="blog-list"><blog-list :metadata="metadata" /></div>
         </el-drawer>
         <el-card class="blog-content">
-          <div>
             <div v-html="contentHtml" ref="mainEl"></div>
             <!--
             The references of the article.
@@ -46,13 +48,12 @@
               <div v-show="false" v-html="bibliography.join('')">
               </div>
             </template>
-          </div>
         </el-card>
         <el-card class="blog-toc embed" v-show="displayToc">
-          <blog-toc v-if="mainEl" :body="mainEl" :scroll-container="scrollEl" />
+          <blog-toc v-if="scrollEl" :headings="headings" :scroll-container="scrollEl" />
         </el-card>
-        <el-drawer v-model="displayShiftInToc" direction="rtl" size="50%" :resizable="true">
-          <div class="blog-toc"><blog-toc v-if="mainEl" :body="mainEl" :scroll-container="scrollEl" /></div>
+        <el-drawer v-model="displayShiftInToc" direction="rtl" size="400px" :resizable="true" style="z-index: 2000;">
+          <div class="blog-toc"><blog-toc v-if="scrollEl" :headings="headings" :scroll-container="scrollEl" /></div>
         </el-drawer>
       </el-main>
       <!-- The site's footer. -->
@@ -93,16 +94,25 @@ const emits = defineEmits<{
 
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
 const toggleDark = useToggle(isDark) as (arg: boolean) => void;
-toggleDark(isDark.value); // default to dark mode
-
 const mainEl = useTemplateRef<HTMLElement>("mainEl");
 const scrollEl = useTemplateRef<HTMLElement>("scrollEl");
+const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in the article, used for generating the table of contents and scrollspy
 const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
 const contentHtml = ref(""); // 解析后的 HTML 内容
 const toc = ref<TableOfContents>([]); // 文章目录
 const bibliography = ref<string[]>(); // 参考文献内容
 const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
+});
+const title = computed(() => {
+  if (props.metadata.title) {
+    parser.value.parse(props.metadata.title);
+    const html = parser.value.content;
+    const el = domParser.parseFromString(html, 'text/html');
+    return el.body.textContent ?? "Untitled";
+  } else {
+    return "Untitled";
+  }
 });
 const domParser = new DOMParser();
 const displayList = ref(true);
@@ -134,6 +144,8 @@ watch(content, content => {
     installPreviewer();
     numberTitle();
     emits("loaded");
+    headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
+    console.log("Headings:", headings.value);
   });
 }, {
   immediate: true
@@ -245,5 +257,5 @@ function numberTitle() {
 </script>
 
 <style lang="scss">
-@use "./blog.scss";
+@use "./style.scss";
 </style>

@@ -1,12 +1,12 @@
 :root {
-  --main-font-size: 20px;
+  --main-font-size: 1rem;
   --background-color: var(--el-bg-color, #ffffff);
   --text-color: var(--el-text-color-primary, #000000);
   font-size: var(--main-font-size);
   font-weight: 400;
   color: var(--text-color);
   background-color: var(--background-color);
-  line-height: 160%;
+  --line-height: 1.5;
   scrollbar-width: thin;
 }
 
@@ -72,13 +72,35 @@ pre[class*=language-]>code[class*=language-] { // code blocks
   flex-direction: row;
   align-items: center;
   justify-content: space-around; // distribute columns evenly
-  flex-wrap: wrap; // prevent wrapping when content overflows
-  align-items: flex-start; // align items to the top vertically
+  flex-wrap: nowrap; // prevent wrapping when content overflows
+  gap: 1rem;
+}
+
+.wrap {
+  flex-wrap: wrap;
 }
 
 .column {
   flex-grow: 1; // fill remaining space
   flex-shrink: 1;
+}
+
+.emphasized {
+    display: inline-block;
+    position: relative;
+}
+.emphasized::before {
+    content: '.';
+    display: inline-block;
+    /* position the dot underneath the character */
+    position: absolute;
+    bottom: -0.5em;
+    left: 0;
+    /* center the dot horizontally */
+    text-align: center;
+    width: 100%;
+
+    /* ... (style the dot to your liking) */
 }
 
 // callout blocks
@@ -120,6 +142,7 @@ div:has(> blockquote)::before {
 
 .callout-note {
   border-color: #17a2b8;
+  background-color: rgba(#17a2b8, 0.2);
 }
 
 .callout-note::before {
@@ -128,6 +151,7 @@ div:has(> blockquote)::before {
 
 .callout-tip {
   border-color: #18e849;
+  background-color: rgba(#18e849, 0.2);
 }
 
 .callout-tip::before {
@@ -136,6 +160,7 @@ div:has(> blockquote)::before {
 
 .callout-important {
   border-color: #b700ff;
+  background-color: rgba(#b700ff, 0.2);
 }
 
 .callout-important::before {
@@ -144,6 +169,7 @@ div:has(> blockquote)::before {
 
 .callout-warning {
   border-color: #ffc107;
+  background-color: rgba(#ffc107, 0.2);
 }
 
 .callout-warning::before {
@@ -152,6 +178,7 @@ div:has(> blockquote)::before {
 
 .callout-caution {
   border-color: #dc3545;
+  background-color: rgba(#dc3545, 0.2);
 }
 
 .callout-caution::before {
@@ -160,6 +187,7 @@ div:has(> blockquote)::before {
 
 div:has(> blockquote) {
   border-color: #cccccc;
+  background-color: rgba(#cccccc, 0.2);
 }
 
 div:has(> blockquote)::before {
@@ -219,4 +247,8 @@ table.ruby-preview-table th,
 table.ruby-preview-table td {
   padding: 0.25rem;
   border: 1px dashed #ccc;
+}
+
+.math {
+  overflow: auto;
 }

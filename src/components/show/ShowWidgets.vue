@@ -88,7 +88,6 @@ watch(() => Loaded?.value, (newVal) => {
 
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
 const toggleDark = useToggle(isDark);
-toggleDark(false); // default to light mode, can be toggled by user
 
 const hasBackHistory = computed(() => {
   return virtualHistoryPos.value > 0;

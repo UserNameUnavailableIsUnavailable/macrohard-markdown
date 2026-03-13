@@ -1,0 +1,254 @@
+:root {
+  --main-font-size: 1rem;
+  --background-color: var(--ui-bg, #ffffff);
+  --text-color: var(--ui-text, #000000);
+  font-size: var(--main-font-size);
+  font-weight: 400;
+  color: var(--text-color);
+  background-color: var(--background-color);
+  --line-height: 1.5;
+  scrollbar-width: thin;
+}
+
+.footnote-backref {
+  text-decoration: none;
+  display: none;
+}
+
+.footnote-item .footnote-backref {
+  display: inline;
+}
+
+a {
+  color: deeppink;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a:hover {
+  color: hotpink;
+  cursor: pointer;
+}
+
+div.csl-entry {
+  // add spacing between citation entries, otherwise section will overflow unexpectedly
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
+  display: flex;
+  align-items: flex-start;
+}
+
+div.csl-left-margin {
+  margin-right: 1em;
+  display: inline-block;
+  user-select: none; // disable reference index selection
+}
+
+div.csl-right-inline {
+  display: inline-block;
+  box-sizing: border-box;
+  white-space: pre-line;
+  /* preserve line breaks if present */
+}
+
+@font-face {
+  font-family: "FiraCode-Medium";
+  src: url("/assets/fonts/FiraCode-Medium.woff2") format("woff2");
+}
+
+code[class*=language-] {
+  display: inline-block; // ensure inline code elements are inline-block for adaptive line height
+}
+
+:not(pre)>code[class*=language-], // inline code elements
+pre[class*=language-]>code[class*=language-] { // code blocks
+  color: inherit;
+  font-family: "FiraCode-Medium", sans-serif;
+  font-feature-settings: "liga" 0, "calt" 0; // disable font ligatures for better code readability
+}
+
+.columns {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around; // distribute columns evenly
+  flex-wrap: nowrap; // prevent wrapping when content overflows
+  gap: 1rem;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.column {
+  flex-grow: 1; // fill remaining space
+  flex-shrink: 1;
+}
+
+.emphasized {
+    display: inline-block;
+    position: relative;
+}
+.emphasized::before {
+    content: '.';
+    display: inline-block;
+    /* position the dot underneath the character */
+    position: absolute;
+    bottom: -0.5em;
+    left: 0;
+    /* center the dot horizontally */
+    text-align: center;
+    width: 100%;
+
+    /* ... (style the dot to your liking) */
+}
+
+// callout blocks
+%callout-base {
+  padding: 1rem;
+  margin: 1rem 0;
+  border: 5px solid;
+  border-radius: 10px;
+  border-width: 5px;
+}
+
+%callout-base-before {
+  content: "";
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.callout-tip,
+.callout-note,
+.callout-important,
+.callout-warning,
+.callout-caution,
+div:has(> blockquote){
+  @extend %callout-base;
+}
+
+.callout-tip::before,
+.callout-note::before,
+.callout-important::before,
+.callout-warning::before,
+.callout-caution::before,
+div:has(> blockquote)::before {
+  @extend %callout-base-before;
+}
+
+.callout-note {
+  border-color: #17a2b8;
+  background-color: rgba(#17a2b8, 0.2);
+}
+
+.callout-note::before {
+  background: url(/assets/icons/callout-note.svg) no-repeat center / contain;
+}
+
+.callout-tip {
+  border-color: #18e849;
+  background-color: rgba(#18e849, 0.2);
+}
+
+.callout-tip::before {
+  background: url(/assets/icons/callout-tip.svg) no-repeat center / contain;
+}
+
+.callout-important {
+  border-color: #b700ff;
+  background-color: rgba(#b700ff, 0.2);
+}
+
+.callout-important::before {
+  background: url(/assets/icons/callout-important.svg) no-repeat center / contain;
+}
+
+.callout-warning {
+  border-color: #ffc107;
+  background-color: rgba(#ffc107, 0.2);
+}
+
+.callout-warning::before {
+  background: url(/assets/icons/callout-warning.svg) no-repeat center / contain;
+}
+
+.callout-caution {
+  border-color: #dc3545;
+  background-color: rgba(#dc3545, 0.2);
+}
+
+.callout-caution::before {
+  background: url(/assets/icons/callout-caution.svg) no-repeat center / contain;
+}
+
+div:has(> blockquote) {
+  border-color: #cccccc;
+  background-color: rgba(#cccccc, 0.2);
+}
+
+div:has(> blockquote)::before {
+  background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
+}
+
+// 图片大小自适应父容器
+img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+figcaption {
+  text-align: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+.left {
+  text-align: left;
+}
+
+.right {
+  text-align: right;
+}
+
+.center {
+  text-align: center;
+}
+
+.justify {
+  text-align: justify;
+}
+
+caption {
+  caption-side: bottom;
+  font-weight: bold;
+}
+
+ruby {
+  padding: auto;
+}
+
+rt {
+  user-select: none;
+}
+
+table.ruby-preview-table,
+table.ruby-preview-table {
+  text-align: center;
+  border-collapse: collapse;
+  font-size: 1.5rem;
+}
+
+table.ruby-preview-table th,
+table.ruby-preview-table td {
+  padding: 0.25rem;
+  border: 1px dashed #ccc;
+}
+
+.math {
+  overflow: auto;
+}

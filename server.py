@@ -10,7 +10,7 @@ import re
 import argparse
 
 SCRIPT_ROOT = pathlib.Path(__file__).parent
-ServerRoot = SCRIPT_ROOT # 服务器根目录
+ServerRoot = f"{SCRIPT_ROOT}/dist" # 服务器根目录
 DocumentRoot = SCRIPT_ROOT # 文档根目录
 Port = 8080
 
@@ -33,7 +33,7 @@ print(f"port: {Port}")
 # SVG 图标：错误
 ERROR_SVG = r'''<svg t="1764670951359" class="icon" viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="14536" width="200" height="200" style="fill: var(--text-color);"><path d="M96.711111 1024C96.711111 682.666667 96.711111 341.333333 96.711111 0c214.91358 0 431.091358 0 646.004938 0 0 34.133333 0 68.266667 0 102.4-32.869136 0-64.474074 0-99.871605 0 0 64.474074 0 126.419753 0 188.365432 64.474074 0 189.62963 0 189.62963 0L832.474074 202.271605c0 0 61.945679 0 94.814815 0 0 275.595062 0 546.133333 0 821.728395C647.901235 1024 372.306173 1024 96.711111 1024zM197.846914 102.4C197.846914 383.051852 197.846914 657.382716 197.846914 931.71358c213.649383 0 423.506173 0 632.098765 0 0-180.780247 0-356.503704 0-541.076543-98.607407 0-194.68642 0-295.822222 0 0-102.4 0-195.950617 0-289.501235C420.345679 102.4 311.624691 102.4 197.846914 102.4z" p-id="14537"></path><path d="M324.266667 251.575309c31.604938 0 60.681481 0 91.022222 0 0 48.039506 0 93.550617 0 140.325926-31.604938 0-59.417284 0-91.022222 0C324.266667 345.125926 324.266667 302.14321 324.266667 251.575309z" p-id="14538"></path><path d="M743.980247 102.4l99.871605 0 0 99.871605-99.871605 0 0-99.871605Z" p-id="14539"></path><path d="M415.288889 613.135802l193.422222 0 0 104.928395-193.422222 0 0-104.928395Z" p-id="14540"></path><path d="M317.945679 718.064198l97.34321 0 0 97.34321-97.34321 0 0-97.34321Z" p-id="14541"></path><path d="M608.711111 718.064198l97.34321 0 0 97.34321-97.34321 0 0-97.34321Z" p-id="14542"></path></svg>'''
 
-def map_to_document_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
+def map_to_document_path(path: pathlib.PurePosixPath) -> pathlib.Path:
     '''
     映射请求路径到本地文档路径，优先映射到 DocumentRoot，其次映射到 ServerRoot
     Args:
@@ -43,11 +43,9 @@ def map_to_document_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
     if path.is_absolute(): path = path.relative_to('/')
     parts = path.parts
     map = DocumentRoot / pathlib.Path(*parts)
-    if map.exists():
-        return map
-    return None # 未找到映射路径
+    return map
 
-def map_to_server_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
+def map_to_server_path(path: pathlib.PurePosixPath) -> pathlib.Path:
     '''
     映射请求路径到服务器根目录路径
     Args:
@@ -58,9 +56,7 @@ def map_to_server_path(path: pathlib.PurePosixPath) -> pathlib.Path | None:
     if path.is_absolute(): path = path.relative_to('/')
     parts = path.parts
     map = ServerRoot / pathlib.Path(*parts)
-    if map.exists():
-        return map
-    return None # 未找到映射路径
+    return map
 
 def find_markdown_source(path: pathlib.Path) -> pathlib.Path | None:
     assert(path.suffix == '.html')
@@ -147,10 +143,10 @@ def inline_href(mt: dict):
             href = pathlib.PurePosixPath(href)
             local_path = map_to_document_path(href)
             # 优先在文档目录中查找
-            if not local_path or not local_path.is_file():
+            if not local_path.exists() or not local_path.is_file():
                 local_path = map_to_server_path(href)
             # 其次在服务器目录中查找
-            if not local_path or not local_path.is_file():
+            if not local_path.exists() or not local_path.is_file():
                 mt[key] = f"{mt[key]} not found!"
                 continue
             # 将文件内容内联到元数据中
@@ -201,7 +197,7 @@ def handle(path=""):
     request_path = pathlib.PurePosixPath(path) # 资源请求的路径
     # 先在文档目录中查找文件
     local_path = map_to_document_path(request_path)
-    if local_path: # 找到了对应的本地文件
+    if local_path.exists(): # 找到了对应的本地文件
         if local_path.is_file(): # 普通文件
             return send_file(str(local_path))
         elif local_path.is_dir(): # 对目录发起请求，重定向到该目录下的 index.html
@@ -210,18 +206,17 @@ def handle(path=""):
         else: # 非常规文件
             return "Access Denied", 403
     # 在文档目录中未找到指定文件，但请求的文件类型为 html，返回模板
-    if request_path.suffix == ".html":
+    if local_path.suffix == ".html":
         with (ServerRoot / "index.html").open(mode='r', encoding='utf-8') as file:
             return file.read(), 200, {'Content-Type': 'text/html; charset=utf-8'}
     # 未在文档目录中找到指定文件，但请求的文件后缀为 .html.metadata，尝试生成元数据
-    elif request_path.name.endswith('.html.metadata'):
-        metadata_path = DocumentRoot / request_path
-        html_path = metadata_path.with_suffix('') # 去掉 .metadata 后缀
+    elif local_path.name.endswith('.html.metadata'):
+        html_path = local_path.with_suffix('') # 去掉 .metadata 后缀
         mt = make_metadata(html_path)
         return json.dumps(mt, ensure_ascii=False), 200, {'Content-Type': 'application/ld+json; charset=utf-8'}
     # 在服务器根目录中查找文件
     local_path = map_to_server_path(request_path)
-    if not local_path:
+    if not local_path.exists():
         return "404 Not Found", 404
     elif local_path.is_file():
         return send_file(str(local_path))

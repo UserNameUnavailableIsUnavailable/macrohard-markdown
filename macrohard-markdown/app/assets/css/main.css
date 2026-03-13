@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+ul {
+  padding-left: 2em;
+  list-style: disc;
+}

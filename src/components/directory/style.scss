@@ -17,9 +17,10 @@ a:hover {
 }
 
 a.activated {
-  background: gray;
-  border-radius: 4px;
-  transition: background 0.2s;
+  border: solid 2px var(--el-color-primary); // 激活状态下，显示蓝色边框
+  background-color: rgb(from var(--el-color-primary) r g b / 20%); // 激活状态下，显示淡蓝色背景
+  border-radius: 4px; // 激活状态下，边框圆角
+  transition: background 0.5s;
 }
 
 .expand-toggle-button {
