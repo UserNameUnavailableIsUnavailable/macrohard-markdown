@@ -44,5 +44,14 @@ export type Metadata = {
   favicon?: string | null, // 站点图标
   bibliography?: string | null // 参考文献
   csl?: string | null // 引用样式
+    __reserved__: {
+    // the document path is ambiguous, e.g., www.example.com/foo
+    // it can be either www.example.com/foo.md or www.example.com/foo/index.md, and we have to check the filesystem to determine which one is correct
+    // this will affect how relative links are resolved, e.g.,
+    // if the path resolves to www.example.com/foo.md, then a relative link like ![image](./image.png) will resolve to www.example.com/image.png
+    // if the path resolves to www.example.com/foo/index.md, then the same relative link will resolve to www.example.com/foo/image.png
+    // we store the result of this check in __reserved__.isDirectory so that it can be used later when resolving links
+    isDirectory?: boolean, // the base path of the document, e.g., /foo
+  }
 };
 

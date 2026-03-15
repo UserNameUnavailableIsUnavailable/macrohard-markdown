@@ -37,6 +37,7 @@
   justify-content: space-between;
   gap: 1rem;
   margin: 1rem;
+  width: 100%;
 }
 
 .blog-footer {
@@ -54,11 +55,11 @@
   height: var(--blog-aside-height);
   overflow: auto;
   flex-grow: 1;
-  width: 20vw;
+  width: 20%;
 }
 
 .blog-content {
-  width: 50vw;
+  width: 50%;
   flex-grow: 2;
   position: relative;
   line-height: 150%;

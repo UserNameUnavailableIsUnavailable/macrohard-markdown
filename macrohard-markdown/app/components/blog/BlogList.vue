@@ -6,7 +6,7 @@
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
-import type { Metadata } from '@/scripts/markdown/Metadata';
+import type { Metadata } from '@/scripts/markdown/types';
 import type { SidebarItem } from '@/scripts/markdown/Sidebar';
 import type { Directory, DirectoryItem } from '@/components/directory/Directory';
 import DirectoryContainer from '@/components/directory/DirectoryContainer.vue';

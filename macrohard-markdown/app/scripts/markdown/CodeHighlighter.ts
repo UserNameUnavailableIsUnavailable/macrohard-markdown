@@ -190,10 +190,10 @@ export default class CodeHighlighter {
       })
       .catch(e => {
         console.error(e);
-      })
+      });
   }
 
-  changeTheme(themeName: string) {
+  setTheme(themeName: string) {
     // check if the theme exists in the Themes object, if not, skip
     if (!Themes[themeName]) {
       console.warn(`Theme ${themeName} not found. Skipping theme change.`);

@@ -17,7 +17,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { Metadata } from '@/scripts/markdown/Metadata';
+import type { Metadata } from '@/scripts/markdown/types';
 import InPlaceHtml from '@/components/InPlaceHtml.vue';
 import { DefaultRevealJSParser } from '@/scripts/markdown/Parser';
 import { computed } from 'vue';

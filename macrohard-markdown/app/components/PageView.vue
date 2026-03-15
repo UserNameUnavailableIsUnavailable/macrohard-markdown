@@ -5,26 +5,24 @@
   <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="Loaded = true" />
   <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="Loaded = true" />
   <ClientOnly>
-    <ImageViewer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
-    <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="isDark ? 'dark' : 'default'" :run="Loaded ?? false" />
+    <!-- <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="isDark ? 'dark' : 'default'" :run="Loaded ?? false" /> -->
     <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
-    <CodeHighlighter v-if="cdnRoot" :cdn-root="cdnRoot" :theme="isDark ? 'prism-twilight' : 'prism-default'" :run="Loaded ?? false" />
   </ClientOnly>
 </template>
 
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
-import ImageViewer from '@/components/ImageViewer.vue';
+import installImageViewer from './ImageViewer';
 import { provide, watch, nextTick, computed } from 'vue';
 import ShowLayout from '@/components/show/ShowLayout.vue';
-import type { Metadata } from '@/scripts/markdown/Metadata';
+import type { Metadata } from '@/scripts/markdown/types';
 import { ref } from 'vue';
 import resolveTeleport from '@/scripts/markdown/Teleport';
-import MermaidRenderer from '@/components/MermaidRenderer.vue';
+// import MermaidRenderer from '@/components/MermaidRenderer.vue';
 import MathRenderer from '@/components/MathRenderer.vue';
-import CodeHighlighter from '@/components/CodeHighlighter.vue';
 import MakeTable from '@/scripts/MakeTable';
 import { useDark } from '@vueuse/core';
+import installCodeHighlighter from './CodeHighlighter';
 
 const props = defineProps<{
   metadata: Metadata;
@@ -34,7 +32,7 @@ const Loaded = inject<Ref<boolean>>("Loaded", ref(false)); // whether the app is
 
 const cdnRoot = computed(() => {
   if (!props.metadata?.cdn) {
-    return null;
+    return "/";
   }
   return props.metadata?.cdn.endsWith("/") ? props.metadata.cdn : props.metadata?.cdn + "/" ;
 });
@@ -110,6 +108,19 @@ watch(() => Loaded?.value, newVal => {
     });
   }
 });
+
+if (import.meta.client) {
+  installImageViewer({
+    runnable: Loaded,
+    cdnRoot: cdnRoot.value,
+    element: document.body
+  }); // initialize image viewer on the client side
+  installCodeHighlighter({
+    runnable: Loaded,
+    theme: computed(() => isDark.value ? 'prism-twilight' : 'prism-default'),
+    cdnRoot: cdnRoot.value
+  });
+}
 </script>
 
 <style lang="scss">

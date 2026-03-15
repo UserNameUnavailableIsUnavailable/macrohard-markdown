@@ -93,7 +93,7 @@ import { DefaultHTMLParser, Parser } from '@/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
 import Footer from './BlogFooter.vue';
-import type { Metadata } from '@/scripts/markdown/Metadata';
+import type { Metadata } from '@/scripts/markdown/types';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 import InPlaceHtml from '../InPlaceHtml.vue';
@@ -146,11 +146,6 @@ const displayShiftInToc = ref(false);
 function basicRenderContent() {
   parser.value.parse(content.value);
   contentHtml.value = parser.value.content;
-  if (import.meta.server) {
-    nextTick(() => {
-      emits("loaded"); // on the server side, emit "loaded" immediately after rendering, since there is no need to wait for DOM updates
-    });
-  }
 }
 
 // advanced rendering
@@ -186,12 +181,15 @@ watch(content, () => {
   if (import.meta.server) {
     // render basic stuff on the server side
     basicRenderContent();
-  } else if (!renderedOnServerSide.value) {
-    // on the client side, the basic stuff has not been rendered yet
-    // this happens when metadata updates on the client sid, or SSR is disabled
-    basicRenderContent();
   }
-  advancedRenderContent();
+  if (import.meta.client) {
+    if (!renderedOnServerSide.value) {
+      // if the content has not been rendered on the server side, then render basic stuff first
+      // this happens when SSR is disabled
+      basicRenderContent();
+    }
+    advancedRenderContent();
+  }
 }, { immediate: true }); // won't trigger for the initial content, which has already been rendered on the server side
 
 const footerHtml = computed(() => {
@@ -299,5 +297,5 @@ function numberTitle() {
 </script>
 
 <style lang="scss">
-@use "./style.scss";
+@use "@/assets/styles/blog.scss";
 </style>

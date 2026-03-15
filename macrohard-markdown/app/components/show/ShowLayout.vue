@@ -66,7 +66,7 @@
 <script lang="ts" setup>
 import TitlePage from './ShowTitlePage.vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from "vue";
-import type { Metadata } from "@/scripts/markdown/Metadata";
+import type { Metadata } from "@/scripts/markdown/types";
 // @ts-expect-error this plugin provides no type info
 import Reveal from 'reveal.js/dist/reveal.js';
 // @ts-expect-error this plugin provides no type info
