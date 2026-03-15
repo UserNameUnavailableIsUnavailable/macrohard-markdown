@@ -3,7 +3,9 @@
   transition: 0.3s ease-in-out;
   font-size: var(--main-font-size);
   --blog-header-height: 10vh;
-  --blog-aside-height: 70vh;
+  --blog-aside-height: 75vh;
+  --blog-aside-width: 20%;
+  --blog-content-width: 50%;
   height: inherit;
   overflow: visible;
 }
@@ -36,7 +38,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  margin: 1rem;
+  padding: 1rem;
   width: 100%;
 }
 
@@ -55,11 +57,11 @@
   height: var(--blog-aside-height);
   overflow: auto;
   flex-grow: 1;
-  width: 20%;
+  width: var(--blog-aside-width);
 }
 
 .blog-content {
-  width: 50%;
+  width: var(--blog-content-width);
   flex-grow: 2;
   position: relative;
   line-height: 150%;
@@ -71,24 +73,16 @@
   gap: 1rem;
 }
 
-.shift-in {
-  display: none;
+@media screen and (max-width: 1024px) {
+  .blog {
+    --blog-aside-width: 30%;
+    --blog-content-width: 60%;
+  }
 }
 
-@media screen and (max-width: 1024px) {
-  .shift-in {
-    display: block;
-  }
-  .embed {
-    display: none;
-  }
-  .blog-list,
-  .blog-toc {
-    width: auto;
-    height: auto;
-  }
-  .blog-content {
-    width: 100%;
+@media screen and (max-width: 768px) {
+  .blog {
+    --blog-content-width: 90%;
   }
 }
 

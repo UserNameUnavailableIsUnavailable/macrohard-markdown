@@ -1,8 +1,4 @@
 <template>
-  <Teleport to="head">
-    <title>{{ title }}</title>
-  </Teleport>
-
   <ClientOnly>
     <Teleport to="#__header_left__">
       <a style="color: inherit; text-decoration: none;" v-if="metadata.website?.homepage"
@@ -23,13 +19,17 @@
           <font-awesome-icon style="color: #FFFF99;" v-if="isDark" :icon="faSun" />
           <font-awesome-icon style="color: #C0C0C0;" v-else :icon="faMoon" />
         </UButton>
-        <UButton color="neutral" variant="ghost" class="rounded-full embed" title="Toggle article list."
-          @click="displayList = !displayList"><font-awesome-icon :icon="faBars" /></UButton>
-        <UButton color="neutral" variant="ghost" class="rounded-full embed" title="Toggle table of contents."
-          @click="displayToc = !displayToc"><font-awesome-icon :icon="faSection" /></UButton>
-        <UButton color="neutral" variant="ghost" class="rounded-full shift-in" title="Toggle article list."
-          @click="displayShiftInList = !displayShiftInList"><font-awesome-icon :icon="faBars" /></UButton>
-        <UButton color="neutral" variant="ghost" class="rounded-full shift-in" title="Toggle table of contents."
+
+        <UButton v-if="viewportWidth > 1024" color="neutral" variant="ghost" class="rounded-full"
+          title="Toggle article list." @click="displayList = !displayList"><font-awesome-icon :icon="faListUl" />
+        </UButton>
+        <UButton v-else color="neutral" variant="ghost" class="rounded-full" title="Toggle article list."
+          @click="displayShiftInList = !displayShiftInList"><font-awesome-icon :icon="faListUl" /></UButton>
+
+        <UButton v-if="viewportWidth > 1024" color="neutral" variant="ghost" class="rounded-full"
+          title="Toggle table of contents." @click="displayToc = !displayToc"><font-awesome-icon :icon="faSection" />
+        </UButton>
+        <UButton v-else color="neutral" variant="ghost" class="rounded-full" title="Toggle table of contents."
           @click="displayShiftInToc = !displayShiftInToc"><font-awesome-icon :icon="faSection" /></UButton>
       </UTooltip>
     </Teleport>
@@ -38,12 +38,15 @@
     <div class="blog-container">
       <!-- The content of the article. -->
       <div class="blog-main" style="overflow: visible;">
-        <ClientOnly>
-          <UCard v-show="displayList" class="blog-list embed" v-if="metadata.sidebar">
+        <!-- blog list -->
+        <ClientOnly v-if="metadata.sidebar">
+          <UCard v-show="displayList && viewportWidth > 1024" class="blog-list">
             <blog-list :metadata="metadata" />
           </UCard>
-          <USlideover v-model:open="displayShiftInList" side="left" style="z-index: 2000; --slideover-width: 400px;">
-            <template #content>
+          <USlideover v-show="viewportWidth <= 1024" v-model:open="displayShiftInList" side="left" variant="subtle"
+            style="z-index: 2000;
+          --slideover-width: 400px;">
+            <template #body>
               <div class="blog-list p-4"><blog-list :metadata="metadata" /></div>
             </template>
           </USlideover>
@@ -56,21 +59,23 @@
             If reference-container is defined, then references are placed there;
             otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
             -->
-          <template v-if="Loaded && bibliography && bibliography.length > 0">
+          <template v-if="referenceItems?.length > 0">
             <teleport :to="`#${metadata['reference-container']}`">
-              <InPlaceHtml :html="bibliography.join('')" />
+              <InPlaceHtml :html="referenceItems.join('')" />
             </teleport>
-            <div v-show="false" v-html="bibliography.join('')">
+            <div v-show="false" v-html="referenceItems.join('\n')">
             </div>
           </template>
         </UCard>
 
+        <!-- blog toc -->
         <ClientOnly>
-          <UCard v-if="Loaded" class="blog-toc embed" v-show="displayToc">
+          <UCard v-show="displayToc && viewportWidth > 1024" class="blog-toc">
             <blog-toc v-if="mainEl" :headings="headings" :scroll-container="mainEl" />
           </UCard>
-          <USlideover v-model:open="displayShiftInToc" side="right" style="z-index: 2000; --slideover-width: 400px;">
-            <template #content>
+          <USlideover v-show="viewportWidth <= 1024" v-model:open="displayShiftInToc" side="right" variant="subtle"
+            style="z-index: 2000; --slideover-width: 400px;">
+            <template #body>
               <div class="blog-toc p-4">
                 <blog-toc v-if="mainEl" :headings="headings" :scroll-container="mainEl" />
               </div>
@@ -100,10 +105,9 @@ import InPlaceHtml from '../InPlaceHtml.vue';
 import { ScrutinizeRuby } from '@/assets/scripts/ScrutinizeRuby';
 import { useToggle } from '@vueuse/core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import { faBars, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
+import { faListUl, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
 import { parseHTML } from "linkedom";
 
-const Loaded = inject<Ref<boolean>>("Loaded", ref(false)); // whether the app's content is fully loaded
 // global styles, see @/styles/default.scss
 const renderedOnServerSide = useState("renderedOnServerSide", () => false); // whether the page has been rendered on the server side
 
@@ -119,77 +123,60 @@ const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
 const toggleDark = useToggle(isDark) as (arg: boolean) => void;
 const mainEl = useTemplateRef<HTMLElement>("mainEl");
 const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in the article, used for generating the table of contents and scrollspy
-const content = computed(() => `# ${props.metadata.title}\n${props.metadata.content}`); // Markdown 格式的文章原始内容
 const contentHtml = ref(""); // 解析后的 HTML 内容
-const bibliography = ref<string[]>(); // 参考文献内容
+const referenceItems = ref<string[]>([]); // 文章中的参考文献列表
 const parser = computed(() => { // Markdown 解析器
   return new Parser(props.metadata);
 });
+const title = ref("Untitled");
 
-const title = computed(() => {
-  if (props.metadata.title) {
-    parser.value.parse(props.metadata.title);
+watch(() => props.metadata, (mt) => {
+  // title
+  if (import.meta.server || !renderedOnServerSide.value) {
+    parser.value.parse(mt.title);
     const html = parser.value.content;
     const { document } = parseHTML(html);
-    return document.body.textContent ?? "Untitled";
-  } else {
-    return "Untitled";
+    const titleText = document.body.parentNode?.textContent || "Untitled"; // set document title, fallback to "Untitled" if title is empty
+    title.value = props.metadata.website?.name ? `${titleText} - ${props.metadata.website.name}` : titleText;
+    useHead({
+      title: title.value
+    });
+    // content
+    const content = `# ${props.metadata.title}\n${props.metadata.content}`;
+    parser.value.parse(content);
+    contentHtml.value = parser.value.content;
+    // references
+    const references = parser.value.bibliography;
+    referenceItems.value = references.map(ref => {
+      const { document } = parseHTML(ref.html);
+      const el = document.body.parentNode;
+      if (el) {
+        Object.assign(el, { id: `ref-${ref.id}` }); // set id for reference item, used for linking from citation
+        return document.toString();
+      } else {
+        return ref.html;
+      }
+    });
   }
+  if (import.meta.client) {
+    nextTick(() => {
+      installFootnoteList();
+      installPreviewer();
+      numberTitle();
+      headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
+      console.log("Headings:", headings.value);
+      emits("loaded");
+    });
+  }
+}, {
+  immediate: true
 });
 
+const viewportWidth = ref(114514);
 const displayList = ref(true);
 const displayToc = ref(true);
 const displayShiftInList = ref(false);
 const displayShiftInToc = ref(false);
-
-// basic rendering
-function basicRenderContent() {
-  parser.value.parse(content.value);
-  contentHtml.value = parser.value.content;
-}
-
-// advanced rendering
-function advancedRenderContent() {
-  // deal with references on the client side
-  bibliography.value = parser.value.bibliography.map(ref => {
-    const { document } = parseHTML(ref.html);
-    const csl_entry = document.body.firstChild as HTMLDivElement;
-    csl_entry.id = `ref-${ref.id}`;
-    return csl_entry.outerHTML;
-  }); // 更新参考文献内容
-  console.debug("Bibliography:", bibliography.value);
-  if (props.metadata["reference-container"]) {
-    nextTick(() => { // 若定义了锚点位置，则更新引用链接
-      mainEl.value?.querySelectorAll("a.citation").forEach(el => {
-        const a = el as HTMLAnchorElement;
-        a.setAttribute("href", `#${props.metadata['reference-container']}`);
-      });
-    });
-  }
-  nextTick(() => { // 等待内容渲染完成后，进行后续处理
-    installFootnoteList();
-    installPreviewer();
-    numberTitle();
-    headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
-    console.log("Headings:", headings.value);
-    emits("loaded");
-  });
-}
-
-// subsequent updates are handled completely on the client side
-watch(content, () => {
-  if (import.meta.server) {
-    // render basic stuff on the server side
-    basicRenderContent();
-  } else {
-    if (!renderedOnServerSide.value) {
-      // if the content has not been rendered on the server side, then render basic stuff first
-      // this happens when SSR is disabled
-      basicRenderContent();
-    }
-    advancedRenderContent();
-  }
-}, { immediate: true }); // won't trigger for the initial content, which has already been rendered on the server side
 
 const footerHtml = computed(() => {
   if (!props.metadata.footer) return null;
@@ -293,6 +280,19 @@ function numberTitle() {
     });
   }
 }
+
+function onResize() {
+  viewportWidth.value = window.innerWidth;
+}
+
+onMounted(() => {
+  addEventListener("resize", onResize);
+  onResize(); // set initial viewport width
+});
+
+onUnmounted(() => {
+  removeEventListener("resize", onResize);
+});
 </script>
 
 <style lang="scss">

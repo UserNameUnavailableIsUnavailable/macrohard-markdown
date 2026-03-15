@@ -72,7 +72,12 @@ export class Parser {
         .use(MarkdownInlineCodeHandler) // 内联代码块
         .use(MarkdownBlockQuoteHandler) // 引用块
         .use(MarkdownFootnote) // 生成脚注
-        .use(MarkdownAnchor, { permalink: true, permalinkBefore: false, permalinkSymbol: '§' }) // 锚点
+        .use(MarkdownAnchor, {
+          permalink: MarkdownAnchor.permalink.ariaHidden({
+            placement: "after",
+            symbol: '§'
+          })
+        }) // 锚点
         .use(MarkdownGridtables) // 支持 gridtables 表格
         .use(ToCGenerator)
         .use(

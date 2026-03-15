@@ -2,11 +2,6 @@
   <!-- 当前项 -->
   <li>
     <div class="item">
-      <!-- <a
-        class="chevron"
-        :class="{ expanded: expanded, hidden: !chevronVisible }" @click="onClickChevron"
-      >
-      </a> -->
       <span class="dir-icon" @click="toggleExpand()">
         <UIcon v-if="isDirectory && !expanded" name="i-heroicons-folder" class="expand-toggle-button" />
         <UIcon v-else-if="isDirectory && expanded" name="i-heroicons-folder-open" class="expand-toggle-button" />
@@ -58,9 +53,23 @@ const toggleExpand = () => {
 
 const activated = computed(
   () => {
-    const href = decodeURIComponent(window.location.pathname); // 解码地址栏路径，正确处理包含空格等特殊字符的路径
-    const ret = props.item.href === href; // 如果锚点指向的路径与地址栏的路径相等，则设置为激活
-    return ret;
+
+    const standardize = (href: string) => {
+      // remove .html extension, index suffix, and trailing slash
+      if (href.endsWith('.html')) {
+        href = href.slice(0, -5);
+      }
+      if (href.endsWith('/index')) {
+        href = href.slice(0, -6);
+      }
+      if (href.endsWith('/')) {
+        href = href.slice(0, -1);
+      }
+      return href;
+    };
+    const itemHref = props.item.href;
+    const currentHref = decodeURIComponent(window.location.pathname);
+    return standardize(itemHref) === standardize(currentHref);
   }
 );
 

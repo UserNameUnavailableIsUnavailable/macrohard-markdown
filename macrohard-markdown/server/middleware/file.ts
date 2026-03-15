@@ -1,7 +1,7 @@
 import { defineEventHandler, getRequestURL, setResponseHeader } from "h3";
 import type { H3Event } from "h3";
 import { promises as fs } from "fs";
-import path from "path";
+import Path from "path";
 import YAML from "js-yaml";
 import mime from "mime";
 import { resolve } from "path"; // Used in generateMetadata
@@ -11,16 +11,15 @@ const SERVER_ROOT = process.env.SERVER_ROOT || `${process.cwd()}/public`;
 const DOCUMENT_ROOT = process.env.DOCUMENT_ROOT || "C:\\Users\\Silver\\Develop\\macrohard-blog";
 
 const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon", "back"];
+const inlineFields = ["csl", "bibliography", "footer"]; // we need to read the path specified in these fields and replace them with the actual content, because they are meant to be included inline in the HTML, not as links
 
 export default defineEventHandler(async (event) => {
   const url = getRequestURL(event);
   if (url.pathname.endsWith(".metadata.json")) {
     // Decode URI component to handle spaces and special chars
     const rawPath = decodeURIComponent(url.pathname.slice(0, -14)); // Remove .metadata.json
-
     // Ensure path is relative to DOCUMENT_ROOT by stripping leading slash
     const relativePath = rawPath.startsWith("/") ? rawPath.slice(1) : rawPath;
-
     // Resolve full path
     const fullPath = resolve(DOCUMENT_ROOT, relativePath);
 
@@ -77,7 +76,7 @@ function absolutizeHref(obj: unknown, posixRelativeDirectoryInDocumentRoot: stri
         if (val.startsWith("/")) continue; // absolute path starting with /
         if (/^[a-zA-Z]+:/.test(val)) continue; // absolute URL starting with protocol
         // Use posix for URL paths
-        const absolute_href = `/${path.posix.join(posixRelativeDirectoryInDocumentRoot, val)}`;
+        const absolute_href = `/${Path.posix.join(posixRelativeDirectoryInDocumentRoot, val)}`;
         (obj as Record<string, string | null>)[key] = absolute_href;
       } else if (typeof val === "object" || Array.isArray(val)) {
         absolutizeHref(val, posixRelativeDirectoryInDocumentRoot);
@@ -103,26 +102,24 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
     },
     cdn: "",
   };
-  let containingDirectory = path.dirname(localAbsolutePath); // the containing directory
-  let markdownBaseName = path.basename(localAbsolutePath); // the base name without extension
-
+  let containingDirectory = Path.dirname(localAbsolutePath); // the containing directory
+  let markdownBaseName = Path.basename(localAbsolutePath); // the base name without extension
   if (await isDirectory(localAbsolutePath)) {
     containingDirectory = localAbsolutePath; // if the path itself is a directory, use it directly
     markdownBaseName = "index"; // default to index for directory
     mt.__reserved__.isDirectory = true;
   }
-
-  const parts = path.relative(DOCUMENT_ROOT, containingDirectory) // get path relative to document root
-                .split(path.sep).reverse(); // make it a stack
+  const parts = Path.relative(DOCUMENT_ROOT, containingDirectory) // get path relative to document root
+                .split(Path.sep).reverse(); // make it a stack
   parts.push(""); // add root as empty string
 
   let localAbsoluteCurrentDirectory = DOCUMENT_ROOT; // current directory starts from document root
   let posixRelativeCurrentDir = ""; // relative path from document root to current directory, used for absolutizing hrefs in metadata
   while (parts.length > 0) {
     const part = parts.pop();
-    localAbsoluteCurrentDirectory = path.join(localAbsoluteCurrentDirectory, part ?? ""); // build path from root to current directory
-    posixRelativeCurrentDir = path.posix.join(posixRelativeCurrentDir, part ?? ""); // build relative path from root to current directory
-    const metadataPath = path.join(localAbsoluteCurrentDirectory, "metadata.yml");
+    localAbsoluteCurrentDirectory = Path.join(localAbsoluteCurrentDirectory, part ?? ""); // build path from root to current directory
+    posixRelativeCurrentDir = Path.posix.join(posixRelativeCurrentDir, part ?? ""); // build relative path from root to current directory
+    const metadataPath = Path.join(localAbsoluteCurrentDirectory, "metadata.yml");
     const metadataContent = await resolveTextFile(metadataPath);
     if (metadataContent) {
       try {
@@ -159,36 +156,19 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
     }
   }
 
-  if (mt.csl) {
-    let cslPath = mt.csl;
-    if (path.isAbsolute(cslPath)) {
-      cslPath = path.normalize(path.join(DOCUMENT_ROOT, mt.csl));
-    } else {
-      cslPath = path.join(containingDirectory, mt.csl);
-    }
-    if (await isFile(cslPath)) {
-      const csl = await resolveTextFile(cslPath);
-      mt.csl = csl;
-    } else {
-      mt.csl = null;
-    }
-  }
-
-  if (mt.bibliography) {
-    let bibliographyPath = mt.bibliography;
-    if (path.isAbsolute(bibliographyPath)) {
-      bibliographyPath = path.normalize(path.join(DOCUMENT_ROOT, mt.bibliography));
-    } else {
-      bibliographyPath = path.join(containingDirectory, mt.bibliography);
-    }
-    if (await isFile(bibliographyPath)) {
-      const bibliography = await resolveTextFile(bibliographyPath);
-      mt.bibliography = bibliography;
-    } else {
-      mt.bibliography = null;
+  // resolve inline fields (like bibliography) to actual content
+  for (const field of inlineFields) {
+    const path = (mt as Record<string, unknown>)[field];
+    if (typeof path === "string") { // path are already absolutized
+      const localPath = Path.join(DOCUMENT_ROOT, path.startsWith('/') ? path.slice(1) : path);
+      const raw = await resolveTextFile(localPath);
+      if (raw !== null) {
+        (mt as Record<string, unknown>)[field] = raw; // replace path with actual content
+      } else {
+        (mt as Record<string, unknown>)[field] = null; // if file not found, set to null
+      }
     }
   }
-
   return mt;
 }
 
@@ -222,9 +202,9 @@ async function resolveTextFile(pathStr: string): Promise<string | null> {
 async function resolveMarkdownFile(dir: string, name: string): Promise<string | null> {
   const suffixes = [".rmd", ".qmd", ".md", ".markdown"];
   for (const suffix of suffixes) {
-    const markdownPath = path.join(dir, `${name}${suffix}`);
+    const markdownPath = Path.join(dir, `${name}${suffix}`);
     // Use path.resolve here too if needed, but path.join is usually enough if dir is absolute
-    const filePath = path.resolve(DOCUMENT_ROOT, markdownPath);
+    const filePath = Path.resolve(DOCUMENT_ROOT, markdownPath);
     const content = await resolveTextFile(filePath);
     if (content !== null) {
       return content;

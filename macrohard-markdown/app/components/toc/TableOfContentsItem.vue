@@ -58,8 +58,8 @@ a:hover {
 }
 
 a.activated {
-  border-left: solid 4px var(--ui-primary); // 激活状态下，显示蓝色边框
-  background-color: color-mix(in srgb, var(--ui-primary) 20%, transparent); // 激活状态下，显示淡蓝色背景
+  border-left: solid 4px var(--ui-primary);
+  background-color: color-mix(in srgb, var(--ui-primary) 20%, transparent);
   transition: background 0.5s;
 }
 </style>

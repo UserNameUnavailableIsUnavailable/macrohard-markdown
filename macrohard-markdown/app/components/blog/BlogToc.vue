@@ -26,56 +26,26 @@ const toc = computed(() => {
     };
     tocItems.push(item);
   });
+  updateActiveHeading();
   return tocItems;
 });
 
 const activatedIndices = ref<number[]>([]);
-let rafId: number | null = null;
-
-function getScrollMetrics() {
-  if (scrollTarget && scrollTarget !== window) {
-    const container = scrollTarget as HTMLElement;
-    return {
-      scrollTop: container.scrollTop,
-      containerTop: container.getBoundingClientRect().top
-    };
-  }
-  return {
-    scrollTop: window.scrollY,
-    containerTop: 0
-  };
-}
 
 function updateActiveHeading() {
-  if (!props.headings || props.headings.length === 0) {
-    activatedIndices.value = [];
-    return;
-  }
-  // for each heading, check if its containing section is currently within the scroll viewport
-  const { scrollTop } = getScrollMetrics();
-  const viewportHeight = props.scrollContainer.clientHeight;
-  const scrollBottom = scrollTop + viewportHeight;
-  const newActivatedIndices: number[] = [];
-  props.headings.forEach((heading, index) => {
-    const bbox = heading.getBoundingClientRect();
-    const headingTop = bbox.top + scrollTop;
-    if (headingTop < scrollBottom) { // the heading is already scrolled past the bottom of the viewport
-      // Mark this heading as activated
+  const scrolledDistance = window.scrollY;
+  const viewportHeight = window.innerHeight;
+  const viewportScrollPos = scrolledDistance + viewportHeight; // viewport's bottom scroll position
+  const newActivatedIndices = new Array<number>();
+  props.headings.forEach(h => {
+    const bbox = h.getBoundingClientRect();
+    const bottomScrollPos = scrolledDistance + bbox.bottom; // heading's bottom scroll position
+    if (bottomScrollPos <= viewportScrollPos) {
+      const index = props.headings.indexOf(h);
       newActivatedIndices.push(index);
     }
   });
   activatedIndices.value = newActivatedIndices;
-}
-
-function onScroll() {
-  // if (rafId !== null) {
-  //   cancelAnimationFrame(rafId);
-  // }
-  // rafId = requestAnimationFrame(() => {
-  //   rafId = null;
-  //   updateActiveHeading();
-  // });
-  updateActiveHeading();
 }
 
 function findScrollAncestor(el: Element | null): Element | Window {
@@ -94,11 +64,10 @@ let scrollTarget: Element | Window | null = null; // 当前监听滚动事件的
 
 function bindScrollTarget(nextTarget: Element | Window | null) {
   if (scrollTarget) {
-    scrollTarget.removeEventListener('scroll', onScroll);
+    scrollTarget.removeEventListener('scroll', updateActiveHeading);
   }
   if (nextTarget) {
-    nextTarget.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    nextTarget.addEventListener('scroll', updateActiveHeading, { passive: true });
   }
   scrollTarget = nextTarget;
 }
@@ -112,10 +81,15 @@ watch(() => props.scrollContainer, (newContainer) => {
   }
 }, { immediate: true });
 
-onUnmounted(() => {
-  bindScrollTarget(null);
+onMounted(() => {
+  // if window is resize, we need to update the active heading as well, because the viewport height changes
+  window.addEventListener('resize', updateActiveHeading);
 });
 
+onUnmounted(() => {
+  window.removeEventListener('resize', updateActiveHeading);
+  bindScrollTarget(null);
+});
 </script>
 
 <style>
