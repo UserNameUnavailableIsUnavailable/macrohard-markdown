@@ -97,24 +97,9 @@ function propertyHandler() {
   resolveTeleport();
 };
 
-watch(() => Loaded?.value, newVal => {
-  if (newVal) {
-    nextTick(() => {
-      propertyHandler();
-    });
-  }
-});
-
 if (import.meta.client) {
   const imageViewer = new ImageViewer({
     cdnRoot: `${cdnRoot.value}viewerjs/`
-  });
-  watch(() => props.metadata, () => {
-    nextTick(() => {
-      imageViewer.install(document.body); // re-initialize image viewer on the entire document body after metadata changes, which may indicate new content has been loaded
-    });
-  }, {
-    immediate: true
   });
   const mathJaxRenderer = new MathJaxRenderer({
     cdnBase: `${cdnRoot.value}mathjax/`,
@@ -122,19 +107,15 @@ if (import.meta.client) {
     blockIndicator: [["$$", "$$"], ["\\[", "\\]"]],
     processEscapes: true
   });
-  watch(() => props.metadata, () => {
-    nextTick(() => {
-      mathJaxRenderer.typeset(); // re-render math in the entire document body after metadata changes, which may indicate new content has been loaded
-    });
-  }, {
-    immediate: true
-  });
   const codeHighlighter = new CodeHighlighter({
     cdnRoot: `${cdnRoot.value}prismjs/`,
     theme: isDark.value ? 'prism-twilight' : 'prism-default'
   });
   watch(() => props.metadata, () => {
-    nextTick(() => { // wait for DOM updates after metadata changes before applying syntax highlighting
+    nextTick(() => {
+      propertyHandler(); // apply property handling after metadata changes, which may indicate new content has been loaded
+      imageViewer.install(document.body); // re-initialize image viewer on the entire document body after metadata changes, which may indicate new content has been loaded
+      mathJaxRenderer.typeset(); // re-render math in the entire document body after metadata changes, which may indicate new content has been loaded
       codeHighlighter.keepCompatibilityWithRmd(); // apply R Markdown compatibility adjustments to the newly loaded content
       codeHighlighter.highlightAll(); // highlight code blocks after metadata changes, which may indicate new content has been loaded
     });

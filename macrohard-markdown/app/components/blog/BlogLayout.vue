@@ -20,13 +20,13 @@
           <font-awesome-icon style="color: #C0C0C0;" v-else :icon="faMoon" />
         </UButton>
 
-        <UButton v-if="viewportWidth > 1024" color="neutral" variant="ghost" class="rounded-full"
+        <UButton v-if="viewportWidth > 1280" color="neutral" variant="ghost" class="rounded-full"
           title="Toggle article list." @click="displayList = !displayList"><font-awesome-icon :icon="faListUl" />
         </UButton>
         <UButton v-else color="neutral" variant="ghost" class="rounded-full" title="Toggle article list."
           @click="displayShiftInList = !displayShiftInList"><font-awesome-icon :icon="faListUl" /></UButton>
 
-        <UButton v-if="viewportWidth > 1024" color="neutral" variant="ghost" class="rounded-full"
+        <UButton v-if="viewportWidth > 1280" color="neutral" variant="ghost" class="rounded-full"
           title="Toggle table of contents." @click="displayToc = !displayToc"><font-awesome-icon :icon="faSection" />
         </UButton>
         <UButton v-else color="neutral" variant="ghost" class="rounded-full" title="Toggle table of contents."
@@ -40,10 +40,10 @@
       <div class="blog-main" style="overflow: visible;">
         <!-- blog list -->
         <ClientOnly v-if="metadata.sidebar">
-          <UCard v-show="displayList && viewportWidth > 1024" class="blog-list">
+          <UCard v-show="displayList && viewportWidth > 1280" class="blog-list" variant="outline">
             <blog-list :metadata="metadata" />
           </UCard>
-          <USlideover v-show="viewportWidth <= 1024" v-model:open="displayShiftInList" side="left" variant="subtle"
+          <USlideover v-show="viewportWidth <= 1280" v-model:open="displayShiftInList" side="left" variant="subtle"
             style="z-index: 2000;
           --slideover-width: 400px;">
             <template #body>
@@ -52,7 +52,7 @@
           </USlideover>
         </ClientOnly>
 
-        <UCard class="blog-content">
+        <UCard class="blog-content" variant="outline">
           <div v-html="contentHtml" ref="mainEl"></div>
           <!--
             The references of the article.
@@ -70,10 +70,10 @@
 
         <!-- blog toc -->
         <ClientOnly>
-          <UCard v-show="displayToc && viewportWidth > 1024" class="blog-toc">
+          <UCard v-show="displayToc && viewportWidth > 1280" class="blog-toc" variant="outline">
             <blog-toc v-if="mainEl" :headings="headings" :scroll-container="mainEl" />
           </UCard>
-          <USlideover v-show="viewportWidth <= 1024" v-model:open="displayShiftInToc" side="right" variant="subtle"
+          <USlideover v-show="viewportWidth <= 1280" v-model:open="displayShiftInToc" side="right" variant="subtle"
             style="z-index: 2000; --slideover-width: 400px;">
             <template #body>
               <div class="blog-toc p-4">
