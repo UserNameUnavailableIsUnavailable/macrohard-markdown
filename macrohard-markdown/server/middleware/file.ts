@@ -5,7 +5,7 @@ import path from "path";
 import YAML from "js-yaml";
 import mime from "mime";
 import { resolve } from "path"; // Used in generateMetadata
-import type { Metadata } from "@/scripts/markdown/types";
+import type { Metadata } from "@/assets/scripts/markdown/types";
 
 const SERVER_ROOT = process.env.SERVER_ROOT || `${process.cwd()}/public`;
 const DOCUMENT_ROOT = process.env.DOCUMENT_ROOT || "C:\\Users\\Silver\\Develop\\macrohard-blog";

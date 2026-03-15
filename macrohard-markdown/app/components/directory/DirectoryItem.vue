@@ -31,7 +31,7 @@
 <script lang="ts" setup>
 import { computed, ref, watch } from 'vue';
 import type { DirectoryItem } from './Directory';
-import { Parser } from '@/scripts/markdown/Parser';
+import { Parser } from '@/assets/scripts/markdown/Parser';
 
 const props = defineProps<{
   item: DirectoryItem

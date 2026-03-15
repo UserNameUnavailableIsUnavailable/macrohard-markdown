@@ -4,25 +4,21 @@
   </teleport>
   <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="Loaded = true" />
   <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="Loaded = true" />
-  <ClientOnly>
-    <!-- <MermaidRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :theme="isDark ? 'dark' : 'default'" :run="Loaded ?? false" /> -->
-    <MathRenderer v-if="cdnRoot" :cdn-root="cdnRoot" :run="Loaded ?? false" />
-  </ClientOnly>
 </template>
 
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
-import installImageViewer from './ImageViewer';
 import { provide, watch, nextTick, computed } from 'vue';
 import ShowLayout from '@/components/show/ShowLayout.vue';
-import type { Metadata } from '@/scripts/markdown/types';
+import type { Metadata } from '@/assets/scripts/markdown/types';
 import { ref } from 'vue';
-import resolveTeleport from '@/scripts/markdown/Teleport';
+import resolveTeleport from '@/assets/scripts/markdown/Teleport';
 // import MermaidRenderer from '@/components/MermaidRenderer.vue';
-import MathRenderer from '@/components/MathRenderer.vue';
-import MakeTable from '@/scripts/MakeTable';
+import MakeTable from '@/assets/scripts/MakeTable';
 import { useDark } from '@vueuse/core';
-import installCodeHighlighter from './CodeHighlighter';
+import CodeHighlighter from '@/assets/scripts/PrismCodeHighlighter';
+import ImageViewer from '~/assets/scripts/ImageViewer';
+import MathJaxRenderer from '~/assets/scripts/MathJax';
 
 const props = defineProps<{
   metadata: Metadata;
@@ -110,19 +106,51 @@ watch(() => Loaded?.value, newVal => {
 });
 
 if (import.meta.client) {
-  installImageViewer({
-    runnable: Loaded,
-    cdnRoot: cdnRoot.value,
-    element: document.body
-  }); // initialize image viewer on the client side
-  installCodeHighlighter({
-    runnable: Loaded,
-    theme: computed(() => isDark.value ? 'prism-twilight' : 'prism-default'),
-    cdnRoot: cdnRoot.value
+  const imageViewer = new ImageViewer({
+    cdnRoot: `${cdnRoot.value}viewerjs/`
+  });
+  watch(() => props.metadata, () => {
+    nextTick(() => {
+      imageViewer.install(document.body); // re-initialize image viewer on the entire document body after metadata changes, which may indicate new content has been loaded
+    });
+  }, {
+    immediate: true
+  });
+  const mathJaxRenderer = new MathJaxRenderer({
+    cdnBase: `${cdnRoot.value}mathjax/`,
+    inlineIndicator: [["$", "$"], ["\\(", "\\)"]],
+    blockIndicator: [["$$", "$$"], ["\\[", "\\]"]],
+    processEscapes: true
+  });
+  watch(() => props.metadata, () => {
+    nextTick(() => {
+      mathJaxRenderer.typeset(); // re-render math in the entire document body after metadata changes, which may indicate new content has been loaded
+    });
+  }, {
+    immediate: true
+  });
+  const codeHighlighter = new CodeHighlighter({
+    cdnRoot: `${cdnRoot.value}prismjs/`,
+    theme: isDark.value ? 'prism-twilight' : 'prism-default'
+  });
+  watch(() => props.metadata, () => {
+    nextTick(() => { // wait for DOM updates after metadata changes before applying syntax highlighting
+      codeHighlighter.keepCompatibilityWithRmd(); // apply R Markdown compatibility adjustments to the newly loaded content
+      codeHighlighter.highlightAll(); // highlight code blocks after metadata changes, which may indicate new content has been loaded
+    });
+  }, {
+    immediate: true
+  });
+  watch(isDark, (newIsDark) => {
+    const newTheme = newIsDark ? 'prism-twilight' : 'prism-default';
+    codeHighlighter.setTheme(newTheme);
+    nextTick(() => {
+      codeHighlighter.highlightAll(); // re-apply syntax highlighting after theme change to ensure styles are updated
+    });
   });
 }
 </script>
 
 <style lang="scss">
-@use "@/styles/default.scss";
+@use "@/assets/styles/default.scss";
 </style>

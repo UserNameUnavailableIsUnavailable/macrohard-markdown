@@ -1,0 +1,146 @@
+declare global {
+  interface Window {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    Prism: any;
+  }
+}
+
+const Themes: Record<string, string> = {
+  "prism-default": "themes/prism.min.css",
+  "prism-coy": "themes/prism-coy.min.css",
+  "prism-dark": "themes/prism-dark.min.css",
+  "prism-funky": "themes/prism-funky.min.css",
+  "prism-okaidia": "themes/prism-okaidia.min.css",
+  "prism-solarizedlight": "themes/prism-solarizedlight.min.css",
+  "prism-tomorrow": "themes/prism-tomorrow.min.css",
+  "prism-twilight": "themes/prism-twilight.min.css",
+};
+
+const coreScript = "components/prism-core.min.js"; // must be loaded before other plugins
+const otherScripts = [
+  "plugins/toolbar/prism-toolbar.min.js",
+  "plugins/copy-to-clipboard/prism-copy-to-clipboard.min.js",
+  "plugins/show-language/prism-show-language.min.js",
+  "plugins/line-numbers/prism-line-numbers.min.js",
+  "plugins/line-highlight/prism-line-highlight.min.js",
+  "plugins/autoloader/prism-autoloader.min.js",
+  "plugins/inline-color/prism-inline-color.min.js",
+];
+const stylesheets = [
+  "plugins/toolbar/prism-toolbar.min.css",
+  "plugins/line-numbers/prism-line-numbers.min.css",
+  "plugins/line-highlight/prism-line-highlight.min.css",
+  "plugins/inline-color/prism-inline-color.min.css",
+];
+
+export default class CodeHighlighter {
+  private cdnRoot_: string;
+  private promises_: Promise<void>[] = [];
+  private themeElement: HTMLLinkElement;
+  constructor(options: { cdnRoot: string; theme?: string }) {
+    this.cdnRoot_ = options.cdnRoot.endsWith("/") ? options.cdnRoot : options.cdnRoot + "/";
+    this.cdnRoot_ = `${this.cdnRoot_}`; // all Prism resources are expected to be under the "prism/" subdirectory of the provided CDN root
+    const theme = options.theme || "prism-default";
+    if (!(theme in Themes)) {
+      throw new Error(`Unknown theme: ${theme}`);
+    }
+    const corePromise = new Promise<void>((resolve, reject) => {
+      const scriptEl = document.createElement("script");
+      scriptEl.src = `${this.cdnRoot_}${coreScript}`;
+      scriptEl.async = true;
+      scriptEl.setAttribute("data-manual", ""); // prevent Prism from auto-highlighting before we're ready
+      scriptEl.onload = () => {
+        resolve();
+      }
+      scriptEl.onerror = () => {
+        reject(new Error(`Failed to load Prism core script from ${this.cdnRoot_}${coreScript}`));
+      };
+      document.body.appendChild(scriptEl);
+    });
+    this.promises_.push(corePromise);
+    otherScripts.forEach((script) => {
+      const promise = new Promise<void>((resolve, reject) => {
+        // wait for core script to load before loading plugins to ensure correct execution order
+        corePromise.then(() => {
+          const scriptEl = document.createElement("script");
+          scriptEl.src = `${this.cdnRoot_}${script}`;
+          scriptEl.async = true;
+          scriptEl.onload = () => {
+            resolve();
+          }
+          scriptEl.onerror = () =>
+            reject(new Error(`Failed to load Prism plugin script from ${this.cdnRoot_}${script}`));
+          document.body.appendChild(scriptEl);
+        });
+      });
+      this.promises_.push(promise);
+    });
+    // we could load stylesheets in parallel
+    // stylesheets do not cause errors and will take effect once loaded, so we don't need to track their loading status
+    const themeLinkEl = document.createElement("link");
+    themeLinkEl.rel = "stylesheet";
+    themeLinkEl.href = `${this.cdnRoot_}${Themes[theme]}`;
+    document.head.appendChild(themeLinkEl);
+    this.themeElement = themeLinkEl;
+    stylesheets.forEach((stylesheet) => {
+      const linkEl = document.createElement("link");
+      linkEl.rel = "stylesheet";
+      linkEl.href = `${this.cdnRoot_}${stylesheet}`;
+      document.head.appendChild(linkEl);
+    });
+  }
+  /**
+   * 高亮指定元素。
+   * @param e 元素
+   */
+  highlight(e: Element) {
+    Promise.all(this.promises_)
+      .then(() => {
+        window.Prism.highlightElement(e);
+      });
+  }
+  /**
+   * 高亮所有元素。
+   * @param e 开始高亮的根元素，若缺省则默认为 `document.body`。
+   */
+  highlightAll(e?: Element) {
+    Promise.all(this.promises_)
+      .then(() => {
+        if (e) {
+          window.Prism.highlightAllUnder(e);
+        } else {
+          window.Prism.highlightAll();
+        }
+      })
+      .catch(e => {
+        console.error(e);
+      });
+  }
+  /**
+   * 保持与 R Markdown 兼容性。
+   */
+  keepCompatibilityWithRmd() {
+    // R Markdown 中使用 code-line-numbers="true" 来显示代码行号
+    // 使用 code-line-numbers="1-2,3,4,5" 来高亮指定行
+    document.querySelectorAll("pre > code").forEach(e => {
+      const code_line_numbers = e.getAttribute("code-line-numbers")?.trim() ?? "";
+      if (code_line_numbers === "true") {
+        (e.parentNode as HTMLPreElement).classList.add("line-numbers");
+      } else if (code_line_numbers?.match(/^(?:\d+(?:-\d+)?)(?:,\d+(?:-\d+)?)*$/)) { // 匹配高亮指定行的模式串
+        (e.parentNode as HTMLPreElement).classList.add("line-numbers");
+        (e.parentNode as HTMLPreElement).setAttribute("data-line", code_line_numbers);
+      }
+    });
+  }
+  /**
+   * 切换主题。
+   * @param theme 主题名称，必须是 Themes 中定义的主题之一
+   * @description 切换主题后，需要按需重新高亮。
+   */
+  setTheme(theme: string) {
+    if (!(theme in Themes)) {
+      throw new Error(`Unknown theme: ${theme}`);
+    }
+    this.themeElement.href = `${this.cdnRoot_}${Themes[theme]}`;
+  }
+}

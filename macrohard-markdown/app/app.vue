@@ -1,5 +1,5 @@
 <template>
-  <UApp>
+  <UApp v-cloak>
     <UHeader v-show="headerEnabled" id="__header__">
       <template #title>
         <div id="__header_title__"></div>
@@ -24,7 +24,7 @@
 </template>
 
 <script lang="ts" setup>
-import type { Metadata } from '@/scripts/markdown/types';
+import type { Metadata } from '@/assets/scripts/markdown/types';
 
 const renderedOnServerSide = useState("renderedOnServerSide", () => import.meta.server); // track if this is the first load of the app
 const Loaded = ref(false); // whether the app is fully loaded
@@ -101,7 +101,3 @@ function rebase(href: string) {
   baseEl.setAttribute('href', href);
 }
 </script>
-
-<style lang="scss">
-@use "@/styles/default.scss";
-</style>

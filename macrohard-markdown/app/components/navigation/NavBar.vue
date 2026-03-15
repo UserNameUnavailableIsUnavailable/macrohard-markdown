@@ -6,6 +6,6 @@
 
 <script lang="ts" setup>
 const props = defineProps<{
-  navigation: import('@/scripts/Navigation').Navigation
+  navigation: import('@/assets/scripts/Navigation').Navigation
 }>();
 </script>

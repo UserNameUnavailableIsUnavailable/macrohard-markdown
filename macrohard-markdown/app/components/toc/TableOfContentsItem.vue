@@ -12,7 +12,7 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import type { TableOfContentsItem } from './TableOfContents';
-import { Parser } from '@/scripts/markdown/Parser';
+import { Parser } from '@/assets/scripts/markdown/Parser';
 
 const props = defineProps<{
   scrollContainer: Element;

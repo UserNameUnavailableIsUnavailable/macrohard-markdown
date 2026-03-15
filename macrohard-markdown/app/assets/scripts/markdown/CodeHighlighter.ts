@@ -168,7 +168,7 @@ export default class CodeHighlighter {
    * 高亮指定元素。
    * @param e 元素
    */
-  async highlight(e: Element) {
+  highlight(e: Element) {
     Promise.all(this.promises_)
       .then(() => {
         window.Prism.highlightElement(e);
@@ -178,15 +178,14 @@ export default class CodeHighlighter {
    * 高亮所有元素。
    * @param e 开始高亮的根元素，若缺省则默认为 `document.body`。
    */
-  async highlight_all(e?: Element) {
-    if (!e) {
-      e = document.body;
-    }
+  highlight_all(e?: Element) {
     Promise.all(this.promises_)
       .then(() => {
-        e.querySelectorAll("code[class*=language-]").forEach((code_block) => {
-          window.Prism.highlightElement(code_block);
-        });
+        if (e) {
+          window.Prism.highlightAllUnder(e);
+        } else {
+          window.Prism.highlightAll();
+        }
       })
       .catch(e => {
         console.error(e);

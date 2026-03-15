@@ -1,16 +1,16 @@
 import MarkdownIt from 'markdown-it';
 import MarkdownAttrs from "markdown-it-attrs"
 import MarkdownAnchor from "markdown-it-anchor";
-import MarkdownFootnote from "@/scripts/markdown/Footnote";
-import MarkdownSectionize from "@/scripts/markdown/Sectionize";
-import MarkdownAccomodateFigure from "@/scripts/markdown/AccomodateFigure";
+import MarkdownFootnote from "@/assets/scripts/markdown/Footnote";
+import MarkdownSectionize from "@/assets/scripts/markdown/Sectionize";
+import MarkdownAccomodateFigure from "@/assets/scripts/markdown/AccomodateFigure";
 import MarkdownContainer from "markdown-it-container";
 import MarkdownGridtables from "markdown-it-gridtables";
-import * as CustomContainer from '@/scripts/markdown/CustomContainer';
+import * as CustomContainer from '@/assets/scripts/markdown/CustomContainer';
 import MarkdownInlineCodeHandler from "./InlineCodeHandler";
 import MarkdownBlockQuoteHandler from "./BlockQuoteHandler";
-import MathHandler from '@/scripts/markdown/MathHandler';
-import ToCGenerator from "@/scripts/markdown/TocGenerator";
+import MathHandler from '@/assets/scripts/markdown/MathHandler';
+import ToCGenerator from "@/assets/scripts/markdown/TocGenerator";
 // @ts-expect-error external
 import MarkdownSub from "markdown-it-sub";
 // @ts-expect-error external
@@ -19,10 +19,10 @@ import MarkdownSup from "markdown-it-sup";
 import MarkdownUnderline from "markdown-it-underline";
 // @ts-expect-error external
 import MarkdownBracketedSpans from "markdown-it-bracketed-spans";
-import MarkdownBibliography from "@/scripts/markdown/Citations";
+import MarkdownBibliography from "@/assets/scripts/markdown/Citations";
 import SmartTable from "./SmartTable";
 import type { SidebarItem } from "./Sidebar";
-import Phonetic from "@/scripts/markdown/Phonetic";
+import Phonetic from "@/assets/scripts/markdown/Phonetic";
 
 export class ParseResult {
   main_content: string = "";

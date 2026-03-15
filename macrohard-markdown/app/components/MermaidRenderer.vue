@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { MermaidRenderer } from '@/scripts/MermaidRenderer';
+import { MermaidRenderer } from '@/assets/scripts/MermaidRenderer';
 import { watch } from 'vue';
 
 const props = defineProps<{

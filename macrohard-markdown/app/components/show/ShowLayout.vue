@@ -66,20 +66,20 @@
 <script lang="ts" setup>
 import TitlePage from './ShowTitlePage.vue';
 import { computed, inject, nextTick, onMounted, onUnmounted, ref, watch, type Ref } from "vue";
-import type { Metadata } from "@/scripts/markdown/types";
+import type { Metadata } from "@/assets/scripts/markdown/types";
 // @ts-expect-error this plugin provides no type info
 import Reveal from 'reveal.js/dist/reveal.js';
 // @ts-expect-error this plugin provides no type info
 import RevealMenu from './RevealMenu.js';
 import "./RevealMenu.css";
 import 'reveal.js/dist/reveal.css';
-import { Parser } from '@/scripts/markdown/Parser';
+import { Parser } from '@/assets/scripts/markdown/Parser';
 import InPlaceHtml from '@/components/InPlaceHtml.vue';
 import SlideWidgets from './ShowWidgets.vue';
-import { LoadScript, LoadCSS } from '@/scripts/Load';
+import { LoadScript, LoadCSS } from '@/assets/scripts/Load';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
-import { ScrutinizeRuby } from '@/scripts/ScrutinizeRuby';
+import { ScrutinizeRuby } from '@/assets/scripts/ScrutinizeRuby';
 
 const props = defineProps<{
   metadata: Metadata

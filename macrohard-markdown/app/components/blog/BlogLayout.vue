@@ -89,15 +89,15 @@
 </template>
 
 <script lang="ts" setup>
-import { DefaultHTMLParser, Parser } from '@/scripts/markdown/Parser';
+import { DefaultHTMLParser, Parser } from '@/assets/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
 import Footer from './BlogFooter.vue';
-import type { Metadata } from '@/scripts/markdown/types';
+import type { Metadata } from '@/assets/scripts/markdown/types';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
 import InPlaceHtml from '../InPlaceHtml.vue';
-import { ScrutinizeRuby } from '@/scripts/ScrutinizeRuby';
+import { ScrutinizeRuby } from '@/assets/scripts/ScrutinizeRuby';
 import { useToggle } from '@vueuse/core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faBars, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
@@ -181,8 +181,7 @@ watch(content, () => {
   if (import.meta.server) {
     // render basic stuff on the server side
     basicRenderContent();
-  }
-  if (import.meta.client) {
+  } else {
     if (!renderedOnServerSide.value) {
       // if the content has not been rendered on the server side, then render basic stuff first
       // this happens when SSR is disabled
