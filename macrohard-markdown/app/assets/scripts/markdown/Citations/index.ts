@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 import { Cite, plugins } from "@citation-js/core";
-import * as bibtexPlugin from "@citation-js/plugin-bibtex";
-const _bibtex = bibtexPlugin; // prevent tree-shaking
+// Import plugin as side effect to ensure registration in SSR
+import "@citation-js/plugin-bibtex";
 import CSL from 'citeproc';
 import parser from './parser';
 import ieee from '@/assets/scripts/markdown/Citations/ieee.csl?raw';

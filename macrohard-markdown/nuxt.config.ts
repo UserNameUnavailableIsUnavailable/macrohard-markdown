@@ -15,6 +15,13 @@ export default defineNuxtConfig({
       googleicons: false,
     },
   },
+  nitro: {
+    // Ensure citation-js plugins are not tree-shaken in SSR builds
+    moduleSideEffects: [
+      '@citation-js/plugin-bibtex',
+      '@citation-js/core'
+    ],
+  },
   vite: {
     plugins: [tailwindcss()]
   },
@@ -26,5 +33,5 @@ export default defineNuxtConfig({
     "@/assets/styles/layout.css",
     "@/assets/styles/reference.css",
     "@/assets/styles/ruby.css",
-  ]
+  ],
 });
