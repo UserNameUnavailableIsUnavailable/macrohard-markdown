@@ -1,0 +1,54 @@
+/* Full Tailwind import including preflight — needed by BlogLayout.
+   ShowLayout reverts the preflight resets inside .show-container below. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "@nuxt/ui";
+
+:root {
+  --main-font-size: 1rem;
+  --background-color: var(--ui-bg, #ffffff);
+  --text-color: var(--ui-text, #000000);
+  color: var(--text-color);
+  font-size: var(--main-font-size);
+  font-weight: 400;
+  scrollbar-width: thin;
+  line-height: 1.5em;
+}
+
+@layer base {
+  ol {
+    padding-left: 1.5em;
+    list-style-type: decimal;
+  }
+  ul {
+    padding-left: 1.5em;
+    list-style-type: disc;
+  }
+  a {
+    color: deeppink;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  a:hover {
+    color: hotpink;
+    cursor: pointer;
+  }
+  ruby {
+    padding: auto;
+  }
+
+  rt {
+    user-select: none;
+  }
+  caption {
+    caption-side: bottom;
+    font-weight: bold;
+  }
+  figcaption {
+    text-align: inherit;
+    font-size: inherit;
+    color: inherit;
+  }
+}

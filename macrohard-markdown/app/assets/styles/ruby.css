@@ -1,0 +1,12 @@
+table.ruby-preview-table,
+table.ruby-preview-table {
+  text-align: center;
+  border-collapse: collapse;
+  font-size: 1.5rem;
+}
+
+table.ruby-preview-table th,
+table.ruby-preview-table td {
+  padding: 0.25rem;
+  border: 1px dashed #ccc;
+}

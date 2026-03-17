@@ -1,0 +1,8 @@
+.footnote-backref {
+  text-decoration: none;
+  display: none;
+}
+
+.footnote-item .footnote-backref {
+  display: inline;
+}

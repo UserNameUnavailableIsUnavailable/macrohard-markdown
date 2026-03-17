@@ -34,7 +34,7 @@
       </UTooltip>
     </Teleport>
   </ClientOnly>
-  <div class="blog">
+  <div class="macrohard-blog">
     <div class="blog-container">
       <!-- The content of the article. -->
       <div class="blog-main" style="overflow: visible;">
@@ -63,8 +63,6 @@
             <teleport :to="`#${metadata['reference-container']}`">
               <InPlaceHtml :html="referenceItems.join('')" />
             </teleport>
-            <div v-show="false" v-html="referenceItems.join('\n')">
-            </div>
           </template>
         </UCard>
 
@@ -108,15 +106,12 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faListUl, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
 import { parseHTML } from "linkedom";
 
-// global styles, see @/styles/default.scss
-const renderedOnServerSide = useState("renderedOnServerSide", () => false); // whether the page has been rendered on the server side
-
 const props = defineProps<{
   metadata: Metadata
 }>();
 
-const emits = defineEmits<{
-  (e: "loaded"): void;
+const emit = defineEmits<{
+  (e: 'update:ready', value: boolean): void
 }>();
 
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
@@ -125,52 +120,53 @@ const mainEl = useTemplateRef<HTMLElement>("mainEl");
 const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in the article, used for generating the table of contents and scrollspy
 const contentHtml = ref(""); // 解析后的 HTML 内容
 const referenceItems = ref<string[]>([]); // 文章中的参考文献列表
-const parser = computed(() => { // Markdown 解析器
-  return new Parser(props.metadata);
-});
 const title = ref("Untitled");
+const markdownParser = computed(() => new Parser(props.metadata));
 
-watch(() => props.metadata, (mt) => {
-  // title
-  if (import.meta.server || !renderedOnServerSide.value) {
-    parser.value.parse(mt.title);
-    const html = parser.value.content;
-    const { document } = parseHTML(html);
-    const titleText = document.body.parentNode?.textContent || "Untitled"; // set document title, fallback to "Untitled" if title is empty
-    title.value = props.metadata.website?.name ? `${titleText} - ${props.metadata.website.name}` : titleText;
-    useHead({
-      title: title.value
-    });
-    // content
-    const content = `# ${props.metadata.title}\n${props.metadata.content}`;
-    parser.value.parse(content);
-    contentHtml.value = parser.value.content;
-    // references
-    const references = parser.value.bibliography;
-    referenceItems.value = references.map(ref => {
-      const { document } = parseHTML(ref.html);
-      const el = document.body.parentNode;
-      if (el) {
-        Object.assign(el, { id: `ref-${ref.id}` }); // set id for reference item, used for linking from citation
-        return document.toString();
-      } else {
-        return ref.html;
-      }
-    });
-  }
-  if (import.meta.client) {
-    nextTick(() => {
+// On the client's first run (hydration), SSR already rendered the content so skip re-parsing
+// to avoid flickering. DOM operations still run after nextTick so they work on the SSR HTML.
+// On subsequent client runs (navigation) and on the server, always parse and update content.
+let skipContentUpdate = import.meta.client;
+
+watch(() => props.metadata, async (mt) => {
+    if (!skipContentUpdate) {
+      markdownParser.value.parse(`${mt.title}`);
+      const titleHtml = markdownParser.value.content;
+      const { document } = parseHTML(titleHtml);
+      const titleText = document.body.parentNode?.textContent || "Untitled";
+      title.value = mt.website?.name ? `${titleText} - ${mt.website.name}` : titleText;
+      useHead({ title: title.value });
+      // content
+      const fullMarkdown = `# ${mt.title}\n${mt.content}`;
+      const parser = new Parser(mt);
+      parser.parse(fullMarkdown);
+      contentHtml.value = parser.content;
+      // references
+      const references = parser.bibliography;
+      referenceItems.value = references.map(ref => {
+        const { document } = parseHTML(ref.html);
+        const el = document.body.parentNode;
+        if (el) {
+          Object.assign(el, { id: `ref-${ref.id}` });
+          return document.toString();
+        } else {
+          return ref.html;
+        }
+      });
+    }
+    skipContentUpdate = false;
+
+    if (import.meta.client) {
+      // Wait for Vue to commit the contentHtml update to the DOM before running DOM operations.
+      emit("update:ready", false);
+      await nextTick();
       installFootnoteList();
       installPreviewer();
       numberTitle();
       headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
-      console.log("Headings:", headings.value);
-      emits("loaded");
-    });
-  }
-}, {
-  immediate: true
-});
+      emit("update:ready", true);
+    }
+}, { immediate: true });
 
 const viewportWidth = ref(114514);
 const displayList = ref(true);
@@ -296,5 +292,5 @@ onUnmounted(() => {
 </script>
 
 <style lang="scss">
-@use "@/assets/styles/blog.scss";
+@use "./style.scss";
 </style>

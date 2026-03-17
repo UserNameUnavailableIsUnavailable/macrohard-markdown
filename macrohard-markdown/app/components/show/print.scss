@@ -1,0 +1,12 @@
+html.reveal-print .macrohard-show {
+  --background-color: white;
+  --text-color: black;
+  .reveal {
+    width: 100vw !important;
+    overflow: hidden !important;
+  }
+  .reveal .slides section {
+    text-align: left;
+    overflow: visible;
+  }
+}

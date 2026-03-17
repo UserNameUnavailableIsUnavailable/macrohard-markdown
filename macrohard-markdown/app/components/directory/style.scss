@@ -10,10 +10,12 @@ a {
   color: inherit; // 继承父元素的字体颜色
 }
 
-a:hover {
-  // 悬停时，使用预设的链接颜色（color: inherit 失效）
-  font-weight: bolder; // 激活状态下，文字加粗
+a:not(.activated):hover {
   color: inherit; // 继承父元素的字体颜色
+  background-color: color-mix(in srgb, var(--ui-primary) 20%, transparent);
+  border: dotted 2px var(--ui-primary);
+  border-radius: 4px;
+  transition: background 0.5s;
 }
 
 a.activated {
@@ -21,6 +23,7 @@ a.activated {
   border: solid 2px var(--ui-primary);
   border-radius: 4px;
   transition: background 0.5s;
+  font-weight: bold;
 }
 
 .expand-toggle-button {

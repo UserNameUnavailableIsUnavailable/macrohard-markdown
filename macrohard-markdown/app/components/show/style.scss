@@ -1,0 +1,194 @@
+@layer base {
+  /*
+    Root cause of reveal.js animation/overview breakage:
+
+    Reveal.js v4+ sets the HTML `hidden` attribute on non-present slide
+    sections for accessibility. Preflight contains:
+
+      [hidden]:where(:not([hidden='until-found'])) { display: none !important; }
+
+    Because preflight is in @layer base, its !important declaration wins over
+    ALL unlayered !important rules (the cascade spec reverses !important layer
+    order: earlier layers beat later ones). This forces every non-present slide
+    to display:none, which breaks transitions and makes overview blank.
+
+    Fix: a counter-rule in the SAME @layer base with higher specificity.
+    Within the same layer, normal cascade rules apply — specificity wins.
+    .macrohard-show [hidden] (0,0,2,0) beats [hidden] (0,0,1,0).
+  */
+  .macrohard-show [hidden]:where(:not([hidden="until-found"])) {
+    display: block !important;
+  }
+}
+
+.macrohard-show { // shared rules
+  --background-color: white;
+  --text-color: black;
+  --widget-size: 65px;
+  .reveal {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+  }
+  .reveal .slides {
+    font-size: var(--main-font-size);
+    line-height: 1.5em;
+  }
+  .reveal .slides section {
+    text-align: left;
+    // reveal.css sets width:100% on sections with the default content-box
+    // model (loaded after our styles via initialize()). Our padding would
+    // then add on top of 100%, causing horizontal overflow. Force border-box
+    // so padding is absorbed within the 100% width instead.
+    width: 100%;
+    box-sizing: border-box !important;
+    padding-left: var(--widget-size);
+    padding-right: var(--widget-size);
+    padding-bottom: var(--widget-size);
+  }
+  .reveal .slides section section {
+    padding: 0;
+    margin: 0;
+    width: calc(100% - var(--widget-size) * 2);
+    box-sizing: border-box !important;
+  }
+  .slide-brand {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    padding-top: 0.5rem;
+    padding-right: 2rem;
+    height: 4rem;
+    z-index: 0;
+  }
+  // some other boring stuff
+  .reveal .slides h1 {
+    font-size: calc(var(--main-font-size) + 16px);
+    background-color: skyblue;
+    padding: 1em 1em 1em 1em;
+    border-radius: 1em;
+  }
+
+  .reveal .slides h2 {
+    font-size: calc(var(--main-font-size) + 12px);
+    // width: 75%;
+    background-image: linear-gradient(to right, rgb(64, 64, 255), white);
+    margin-block: 0;
+    padding: 0.75em 0 0.75em 0.5em;
+  }
+
+  .reveal .slides h3 {
+    font-size: calc(var(--main-font-size) + 8px);
+    padding-left: 0.5em;
+  }
+
+  .reveal .slides h4 {
+    font-size: calc(var(--main-font-size) + 4px);
+    padding-left: 0.5em;
+  }
+
+  .reveal .slides h5 {
+    font-size: calc(var(--main-font-size) + 0px);
+    padding-left: 0.5em;
+  }
+
+  .reveal .slides h6 {
+    font-size: calc(var(--main-font-size) + 0px);
+    padding-left: 0.5em;
+  }
+
+  .reveal .slides h1::selection,
+  .reveal .slides h2::selection,
+  .reveal .slides h3::selection,
+  .reveal .slides h4::selection,
+  .reveal .slides h5::selection,
+  .reveal .slides h6::selection {
+    color: white;
+    background-color: rebeccapurple;
+    text-shadow: 1px 1px 2px black;
+  }
+
+  .reveal .slides p,
+  .reveal .slides ul,
+  .reveal .slides li {
+    font-size: calc(var(--main-font-size));
+  }
+
+  .reveal .slides table {
+    margin-top: 1em;
+    margin-bottom: 1em;
+    table-layout: auto;
+    border-collapse: collapse;
+  }
+
+  .reveal .slides figure {
+    display: block;
+  }
+
+  .reveal .slides th,
+  .reveal > .slides td {
+    padding: 0.75em 1em;
+    /* 0.75em vertical padding, 1em horizontal padding */
+    border: 2px solid darkgray;
+  }
+
+  .reveal .slides th {
+    font-weight: bold;
+  }
+
+  .reveal .slides .footnotes {
+    display: none;
+  }
+}
+
+:not(.reveal-print) .macrohard-show { // non-print rules
+  .reveal .slides {
+    scrollbar-gutter: stable;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .reveal.overview > .slides {
+    // In overview mode reveal.js transforms all section thumbnails to positions
+    // outside the normal slide viewport. overflow-y: auto on .slides clips them,
+    // making every slide appear blank. Let the overflow show for overview only.
+    overflow: visible !important;
+  }
+  .reveal:not(.overview) > .slides section:not(.present) * {
+    // In non-overview mode, hide all elements in non-present sections. This
+    // prevents them from being interactable and from accidentally showing
+    // through transparent areas of the current section.
+    display: none;
+    pointer-events: none;
+  }
+  .reveal .progress {
+    height: 0.4em;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.5);
+    span {
+      background-color: #006eff;
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
+    }
+  }
+}
+
+html.reveal-print {
+  scrollbar-width: none !important; /* Firefox */
+}
+.reveal-print .macrohard-show {
+  overflow: visible;
+  .reveal {
+    width: 100vw !important;
+    height: 100vh !important;
+    overflow: visible !important;
+  }
+  .reveal .slides section {
+    width: 100% !important;
+    padding-left: var(--widget-size) !important;
+    padding-right: var(--widget-size) !important;
+    padding-bottom: var(--widget-size) !important;
+  }
+  .reveal .slides section section {
+    padding: 0 !important;
+    width: calc(100% - var(--widget-size) * 2) !important;
+  }
+}

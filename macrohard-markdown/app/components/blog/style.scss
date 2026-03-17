@@ -1,7 +1,5 @@
-.blog {
-  color: var(--text-color);
+.macrohard-blog {
   transition: 0.3s ease-in-out;
-  font-size: var(--main-font-size);
   --blog-header-height: 10vh;
   --blog-aside-height: 75vh;
   --blog-aside-width: 20%;
@@ -74,69 +72,69 @@
 }
 
 @media screen and (max-width: 1280px) {
-  .blog {
+  .macrohard-blog {
     --blog-content-width: 90%;
   }
 }
 
-.blog h1,
-.blog h2,
-.blog h3,
-.blog h4,
-.blog h5,
-.blog h6 {
+.macrohard-blog h1,
+.macrohard-blog h2,
+.macrohard-blog h3,
+.macrohard-blog h4,
+.macrohard-blog h5,
+.macrohard-blog h6 {
   line-height: 1.5;
 }
 
-.blog h1 {
-  font-size: calc(var(--main-font-size) + 20px);
+.macrohard-blog h1 {
+  font-size: calc(2.5 * var(--main-font-size));
 }
 
-.blog h2 {
-  font-size: calc(var(--main-font-size) + 16px);
+.macrohard-blog h2 {
+  font-size: calc(2 * var(--main-font-size));
 }
 
-.blog h3 {
-  font-size: calc(var(--main-font-size) + 12px);
+.macrohard-blog h3 {
+  font-size: calc(1.75 * var(--main-font-size));
 }
 
-.blog h4 {
-  font-size: calc(var(--main-font-size) + 8px);
+.macrohard-blog h4 {
+  font-size: calc(1.5 * var(--main-font-size));
 }
 
-.blog h5 {
-  font-size: calc(var(--main-font-size) + 4px);
+.macrohard-blog h5 {
+  font-size: calc(1.25 * var(--main-font-size));
 }
 
-.blog h6 {
-  font-size: calc(var(--main-font-size) + 0px);
+.macrohard-blog h6 {
+  font-size: calc(1 * var(--main-font-size));
 }
 
-.blog p {
+.macrohard-blog p {
   font-size: var(--main-font-size);
 }
 
 /* 小节标题后跟随的锚点元素，默认处于隐藏状态 */
-.blog h1 .header-anchor,
-.blog h2 .header-anchor,
-.blog h3 .header-anchor,
-.blog h4 .header-anchor,
-.blog h5 .header-anchor,
-.blog h6 .header-anchor {
+.macrohard-blog h1 .header-anchor,
+.macrohard-blog h2 .header-anchor,
+.macrohard-blog h3 .header-anchor,
+.macrohard-blog h4 .header-anchor,
+.macrohard-blog h5 .header-anchor,
+.macrohard-blog h6 .header-anchor {
   display: none;
 }
 
 /* 指针悬停在小节标题上时，其后跟随的锚点元素变为可见 */
-.blog h1:hover .header-anchor,
-.blog h2:hover .header-anchor,
-.blog h3:hover .header-anchor,
-.blog h4:hover .header-anchor,
-.blog h5:hover .header-anchor,
-.blog h6:hover .header-anchor {
+.macrohard-blog h1:hover .header-anchor,
+.macrohard-blog h2:hover .header-anchor,
+.macrohard-blog h3:hover .header-anchor,
+.macrohard-blog h4:hover .header-anchor,
+.macrohard-blog h5:hover .header-anchor,
+.macrohard-blog h6:hover .header-anchor {
   display: inline;
 }
 
-.blog table {
+.macrohard-blog table {
   margin-left: auto;
   margin-right: auto;
   table-layout: auto;
@@ -144,25 +142,21 @@
   border-collapse: collapse;
 }
 
-.blog th,
-.blog td {
+.macrohard-blog th,
+.macrohard-blog td {
   padding: 0.75em 1em;
   /* 0.75em vertical padding, 1em horizontal padding */
   border: 2px solid #ddd;
 }
 
-.blog th {
+.macrohard-blog th {
   font-weight: bold;
 }
 
-.blog tr:nth-child(0) {
+.macrohard-blog tr:nth-child(0) {
   background-color: gray;
 }
 
-.blog .footnote-list {
+.macrohard-blog .footnote-list {
   border-top: 2px dotted var(--text-color);
-}
-
-.el-card {
-  --el-card-padding: 1em;
 }

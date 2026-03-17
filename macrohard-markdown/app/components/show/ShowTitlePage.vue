@@ -70,7 +70,7 @@ import { computed } from 'vue';
 
 </script>
 
-<style lang="scss">
+<style lang="scss" scoped>
 .reveal .slides #title-slide {
   display: flex !important;
   flex-direction: column;
@@ -89,14 +89,13 @@ import { computed } from 'vue';
 }
 
 .reveal .slides div.title-page-additional {
-  width: 95%;
   border-top: 2px solid CornflowerBlue; // blue border on top
+  // gap between each div
   display: flex;
-  flex-direction: column; // vertical layout
-  flex-wrap: wrap; // typically, one should not define too many additional items
-  justify-content: flex-end; // from bottom to top
-  align-items: flex-start; // left align
-  text-align: left;
+  flex-direction: column;
+  gap: 0.5em;
+  overflow: auto;
+  height: 25%;
 }
 
 .reveal .slides div.title-page-additional p {
@@ -111,5 +110,13 @@ import { computed } from 'vue';
 
 .reveal .slides .institute p {
   font-size: 1.25rem;
+}
+
+.columns {
+  // wrap if items exceed width
+  max-width: 80%;
+  max-height: 25%;
+  overflow: auto;
+  flex-wrap: wrap;
 }
 </style>

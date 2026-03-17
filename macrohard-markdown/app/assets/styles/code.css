@@ -1,0 +1,18 @@
+@font-face {
+  font-family: "FiraCode-Medium";
+  src: url("/assets/fonts/FiraCode-Medium.woff2") format("woff2");
+}
+
+code[class*="language-"] {
+  display: inline-block; /* ensure inline code elements are inline-block for adaptive line height */
+}
+
+:not(pre)>code[class*=language-], /* inline code elements */
+pre[class*=language-]>code[class*=language-] {
+  /* code blocks */
+  color: inherit;
+  font-family: "FiraCode-Medium", sans-serif;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0; /* disable font ligatures for better code readability */
+}

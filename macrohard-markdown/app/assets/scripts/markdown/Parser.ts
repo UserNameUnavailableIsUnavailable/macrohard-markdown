@@ -111,7 +111,7 @@ export class Parser {
           }
         ) // 使用 ::: {} ::: 自定义容器
         .use(MarkdownFootnote) // 生成脚注
-        .use(MarkdownSectionize, { max_allowed_level: 3 }) // revealjs 中 section 最多嵌套 2 层，其中一级标题用于 title page
+        .use(MarkdownSectionize, { max_allowed_level: 3 }) // h1 → title section, h2 → horizontal slides, h3 → vertical slides
         .use(MarkdownAccomodateFigure) // 图片增强功能
         .use(math_renderer.get_markdown_it_plugin());
       this.parser_.block.ruler.at("table", SmartTable);

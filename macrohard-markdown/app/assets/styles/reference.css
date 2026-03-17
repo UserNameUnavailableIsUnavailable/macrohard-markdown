@@ -1,0 +1,20 @@
+@layer base {
+  div.csl-entry {
+    margin-top: 0.5em;
+    margin-bottom: 0.5em;
+    display: flex;
+    align-items: flex-start;
+  }
+
+  div.csl-left-margin {
+    margin-right: 1em;
+    display: inline-block;
+    user-select: none; /* disable reference index selection */
+  }
+
+  div.csl-right-inline {
+    display: inline-block;
+    box-sizing: border-box;
+    white-space: pre-line;
+  }
+}

@@ -1,0 +1,39 @@
+.columns {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: nowrap;
+  gap: 1rem;
+}
+
+.column {
+  flex-grow: 1; /* allow columns to grow and fill available space */
+  flex-shrink: 1;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+img {
+  display: inline-block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.left {
+  text-align: left;
+}
+
+.right {
+  text-align: right;
+}
+
+.center {
+  text-align: center;
+}
+
+.justify {
+  text-align: justify;
+}

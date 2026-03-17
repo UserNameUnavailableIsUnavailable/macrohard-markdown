@@ -2,36 +2,34 @@
   <teleport v-if="metadata?.favicon" to="head">
     <link rel="icon" type="image/x-icon" :href="metadata.favicon" />
   </teleport>
-  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @loaded="Loaded = true" />
-  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @loaded="Loaded = true" />
+  <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @update:ready="ready = $event" />
+  <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @update:ready="ready = $event" />
 </template>
 
 <script lang="ts" setup>
 import BlogLayout from '@/components/blog/BlogLayout.vue';
-import { provide, watch, nextTick, computed } from 'vue';
+import { provide, watch, computed } from 'vue';
 import ShowLayout from '@/components/show/ShowLayout.vue';
 import type { Metadata } from '@/assets/scripts/markdown/types';
-import { ref } from 'vue';
 import resolveTeleport from '@/assets/scripts/markdown/Teleport';
-// import MermaidRenderer from '@/components/MermaidRenderer.vue';
 import MakeTable from '@/assets/scripts/MakeTable';
 import { useDark } from '@vueuse/core';
 import CodeHighlighter from '@/assets/scripts/PrismCodeHighlighter';
-import ImageViewer from '~/assets/scripts/ImageViewer';
-import MathJaxRenderer from '~/assets/scripts/MathJax';
+import ImageViewer from '@/assets/scripts/ImageViewer';
+import MathJaxRenderer from '@/assets/scripts/MathJax';
 
 const props = defineProps<{
   metadata: Metadata;
 }>();
 
-const Loaded = inject<Ref<boolean>>("Loaded", ref(false)); // whether the app is fully loaded, injected from app.vue
-
-const cdnRoot = computed(() => {
+const cdnBase = computed(() => {
   if (!props.metadata?.cdn) {
     return "/";
   }
   return props.metadata?.cdn.endsWith("/") ? props.metadata.cdn : props.metadata?.cdn + "/" ;
 });
+
+const ready = ref(false);
 
 // query system preferred color scheme
 const theme = window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
@@ -97,41 +95,43 @@ function propertyHandler() {
   resolveTeleport();
 };
 
-if (import.meta.client) {
+onMounted(() => {
   const imageViewer = new ImageViewer({
-    cdnRoot: `${cdnRoot.value}viewerjs/`
+    cdnBase: `${cdnBase.value}`
   });
+  // reveal.js applies CSS transform:scale() to slides, which MathJax doesn't
+  // account for when computing its inline font-size%. Use a higher scale for
+  // revealjs so the math remains readable after reveal's transform shrinks it.
   const mathJaxRenderer = new MathJaxRenderer({
-    cdnBase: `${cdnRoot.value}mathjax/`,
+    cdnBase: `${cdnBase.value}`,
     inlineIndicator: [["$", "$"], ["\\(", "\\)"]],
     blockIndicator: [["$$", "$$"], ["\\[", "\\]"]],
-    processEscapes: true
+    processEscapes: true,
+    scale: 1.5
   });
   const codeHighlighter = new CodeHighlighter({
-    cdnRoot: `${cdnRoot.value}prismjs/`,
+    cdnBase: `${cdnBase.value}`,
     theme: isDark.value ? 'prism-twilight' : 'prism-default'
   });
-  watch(() => props.metadata, () => {
-    nextTick(() => {
-      propertyHandler(); // apply property handling after metadata changes, which may indicate new content has been loaded
-      imageViewer.install(document.body); // re-initialize image viewer on the entire document body after metadata changes, which may indicate new content has been loaded
-      mathJaxRenderer.typeset(); // re-render math in the entire document body after metadata changes, which may indicate new content has been loaded
-      codeHighlighter.keepCompatibilityWithRmd(); // apply R Markdown compatibility adjustments to the newly loaded content
-      codeHighlighter.highlightAll(); // highlight code blocks after metadata changes, which may indicate new content has been loaded
-    });
-  }, {
-    immediate: true
-  });
-  watch(isDark, (newIsDark) => {
-    const newTheme = newIsDark ? 'prism-twilight' : 'prism-default';
-    codeHighlighter.setTheme(newTheme);
-    nextTick(() => {
-      codeHighlighter.highlightAll(); // re-apply syntax highlighting after theme change to ensure styles are updated
-    });
-  });
-}
-</script>
+  // flush: 'post' guarantees this runs after Vue has committed the DOM update
+  // for this metadata change — no nextTick or setTimeout needed.
+  // For revealjs, typeset is triggered by @update:ready from ShowLayout instead,
+  // because reveal finishes layout after initialize() resolves.
+  watch(() => ready.value, (newReady) => {
+    if (newReady) {
+    console.log("post-render")
+      propertyHandler();
+      imageViewer.install(document.body);
+      mathJaxRenderer.typeset();
+      codeHighlighter.highlightAll();
+    }
+  }, { flush: 'post' });
 
-<style lang="scss">
-@use "@/assets/styles/default.scss";
-</style>
+  watch(isDark, (newIsDark) => {
+    codeHighlighter.setTheme(newIsDark ? 'prism-twilight' : 'prism-default');
+    if (ready.value) {
+      codeHighlighter.highlightAll();
+    }
+  });
+});
+</script>

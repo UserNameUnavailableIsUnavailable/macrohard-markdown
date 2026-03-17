@@ -8,7 +8,7 @@
         <UIcon v-else name="i-heroicons-document" />
       </span>
       &nbsp;
-      <a :href="item.href" @click.prevent="router.push(item.href); toggleExpand()" class="link" :class="{ activated: activated, hidden: !isDirectory }">
+      <a :href="item.href" @click.prevent="router.push(item.href); toggleExpand()" :class="{ activated: activated }">
         <!-- 项目名称 -->
         <span v-if="item.nameType === 'html'" v-html="item.name"></span>
         <span v-else-if="item.nameType === 'text'">{{ item.name }}</span>
@@ -95,6 +95,6 @@ function resolveMarkdownName(str: string) {
 }
 </script>
 
-<style lang="scss" scoped>
+<style scoped lang="scss">
 @use "./style.scss";
 </style>

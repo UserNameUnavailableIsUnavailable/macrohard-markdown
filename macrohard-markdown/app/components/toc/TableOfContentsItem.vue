@@ -12,7 +12,6 @@
 <script lang="ts" setup>
 import { computed } from 'vue';
 import type { TableOfContentsItem } from './TableOfContents';
-import { Parser } from '@/assets/scripts/markdown/Parser';
 
 const props = defineProps<{
   scrollContainer: Element;
@@ -45,7 +44,7 @@ function onClickAnchor(el: HTMLElement | string) {
 }
 </script>
 
-<style lang="scss" scoped>
+<style scoped>
 a {
   padding: 0.15em;
   display: inline-block;
@@ -54,7 +53,6 @@ a {
 
 a:hover {
   font-weight: bolder;
-  color: inherit;
 }
 
 a.activated {

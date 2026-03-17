@@ -1,4 +1,4 @@
-import "@/assets/styles/image-viewer.css";
+import "./style.css";
 
 declare class Viewer {
   constructor(e: HTMLElement, opt: unknown);
@@ -12,11 +12,11 @@ declare class Viewer {
 export default class ImageViewer {
   private viewer_: Viewer | null = null;
   private promise_: Promise<void>;
-  private cdnRoot_: string;
-  constructor(options: { cdnRoot: string }) {
-    this.cdnRoot_ = options.cdnRoot.endsWith("/") ? options.cdnRoot : options.cdnRoot + "/";
-    const scriptSrc = `${this.cdnRoot_}dist/viewer.min.js`;
-    const styleSrc = `${this.cdnRoot_}dist/viewer.min.css`;
+  private cdnBase_: string;
+  constructor(options: { cdnBase: string }) {
+    this.cdnBase_ = options.cdnBase.endsWith("/") ? options.cdnBase : options.cdnBase + "/";
+    const scriptSrc = `${this.cdnBase_}viewerjs/dist/viewer.min.js`;
+    const styleSrc = `${this.cdnBase_}viewerjs/dist/viewer.min.css`;
 
     this.promise_ = new Promise<void>((resolve, reject) => {
       const scriptEl = document.createElement("script");

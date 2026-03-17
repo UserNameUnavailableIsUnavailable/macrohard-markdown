@@ -10,6 +10,14 @@ type Options = {
   inlineIndicator: [string, string][];
   blockIndicator: [string, string][];
   processEscapes: boolean;
+  /**
+   * Global scale factor for MathJax CHTML output (default: 1).
+   * Increase for reveal.js layouts to compensate for the CSS transform
+   * scale that reveal applies to slides — MathJax measures the large
+   * reveal font and produces a small font-size%, which then gets further
+   * shrunk by reveal's transform.
+   */
+  scale?: number;
 };
 
 export default class MathJaxRenderer {
@@ -28,11 +36,11 @@ export default class MathJaxRenderer {
           processEscapes: options.processEscapes,
         },
         chtml: {
-          scale: 1.25,
+          scale: options.scale ?? 1,
         },
       };
       script.async = true;
-      script.src = `${options.cdnBase}es5/tex-chtml-full.js`;
+      script.src = `${options.cdnBase}/mathjax/es5/tex-chtml-full.js`;
       script.onload = () => {
         window.MathJax.startup.promise
           .then(() => {
@@ -44,18 +52,13 @@ export default class MathJaxRenderer {
       document.head.appendChild(script);
     });
   }
-  public typeset() {
-    this.promise_
-      .then(() => {
-        const elements = document.querySelectorAll(".math.inline, .math.block");
-        elements.forEach((el) => {
-          window.MathJax.typesetPromise([el]).catch((err: any) => {
-            console.error("MathJax typeset error:", err);
-          });
-        });
-      })
-      .catch((err) => {
-        console.error("Failed to load MathJax:", err);
+  public async typeset() {
+    await this.promise_;
+    const elements = document.querySelectorAll(".math.inline, .math.block");
+    for (const el of elements) {
+      await window.MathJax.typesetPromise([el]).catch((err: any) => {
+        console.error("MathJax typeset error:", err);
       });
+    }
   }
 }

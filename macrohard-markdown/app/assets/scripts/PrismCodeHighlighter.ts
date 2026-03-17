@@ -34,26 +34,26 @@ const stylesheets = [
 ];
 
 export default class CodeHighlighter {
-  private cdnRoot_: string;
+  private cdnBase_: string;
   private promises_: Promise<void>[] = [];
   private themeElement: HTMLLinkElement;
-  constructor(options: { cdnRoot: string; theme?: string }) {
-    this.cdnRoot_ = options.cdnRoot.endsWith("/") ? options.cdnRoot : options.cdnRoot + "/";
-    this.cdnRoot_ = `${this.cdnRoot_}`; // all Prism resources are expected to be under the "prism/" subdirectory of the provided CDN root
+  constructor(options: { cdnBase: string; theme?: string }) {
+    this.cdnBase_ = options.cdnBase.endsWith("/") ? options.cdnBase : options.cdnBase + "/";
+    this.cdnBase_ = `${this.cdnBase_}prismjs/`;
     const theme = options.theme || "prism-default";
     if (!(theme in Themes)) {
       throw new Error(`Unknown theme: ${theme}`);
     }
     const corePromise = new Promise<void>((resolve, reject) => {
       const scriptEl = document.createElement("script");
-      scriptEl.src = `${this.cdnRoot_}${coreScript}`;
+      scriptEl.src = `${this.cdnBase_}${coreScript}`;
       scriptEl.async = true;
       scriptEl.setAttribute("data-manual", ""); // prevent Prism from auto-highlighting before we're ready
       scriptEl.onload = () => {
         resolve();
       }
       scriptEl.onerror = () => {
-        reject(new Error(`Failed to load Prism core script from ${this.cdnRoot_}${coreScript}`));
+        reject(new Error(`Failed to load Prism core script from ${this.cdnBase_}${coreScript}`));
       };
       document.body.appendChild(scriptEl);
     });
@@ -63,13 +63,13 @@ export default class CodeHighlighter {
         // wait for core script to load before loading plugins to ensure correct execution order
         corePromise.then(() => {
           const scriptEl = document.createElement("script");
-          scriptEl.src = `${this.cdnRoot_}${script}`;
+          scriptEl.src = `${this.cdnBase_}${script}`;
           scriptEl.async = true;
           scriptEl.onload = () => {
             resolve();
           }
           scriptEl.onerror = () =>
-            reject(new Error(`Failed to load Prism plugin script from ${this.cdnRoot_}${script}`));
+            reject(new Error(`Failed to load Prism plugin script from ${this.cdnBase_}${script}`));
           document.body.appendChild(scriptEl);
         });
       });
@@ -79,13 +79,13 @@ export default class CodeHighlighter {
     // stylesheets do not cause errors and will take effect once loaded, so we don't need to track their loading status
     const themeLinkEl = document.createElement("link");
     themeLinkEl.rel = "stylesheet";
-    themeLinkEl.href = `${this.cdnRoot_}${Themes[theme]}`;
+    themeLinkEl.href = `${this.cdnBase_}${Themes[theme]}`;
     document.head.appendChild(themeLinkEl);
     this.themeElement = themeLinkEl;
     stylesheets.forEach((stylesheet) => {
       const linkEl = document.createElement("link");
       linkEl.rel = "stylesheet";
-      linkEl.href = `${this.cdnRoot_}${stylesheet}`;
+      linkEl.href = `${this.cdnBase_}${stylesheet}`;
       document.head.appendChild(linkEl);
     });
   }
@@ -141,6 +141,6 @@ export default class CodeHighlighter {
     if (!(theme in Themes)) {
       throw new Error(`Unknown theme: ${theme}`);
     }
-    this.themeElement.href = `${this.cdnRoot_}${Themes[theme]}`;
+    this.themeElement.href = `${this.cdnBase_}${Themes[theme]}`;
   }
 }

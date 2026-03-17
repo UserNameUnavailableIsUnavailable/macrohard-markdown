@@ -19,6 +19,12 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()]
   },
   css: [
-    "@/assets/styles/main.css"
+    "@/assets/styles/base.css",
+    "@/assets/styles/callout.scss",
+    "@/assets/styles/code.css",
+    "@/assets/styles/footnote.css",
+    "@/assets/styles/layout.css",
+    "@/assets/styles/reference.css",
+    "@/assets/styles/ruby.css",
   ]
 });
