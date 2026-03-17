@@ -7,8 +7,20 @@ import mime from "mime";
 import { resolve } from "path"; // Used in generateMetadata
 import type { Metadata } from "@/assets/scripts/markdown/types";
 
-const SERVER_ROOT = process.env.SERVER_ROOT || `${process.cwd()}/public`;
-const DOCUMENT_ROOT = process.env.DOCUMENT_ROOT || "C:\\Users\\Silver\\Develop\\macrohard-blog";
+const isDev = process.env.NODE_ENV === "development";
+if (!isDev) {
+  // DOCUMENT_ROOT and SERVER_ROOT must be set in production
+  // and must be absolute paths
+  if (!process.env.DOCUMENT_ROOT || !Path.isAbsolute(process.env.DOCUMENT_ROOT)) {
+    throw new Error("In production, DOCUMENT_ROOT must be set to an absolute path");
+  }
+  if (!process.env.SERVER_ROOT || !Path.isAbsolute(process.env.SERVER_ROOT)) {
+    throw new Error("In production, SERVER_ROOT must be set to an absolute path");
+  }
+}
+
+const SERVER_ROOT = process.env.SERVER_ROOT || `${process.cwd()}/public`; // fallback to public directory in the project for static assets if SERVER_ROOT is not set, but in production it must be set explicitly for security reasons
+const DOCUMENT_ROOT = process.env.DOCUMENT_ROOT || `${process.cwd()}/payload`;
 
 const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon", "back"];
 const inlineFields = ["csl", "bibliography", "footer"]; // we need to read the path specified in these fields and replace them with the actual content, because they are meant to be included inline in the HTML, not as links

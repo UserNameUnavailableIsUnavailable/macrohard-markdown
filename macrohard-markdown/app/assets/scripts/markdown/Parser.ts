@@ -24,6 +24,14 @@ import SmartTable from "./SmartTable";
 import type { SidebarItem } from "./Sidebar";
 import Phonetic from "@/assets/scripts/markdown/Phonetic";
 
+// Helper to handle ESM default exports for markdown-it plugins
+function safePlugin(plugin: any) {
+  if (plugin && typeof plugin !== 'function' && 'default' in plugin) {
+    return plugin.default;
+  }
+  return plugin;
+}
+
 export class ParseResult {
   main_content: string = "";
   sidebar_content: SidebarItem[] = [];
@@ -63,61 +71,61 @@ export class Parser {
     });
     if (options.format === "html") {
       this.parser_
-        .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
-        .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
-        .use(Phonetic) // 语音注释（ruby）
-        .use(MarkdownSub) // 下标
-        .use(MarkdownSup) // 上标
-        .use(MarkdownUnderline) // 下划线
-        .use(MarkdownInlineCodeHandler) // 内联代码块
-        .use(MarkdownBlockQuoteHandler) // 引用块
-        .use(MarkdownFootnote) // 生成脚注
-        .use(MarkdownAnchor, {
+        .use(safePlugin(MarkdownAttrs)) // 自定义属性，如 { #Foo .Bar width="200" }
+        .use(safePlugin(MarkdownBracketedSpans)) // [Foo]{ #Foo } -> Foo
+        .use(safePlugin(Phonetic)) // 语音注释（ruby）
+        .use(safePlugin(MarkdownSub)) // 下标
+        .use(safePlugin(MarkdownSup)) // 上标
+        .use(safePlugin(MarkdownUnderline)) // 下划线
+        .use(safePlugin(MarkdownInlineCodeHandler)) // 内联代码块
+        .use(safePlugin(MarkdownBlockQuoteHandler)) // 引用块
+        .use(safePlugin(MarkdownFootnote)) // 生成脚注
+        .use(safePlugin(MarkdownAnchor), {
           permalink: MarkdownAnchor.permalink.ariaHidden({
             placement: "after",
             symbol: '§'
           })
         }) // 锚点
-        .use(MarkdownGridtables) // 支持 gridtables 表格
-        .use(ToCGenerator)
+        .use(safePlugin(MarkdownGridtables)) // 支持 gridtables 表格
+        .use(safePlugin(ToCGenerator))
         .use(
-          MarkdownContainer,
+          safePlugin(MarkdownContainer),
           "CustomContainer",
           {
             validate: CustomContainer.validate,
             render: CustomContainer.render
           }
         ) // 使用 ::: {} ::: 自定义容器
-        .use(MarkdownSectionize, { max_allowed_level: 4 }) // 将标题及其内容纳入 <section> 中
-        .use(MarkdownAccomodateFigure) // 图片增强功能
+        .use(safePlugin(MarkdownSectionize), { max_allowed_level: 4 }) // 将标题及其内容纳入 <section> 中
+        .use(safePlugin(MarkdownAccomodateFigure)) // 图片增强功能
         .use(math_renderer.get_markdown_it_plugin());
       this.parser_.block.ruler.at("table", SmartTable);
     } else if (options.format === "revealjs") {
       this.parser_
-        .use(MarkdownAttrs) // 自定义属性，如 { #Foo .Bar width="200" }
-        .use(MarkdownBracketedSpans) // [Foo]{ #Foo } -> Foo
-        .use(Phonetic) // 语音注释（ruby）
-        .use(MarkdownSub) // 下标
-        .use(MarkdownSup) // 上标
-        .use(MarkdownUnderline) // 下划线
-        .use(MarkdownInlineCodeHandler) // 内联代码块
-        .use(MarkdownBlockQuoteHandler) // 引用块
+        .use(safePlugin(MarkdownAttrs)) // 自定义属性，如 { #Foo .Bar width="200" }
+        .use(safePlugin(MarkdownBracketedSpans)) // [Foo]{ #Foo } -> Foo
+        .use(safePlugin(Phonetic)) // 语音注释（ruby）
+        .use(safePlugin(MarkdownSub)) // 下标
+        .use(safePlugin(MarkdownSup)) // 上标
+        .use(safePlugin(MarkdownUnderline)) // 下划线
+        .use(safePlugin(MarkdownInlineCodeHandler)) // 内联代码块
+        .use(safePlugin(MarkdownBlockQuoteHandler)) // 引用块
         .use(
-          MarkdownContainer,
+          safePlugin(MarkdownContainer),
           "CustomContainer",
           {
             validate: CustomContainer.validate,
             render: CustomContainer.render
           }
         ) // 使用 ::: {} ::: 自定义容器
-        .use(MarkdownFootnote) // 生成脚注
-        .use(MarkdownSectionize, { max_allowed_level: 3 }) // h1 → title section, h2 → horizontal slides, h3 → vertical slides
-        .use(MarkdownAccomodateFigure) // 图片增强功能
+        .use(safePlugin(MarkdownFootnote)) // 生成脚注
+        .use(safePlugin(MarkdownSectionize), { max_allowed_level: 3 }) // h1 → title section, h2 → horizontal slides, h3 → vertical slides
+        .use(safePlugin(MarkdownAccomodateFigure)) // 图片增强功能
         .use(math_renderer.get_markdown_it_plugin());
       this.parser_.block.ruler.at("table", SmartTable);
     }
     if (options.bibliography) {
-      this.parser_.use(MarkdownBibliography, {
+      this.parser_.use(safePlugin(MarkdownBibliography), {
         csl: options.csl,
         bibliography: options.bibliography,
         locale: options.locale

@@ -20,6 +20,7 @@
     "@popperjs/core": "^2.11.8",
     "axios": "^1.10.0",
     "dayjs": "^1.11.20",
+    "entities": "^7.0.0",
     "linkedom": "^0.18.12",
     "markdown-it": "^14.1.0",
     "markdown-it-anchor": "^9.2.0",
