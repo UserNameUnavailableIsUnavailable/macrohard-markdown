@@ -60,9 +60,11 @@
             otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
             -->
           <template v-if="referenceItems?.length > 0">
-            <teleport :to="`#${metadata['reference-container']}`">
-              <InPlaceHtml :html="referenceItems.join('')" />
-            </teleport>
+            <ClientOnly>
+              <teleport :to="`#${metadata['reference-container']}`">
+                <InPlaceHtml :html="referenceItems.join('')" />
+              </teleport>
+            </ClientOnly>
           </template>
         </UCard>
 
