@@ -1,11 +1,10 @@
 import MarkdownIt from 'markdown-it';
-import MarkdownAttrs from "markdown-it-attrs"
+import MarkdownAttrs from "markdown-it-attrs";
 import MarkdownAnchor from "markdown-it-anchor";
 import MarkdownFootnote from "@/assets/scripts/markdown/Footnote";
 import MarkdownSectionize from "@/assets/scripts/markdown/Sectionize";
 import MarkdownAccomodateFigure from "@/assets/scripts/markdown/AccomodateFigure";
 import MarkdownContainer from "markdown-it-container";
-import MarkdownGridtables from "markdown-it-gridtables";
 import * as CustomContainer from '@/assets/scripts/markdown/CustomContainer';
 import MarkdownInlineCodeHandler from "./InlineCodeHandler";
 import MarkdownBlockQuoteHandler from "./BlockQuoteHandler";
@@ -86,7 +85,6 @@ export class Parser {
             symbol: '§'
           })
         }) // 锚点
-        .use((MarkdownGridtables)) // 支持 gridtables 表格
         .use((ToCGenerator))
         .use(
           (MarkdownContainer),
