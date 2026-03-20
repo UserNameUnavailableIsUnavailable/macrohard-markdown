@@ -59,13 +59,11 @@
             If reference-container is defined, then references are placed there;
             otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
             -->
-          <template v-if="referenceItems?.length > 0">
-            <ClientOnly>
-              <teleport :to="`#${metadata['reference-container']}`">
-                <InPlaceHtml :html="referenceItems.join('')" />
-              </teleport>
+            <ClientOnly v-if="referenceItems?.length > 0">
+              <div v-if="!referenceContainer" v-show="false">
+                <InPlaceHtml :html="referenceItems.join('\n')" />
+              </div>
             </ClientOnly>
-          </template>
         </UCard>
 
         <!-- blog toc -->
@@ -116,14 +114,17 @@ const emit = defineEmits<{
   (e: 'update:ready', value: boolean): void
 }>();
 
+const contentHtml = useState("contentHtml", () => ""); // parsed html
+const referenceItems = useState<string[]>("referenceItems", () => []); // references
+const title = useState("title", () => "Untitled");
+const referenceContainer = ref<HTMLElement | null>(null);
+
+// client side
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
 const toggleDark = useToggle(isDark) as (arg: boolean) => void;
 const mainEl = useTemplateRef<HTMLElement>("mainEl");
-const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in the article, used for generating the table of contents and scrollspy
-const contentHtml = ref(""); // 解析后的 HTML 内容
-const referenceItems = ref<string[]>([]); // 文章中的参考文献列表
-const title = ref("Untitled");
 const markdownParser = computed(() => new Parser(props.metadata));
+const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in the article, used for generating the table of contents and scrollspy
 
 // On the client's first run (hydration), SSR already rendered the content so skip re-parsing
 // to avoid flickering. DOM operations still run after nextTick so they work on the SSR HTML.
@@ -161,11 +162,21 @@ watch(() => props.metadata, async (mt) => {
     if (import.meta.client) {
       // Wait for Vue to commit the contentHtml update to the DOM before running DOM operations.
       emit("update:ready", false);
-      await nextTick();
+      await nextTick(); // contentHtml is updated and mounted
+      console.log("References:", referenceItems.value);
+      if (referenceItems.value.length > 0 && props.metadata["reference-container"]) {
+        referenceContainer.value = document.getElementById(props.metadata["reference-container"]);
+        if (!referenceContainer.value) {
+          console.warn(`Reference container with Id "${props.metadata["reference-container"]}" not found. A hidden reference container will be used instead.`);
+        } else {
+          referenceContainer.value.innerHTML = referenceItems.value.join('\n');
+        }
+      }
       installFootnoteList();
       installPreviewer();
       numberTitle();
       headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
+      console.log("Headings:", headings.value);
       emit("update:ready", true);
     }
 }, { immediate: true });

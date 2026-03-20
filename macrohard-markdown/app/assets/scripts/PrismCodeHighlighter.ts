@@ -36,7 +36,7 @@ const stylesheets = [
 export default class CodeHighlighter {
   private cdnBase_: string;
   private promises_: Promise<void>[] = [];
-  private themeElement: HTMLLinkElement;
+  private themeElement_: HTMLLinkElement;
   constructor(options: { cdnBase: string; theme?: string }) {
     this.cdnBase_ = options.cdnBase.endsWith("/") ? options.cdnBase : options.cdnBase + "/";
     this.cdnBase_ = `${this.cdnBase_}prismjs/`;
@@ -81,7 +81,7 @@ export default class CodeHighlighter {
     themeLinkEl.rel = "stylesheet";
     themeLinkEl.href = `${this.cdnBase_}${Themes[theme]}`;
     document.head.appendChild(themeLinkEl);
-    this.themeElement = themeLinkEl;
+    this.themeElement_ = themeLinkEl;
     stylesheets.forEach((stylesheet) => {
       const linkEl = document.createElement("link");
       linkEl.rel = "stylesheet";
@@ -141,6 +141,11 @@ export default class CodeHighlighter {
     if (!(theme in Themes)) {
       throw new Error(`Unknown theme: ${theme}`);
     }
-    this.themeElement.href = `${this.cdnBase_}${Themes[theme]}`;
+    this.themeElement_.remove(); // remove the style from DOM
+    const linkEl = document.createElement("link");
+    linkEl.rel = "stylesheet";
+    linkEl.href = `${this.cdnBase_}${Themes[theme]}`;
+    document.head.appendChild(linkEl);
+    this.themeElement_ = linkEl;
   }
 }

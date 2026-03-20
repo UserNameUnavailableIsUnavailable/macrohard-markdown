@@ -119,7 +119,6 @@ onMounted(() => {
   // because reveal finishes layout after initialize() resolves.
   watch(() => ready.value, (newReady) => {
     if (newReady) {
-    console.log("post-render")
       propertyHandler();
       imageViewer.install(document.body);
       mathJaxRenderer.typeset();

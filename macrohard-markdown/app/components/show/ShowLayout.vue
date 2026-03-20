@@ -1,33 +1,29 @@
 <template>
-  <div v-if="isServer" v-html="contentHtml">
-  </div>
-  <template v-else>
-    <!-- The brand of the presentation. -->
-    <SlideWidgets v-if="!isCleanMode" :toggle-menu="toggleMenu" :toggle-help="toggleHelp"
-      :toggle-overview="toggleOverview" :toggle-chalkboard="toggleChalkboard" :toggle-notes-canvas="toggleChalk" />
-    <div class="macrohard-show" ref="container">
-      <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
-      <!-- Some useful slide widgets, e.g., changing font size. -->
-      <div class="reveal deck" ref="revealDeck">
-        <div class="slides" ref="slides">
-          <!-- The title page, containing the presentation title, authors, and other info. -->
-          <TitlePage :metadata="metadata" />
-          <!-- The main content of the presentation. -->
-          <InPlaceHtml :html="contentHtml" />
-        </div>
+  <!-- widgets -->
+  <ClientOnly>
+    <SlideWidgets v-if="!isCleanMode" :toggle-menu="toggleMenu" :toggle-help="toggleHelp" :toggle-overview="toggleOverview" :toggle-chalkboard="toggleChalkboard" :toggle-notes-canvas="toggleChalk" />
+  </ClientOnly>
+  <!-- content container -->
+  <div class="macrohard-show" ref="container">
+    <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
+    <!-- Some useful slide widgets, e.g., changing font size. -->
+    <div v-if="isClient" class="reveal deck" ref="revealDeck">
+      <div class="slides" ref="slides">
+        <!-- The title page, containing the presentation title, authors, and other info. -->
+        <TitlePage :metadata="metadata" />
+        <!-- The main content of the presentation. -->
+        <InPlaceHtml :html="contentHtml" />
       </div>
     </div>
-    <!-- Note that footnotes are hidden by default, unless explicitly move them to a container by setting `reference-container`, so as not to affect the layout. -->
-    <!--
-          The reference list.
-          If reference-container is defined, then references are placed there;
-          otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
-        -->
-    <template v-if="referenceItems.length > 0">
-      <teleport :to="`#${metadata['reference-container']}`">
-        <InPlaceHtml :html="referenceItems.join('')" />
-      </teleport>
-    </template>
+    <!-- only on server side, for SEO only -->
+    <div v-else v-html="contentHtml"></div>
+  </div>
+  <!-- references -->
+  <template v-if="referenceItems.length > 0">
+    <!-- put references in client side's reference container -->
+    <div v-if="!referenceContainer" v-html="referenceItems.join('\n')"></div>
+  </template>
+  <ClientOnly>
     <UModal v-model:open="showPrintModeTip" @close="showPrintModeTip = false;">
       <template #content>
         <UCard>
@@ -59,7 +55,7 @@
         </UCard>
       </template>
     </UModal>
-  </template>
+  </ClientOnly>
 </template>
 
 <script lang="ts" setup>
@@ -72,6 +68,8 @@ import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
 import { ScrutinizeRuby } from '@/assets/scripts/ScrutinizeRuby';
 import RevealSlideshow from "@/assets/scripts/Reveal";
+import { parseHTML } from 'linkedom';
+import { useToggle } from '@vueuse/core';
 
 const props = defineProps<{
   metadata: Metadata
@@ -80,21 +78,20 @@ const emit = defineEmits<{
   (e: 'update:ready', value: boolean): void
 }>();
 
+const title = useState("title", () => "Untitled"); // The title of the presentation
+const contentHtml = useState("contentHtml", () => ""); // The parsed HTML content of the presentation
+const referenceItems = useState<string[]>("referenceItems", () => []); // references
+
+// client side only
 const revealDeck = useTemplateRef("revealDeck");
-const showPrintModeTip = ref(false);
 const isCleanMode = import.meta.server || window.location.search.includes('print-pdf');
-
-const parser = computed(() => {
-  return new Parser(props.metadata);
-}); // Markdown Parser for RevealJS
-
-const contentHtml = useState("ShowLayout.contentHtml", () => ""); // The parsed HTML content of the presentation
-const title = useState("ShowLayout.title", () => "Untitled"); // The title of the presentation
-const referenceItems = ref<string[]>([]);
-
+const showPrintModeTip = ref(isCleanMode);
+const parser = computed(() => new Parser(props.metadata)); // Markdown Parser for RevealJS
+const referenceContainer = ref<HTMLElement | null>();
 const isServer = import.meta.server;
-
-import { parseHTML } from 'linkedom';
+const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
+const toggleDark = useToggle(isDark) as (arg: boolean) => void;
+const isClient = ref(import.meta.client);
 
 let isFirstLoadOnClient = import.meta.client;
 
@@ -135,6 +132,8 @@ if (import.meta.server) {
   }, { immediate: true });
 } else {
   onMounted(() => {
+    isClient.value = true;
+    toggleDark(false); // always default to bright mode
     watch(() => props.metadata, async (mt) => {
       if (!isFirstLoadOnClient) {
         resolveMetadata(mt);
@@ -143,6 +142,14 @@ if (import.meta.server) {
       if (import.meta.client) {
         emit('update:ready', false);
         await nextTick();
+        if (referenceItems.value.length > 0 && props.metadata["reference-container"]) {
+          referenceContainer.value = document.getElementById(props.metadata["reference-container"]);
+          if (!referenceContainer.value) {
+            console.warn(`Reference container with Id "${props.metadata["reference-container"]}" not found. A hidden reference container will be used instead.`);
+          } else {
+            referenceContainer.value.innerHTML = referenceItems.value.join('\n');
+          }
+        }
         if (isCleanMode) {
           inlineSectionPreamble();
         }
@@ -156,7 +163,6 @@ if (import.meta.server) {
     }, {
       immediate: true
     });
-
   });
 }
 
@@ -360,14 +366,14 @@ async function setupReveal(readyCallback?: () => void) {
       width: window.innerWidth,
       height: window.innerHeight
     }).then(
-    () => {
-      toggleChalk.value = reveal.getPlugin("RevealChalkboard")?.toggleNotesCanvas;
-      toggleChalkboard.value = reveal.getPlugin("RevealChalkboard")?.toggleChalkboard;
-      toggleMenu.value = reveal.getPlugin("RevealMenu")?.toggle;
-      toggleHelp.value = reveal.getInstance()?.toggleHelp;
-      toggleOverview.value = reveal.getInstance()?.toggleOverview;
-      readyCallback?.();
-    });
+      () => {
+        toggleChalk.value = reveal.getPlugin("RevealChalkboard")?.toggleNotesCanvas;
+        toggleChalkboard.value = reveal.getPlugin("RevealChalkboard")?.toggleChalkboard;
+        toggleMenu.value = reveal.getPlugin("RevealMenu")?.toggle;
+        toggleHelp.value = reveal.getInstance()?.toggleHelp;
+        toggleOverview.value = reveal.getInstance()?.toggleOverview;
+        readyCallback?.();
+      });
 };
 </script>
 
