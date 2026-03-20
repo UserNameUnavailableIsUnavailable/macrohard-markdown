@@ -7,21 +7,23 @@
   <div class="macrohard-show" ref="container">
     <img v-if="metadata.revealjs?.brand" class="slide-brand" :src="metadata.revealjs.brand" />
     <!-- Some useful slide widgets, e.g., changing font size. -->
-    <div v-if="isClient" class="reveal deck" ref="revealDeck">
+    <ClientOnly>
+    <div class="reveal deck" ref="revealDeck">
       <div class="slides" ref="slides">
         <!-- The title page, containing the presentation title, authors, and other info. -->
-        <TitlePage :metadata="metadata" />
-        <!-- The main content of the presentation. -->
-        <InPlaceHtml :html="contentHtml" />
+          <TitlePage :metadata="metadata" />
+          <!-- The main content of the presentation. -->
+          <InPlaceHtml :html="contentHtml" />
       </div>
     </div>
+    </ClientOnly>
     <!-- only on server side, for SEO only -->
-    <div v-else v-html="contentHtml"></div>
+    <div v-if="isServer" v-show="false" aria-hidden="true" v-html="contentHtml"></div>
   </div>
   <!-- references -->
   <template v-if="referenceItems.length > 0">
     <!-- put references in client side's reference container -->
-    <div v-if="!referenceContainer" v-html="referenceItems.join('\n')"></div>
+    <div v-show="false" aria-hidden="true" v-if="!referenceContainer" v-html="referenceItems.join('\n')"></div>
   </template>
   <ClientOnly>
     <UModal v-model:open="showPrintModeTip" @close="showPrintModeTip = false;">
@@ -88,10 +90,9 @@ const isCleanMode = import.meta.server || window.location.search.includes('print
 const showPrintModeTip = ref(isCleanMode);
 const parser = computed(() => new Parser(props.metadata)); // Markdown Parser for RevealJS
 const referenceContainer = ref<HTMLElement | null>();
-const isServer = import.meta.server;
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
 const toggleDark = useToggle(isDark) as (arg: boolean) => void;
-const isClient = ref(import.meta.client);
+const isServer = ref(import.meta.server);
 
 let isFirstLoadOnClient = import.meta.client;
 
@@ -132,7 +133,7 @@ if (import.meta.server) {
   }, { immediate: true });
 } else {
   onMounted(() => {
-    isClient.value = true;
+    isServer.value = false;
     toggleDark(false); // always default to bright mode
     watch(() => props.metadata, async (mt) => {
       if (!isFirstLoadOnClient) {

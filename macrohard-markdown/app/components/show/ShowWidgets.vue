@@ -233,7 +233,7 @@ onUnmounted(() => {
 .bottom-widgets {
   position: absolute;
   left: 0;
-  bottom: 0px;
+  bottom: 10px;
   height: var(--widget-size, 2rem);
   display: flex;
   justify-content: flex-start;

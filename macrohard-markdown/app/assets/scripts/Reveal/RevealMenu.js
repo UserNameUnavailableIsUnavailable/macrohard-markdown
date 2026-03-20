@@ -604,8 +604,12 @@ const Plugin = () => {
   var buttons = 0;
   function initMenu() {
     if (!initialised) {
-      var parent = select('.reveal').parentElement;
-      var top = create('div', { class: 'slide-menu-wrapper' });
+      const reveal = select(".reveal");
+      if (!reveal) {
+        throw Error("Cannot find reveal container.");
+      }
+      const parent = reveal.parentElement;
+      const top = create('div', { class: 'slide-menu-wrapper' });
       parent.appendChild(top);
       var panels = create('nav', {
         class: 'slide-menu slide-menu--' + options.side
@@ -624,20 +628,20 @@ const Plugin = () => {
       top.appendChild(panels);
 
       // Apply reveal style to the menu
-      var revealStyle = window.getComputedStyle(select('.reveal'));
+      const revealStyle = window.getComputedStyle(reveal);
       panels.style.fontFamily = revealStyle.fontFamily;
 
-      var overlay = create('div', { class: 'slide-menu-overlay' });
+      const overlay = create('div', { class: 'slide-menu-overlay' });
       top.appendChild(overlay);
       overlay.onclick = function () {
         closeMenu(null, true);
       };
 
-      var toolbar = create('ol', { class: 'slide-menu-toolbar' });
+      const toolbar = create('ol', { class: 'slide-menu-toolbar' });
       panels.appendChild(toolbar);
 
       function addToolbarButton(title, ref, icon, style, fn, active) {
-        var attrs = {
+        const attrs = {
           'data-button': '' + buttons++,
           class:
             'toolbar-panel-button' + (active ? ' active-toolbar-button' : '')
@@ -645,7 +649,7 @@ const Plugin = () => {
         if (ref) {
           attrs['data-panel'] = ref;
         }
-        var button = create('li', attrs);
+        const button = create('li', attrs);
 
         if (icon.startsWith('fa-')) {
           button.appendChild(create('i', { class: style + ' ' + icon }));
@@ -1176,12 +1180,15 @@ const Plugin = () => {
   function changeStylesheet(id, href) {
     // take note of the previous theme and remove it, then create a new stylesheet reference and insert it
     // this is required to force a load event so we can change the menu style to match the new style
-    var stylesheet = select('link#' + id);
-    var parent = stylesheet.parentElement;
-    var sibling = stylesheet.nextElementSibling;
+    const stylesheet = select('link#' + id);
+    if (!stylesheet) {
+      throw Error(`Cannot find link element #${id}`);
+    }
+    const parent = stylesheet.parentElement;
+    const sibling = stylesheet.nextElementSibling;
     stylesheet.remove();
 
-    var newStylesheet = stylesheet.cloneNode();
+    const newStylesheet = stylesheet.cloneNode();
     newStylesheet.setAttribute('href', href);
     newStylesheet.onload = function () {
       matchRevealStyle();

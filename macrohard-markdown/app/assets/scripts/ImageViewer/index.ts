@@ -41,7 +41,12 @@ export default class ImageViewer {
         if (this.viewer_) {
           this.viewer_.destroy();
         }
-        this.viewer_ = new Viewer(el, {});
+        this.viewer_ = new Viewer(el, {
+          "url": "src",
+          filter(imgEl: HTMLImageElement) {
+            return imgEl.hasAttribute("data-viewable");
+          }
+        });
       })
       .catch((error) => {
         console.error(error);
