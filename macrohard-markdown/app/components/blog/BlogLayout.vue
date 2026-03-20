@@ -105,6 +105,7 @@ import { useToggle } from '@vueuse/core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faListUl, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
 import { parseHTML } from "linkedom";
+import parser from '~/assets/scripts/markdown/Citations/parser';
 
 const props = defineProps<{
   metadata: Metadata
@@ -129,10 +130,9 @@ const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in 
 // On the client's first run (hydration), SSR already rendered the content so skip re-parsing
 // to avoid flickering. DOM operations still run after nextTick so they work on the SSR HTML.
 // On subsequent client runs (navigation) and on the server, always parse and update content.
-let skipContentUpdate = import.meta.client;
+let isFirstLoadOnClient = import.meta.client;
 
-watch(() => props.metadata, async (mt) => {
-    if (!skipContentUpdate) {
+function resolveMetadata(mt) {
       markdownParser.value.parse(`${mt.title}`);
       const titleHtml = markdownParser.value.content;
       const { document } = parseHTML(titleHtml);
@@ -156,10 +156,19 @@ watch(() => props.metadata, async (mt) => {
           return ref.html;
         }
       });
-    }
-    skipContentUpdate = false;
+}
 
-    if (import.meta.client) {
+if (import.meta.server) {
+  watch(() => props.metadata, mt => {
+      resolveMetadata(mt);
+  }, { immediate: true });
+} else {
+  onMounted(() => {
+    watch(() => props.metadata, async (mt) => {
+      if (!isFirstLoadOnClient) {
+        resolveMetadata(mt);
+      }
+      isFirstLoadOnClient = false;
       // Wait for Vue to commit the contentHtml update to the DOM before running DOM operations.
       emit("update:ready", false);
       await nextTick(); // contentHtml is updated and mounted
@@ -178,8 +187,11 @@ watch(() => props.metadata, async (mt) => {
       headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
       console.log("Headings:", headings.value);
       emit("update:ready", true);
-    }
-}, { immediate: true });
+    }, {
+      immediate: true
+    });
+  });
+}
 
 const viewportWidth = ref(114514);
 const displayList = ref(true);
