@@ -7,13 +7,13 @@
         :class="{ expanded: expanded, hidden: !chevronVisible }" @click="onClickChevron"
       >
       </a> -->
-      <el-icon @click="toggleExpand()">
-        <Folder v-if="isDirectory && !expanded" class="expand-toggle-button" />
-        <FolderOpened v-else-if="isDirectory && expanded" class="expand-toggle-button" />
-        <Document v-else />
+      <el-icon>
+        <Folder @click="toggleExpand()" v-if="isDirectory && !expanded" class="expand-toggle-button" />
+        <FolderOpened @click="toggleExpand()" v-else-if="isDirectory && expanded" class="expand-toggle-button" />
+        <Document @click="goto(router, item.href)" v-else />
       </el-icon>
       &nbsp;
-      <a :href="item.href" @click.prevent="goto(router, item.href); toggleExpand()" class="link" :class="{ activated: activated, hidden: !isDirectory }">
+      <a :href="item.href" @click.prevent="goto(router, item.href);" class="link" :class="{ activated: activated, hidden: !isDirectory }">
         <!-- 项目名称 -->
         <span v-if="item.nameType === 'html'" v-html="item.name"></span>
         <span v-else-if="item.nameType === 'text'">{{ item.name }}</span>

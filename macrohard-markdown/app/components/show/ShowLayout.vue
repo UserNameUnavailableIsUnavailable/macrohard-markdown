@@ -134,7 +134,6 @@ if (import.meta.server) {
 } else {
   onMounted(() => {
     isServer.value = false;
-    toggleDark(false); // always default to bright mode
     watch(() => props.metadata, async (mt) => {
       if (!isFirstLoadOnClient) {
         resolveMetadata(mt);

@@ -2,17 +2,32 @@
   <!-- 当前项 -->
   <li>
     <div class="item">
-      <span class="dir-icon" @click="toggleExpand()">
-        <UIcon v-if="isDirectory && !expanded" name="i-heroicons-folder" class="expand-toggle-button" />
-        <UIcon v-else-if="isDirectory && expanded" name="i-heroicons-folder-open" class="expand-toggle-button" />
-        <UIcon v-else name="i-heroicons-document" />
+      <span class="item-icon">
+        <template v-if="isDirectory">
+          <template v-if="expanded">
+            <!-- folder containing an indexing href -->
+            <UIcon v-if="item.href" @click="toggleExpand()" name="catppuccin:folder-messages-open" />
+            <!-- normal folder -->
+            <UIcon v-else @click="toggleExpand()" name="catppuccin:folder-open" />
+          </template>
+          <template v-else>
+            <!-- folder containing an indexing href -->
+            <UIcon v-if="item.href" @click="toggleExpand()" name="catppuccin:folder-messages" />
+            <!-- normal folder -->
+            <UIcon v-else name="catppuccin:folder" @click="toggleExpand()" />
+          </template>
+        </template>
+        <template v-else>
+          <UIcon v-if="item.href" @click="goto(item.href)" name="catppuccin:file" />
+          <UIcon v-else name="mdi:file-alert-outline" />
+        </template>
+        &nbsp;
       </span>
-      &nbsp;
-      <a :href="item.href" @click.prevent="router.push(item.href); toggleExpand()" :class="{ activated: activated }">
+      <a :href="item.href" @click.prevent="goto(item.href); toggleExpand(true);" :class="{ activated: activated }">
         <!-- 项目名称 -->
         <span v-if="item.nameType === 'html'" v-html="item.name"></span>
         <span v-else-if="item.nameType === 'text'">{{ item.name }}</span>
-        <span v-else-if="item.nameType === 'markdown'" v-html="resolveMarkdownName(item.name)"></span>
+        <span v-else-if="item.nameType === 'markdown'" v-html="resolveMarkdownName(item.name ?? 'Untitled')"></span>
       </a>
     </div>
   </li>
@@ -38,6 +53,16 @@ const emits = defineEmits<{
 
 const router = useRouter();
 
+function goto(href?: string) {
+  if (typeof href !== "string") {
+    return;
+  }
+  if (router.currentRoute.value.path === href) {
+    return;
+  }
+  router.push(href);
+}
+
 const expanded = ref(props.item.expanded);
 
 // 是否显示展开/折叠图标（隐藏状态下仍然占用空间以保持对齐）
@@ -45,9 +70,13 @@ const isDirectory = computed(() => {
   return props.item.children && props.item.children.length > 0;
 });
 
-const toggleExpand = () => {
+const toggleExpand = (value?: boolean) => {
   if (isDirectory.value) {
-    expanded.value = !expanded.value;
+    if (typeof value === "boolean") {
+      expanded.value = value;
+    } else {
+      expanded.value = !expanded.value;
+    }
   }
 };
 
@@ -68,6 +97,9 @@ const activated = computed(
       return href;
     };
     const itemHref = props.item.href;
+    if (typeof itemHref !== "string") {
+      return false;
+    }
     const currentHref = decodeURIComponent(window.location.pathname);
     return standardize(itemHref) === standardize(currentHref);
   }

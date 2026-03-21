@@ -60,6 +60,8 @@ const documentPath = computed(() => { // requested document path
   return pathStr;
 });
 
+console.log(`Document path: ${documentPath.value}`);
+
 const metadata = useState<Metadata | null>("metadata", () => null); // metadata required to render the document
 const mt = await useFetch(`/${documentPath.value}.metadata.json`, {
   responseType: 'json'

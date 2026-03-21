@@ -1,8 +1,8 @@
 <template>
-  <ul>
+  <ul style="font-size: 1.25em;">
     <li>
       <a v-if="props.back" :href="props.back" @click.prevent="router.push(props.back)">
-        <folder-back />
+        <UIcon name="material-symbols:arrow-top-left-rounded" />
         &nbsp;
         ⠒
       </a>
@@ -19,7 +19,6 @@
 
 <script lang="ts" setup>
 import DirectoryItem from './DirectoryItem.vue';
-import FolderBack from './FolderBack.vue';
 import type { Directory } from './Directory';
 import { ref } from 'vue';
 

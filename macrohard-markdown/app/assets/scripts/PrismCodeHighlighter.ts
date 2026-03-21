@@ -147,5 +147,8 @@ export default class CodeHighlighter {
     linkEl.href = `${this.cdnBase_}${Themes[theme]}`;
     document.head.appendChild(linkEl);
     this.themeElement_ = linkEl;
+    linkEl.onload = () => {
+      document.documentElement.offsetHeight; // force reflow to ensure the new theme takes effect immediately
+    }
   }
 }

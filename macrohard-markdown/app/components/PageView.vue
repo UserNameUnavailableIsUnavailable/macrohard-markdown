@@ -128,9 +128,9 @@ onMounted(() => {
 
   watch(isDark, (newIsDark) => {
     codeHighlighter.setTheme(newIsDark ? 'prism-twilight' : 'prism-default');
-    if (ready.value) {
-      codeHighlighter.highlightAll();
-    }
+    // if (ready.value) {
+    //   codeHighlighter.highlightAll();
+    // }
   });
 });
 </script>
