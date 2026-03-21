@@ -15,6 +15,10 @@ coverage
 *.local
 index_files
 
+.nuxt/
+.next/
+.output/
+
 /cypress/videos/
 /cypress/screenshots/
 
