@@ -20,7 +20,7 @@ import MarkdownUnderline from "markdown-it-underline";
 import MarkdownBracketedSpans from "markdown-it-bracketed-spans";
 import MarkdownBibliography from "@/assets/scripts/markdown/Citations";
 import SmartTable from "./SmartTable";
-import type { SidebarItem } from "./Sidebar";
+import type { SeriesItem } from "./types";
 import Phonetic from "@/assets/scripts/markdown/Phonetic";
 
 // Helper to handle ESM default exports for markdown-it plugins
@@ -33,7 +33,7 @@ import Phonetic from "@/assets/scripts/markdown/Phonetic";
 
 export class ParseResult {
   main_content: string = "";
-  sidebar_content: SidebarItem[] = [];
+  series_content: SeriesItem[] = [];
   footer_content: string = "";
 };
 
@@ -41,7 +41,7 @@ export type TableOfContentsItem = {
   level: number,
   html: string,
   href: string
-  children: TableOfContentsItem[]
+  items: TableOfContentsItem[]
 };
 
 export type TableOfContents = TableOfContentsItem[];
@@ -145,7 +145,7 @@ export class Parser {
         level: env.toc[i].level,
         html: env.toc[i].html,
         href: env.toc[i].href,
-        children: new Array<TableOfContentsItem>()
+        items: new Array<TableOfContentsItem>()
       };
       let parent: TableOfContentsItem | undefined;
       // 回溯，找到级别更高的标题
@@ -159,7 +159,7 @@ export class Parser {
         }
       }
       if (parent) { // 找到父节点，作为父节点的孩子
-        parent.children.push(node);
+        parent.items.push(node);
       } else { // 未找到父节点，直接添加到 toc
         toc.push(node);
       }
@@ -169,7 +169,7 @@ export class Parser {
     this.bibliography_ = env.references;
     // const dom = dom_parser.parseFromString(this.content_, "text/html");
     // const footnoteList = dom.body.querySelector(".footnotes-list");
-    // this.footnote_list_ = footnoteList ? Array.from(footnoteList.children).map(child => ({
+    // this.footnote_list_ = footnoteList ? Array.from(footnoteList.items).map(child => ({
     //   id: child.id.replace("fn", ""),
     //   html: child.innerHTML
     // })) : [];

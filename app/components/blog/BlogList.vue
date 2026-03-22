@@ -1,13 +1,13 @@
 <template>
   <aside-container type="left">
-    <directory-container :directory="directory" :back="metadata.sidebar?.back" />
+    <directory-container :directory="directory" :back="metadata.series?.back" />
   </aside-container>
 </template>
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 import type { Metadata } from '@/assets/scripts/markdown/types';
-import type { SidebarItem } from '@/assets/scripts/markdown/Sidebar';
+import type { SeriesItem } from '@/assets/scripts/markdown/types';
 import type { Directory, DirectoryItem } from '@/components/directory/Directory';
 import DirectoryContainer from '@/components/directory/DirectoryContainer.vue';
 import AsideContainer from '@/components/aside/AsideContainer.vue';
@@ -18,17 +18,17 @@ const props = defineProps<{
 
 const directory = ref<Directory>([]);
 
-function toDir(children: SidebarItem[], level: number): Directory {
+function toDir(items: SeriesItem[], level: number): Directory {
   const dir: Directory = [];
-  for (const child of children) {
+  for (const item of items) {
     const dirItem: DirectoryItem = {
-      name: child.title,
-      href: child.href,
+      name: item.title,
+      href: item.href,
       nameType: "markdown",
-      expanded: level < 2 || (child.expanded ?? false),
+      expanded: level < 3 || (item.expanded ?? false),
     };
-    if (child.children && child.children.length > 0) {
-      dirItem.children = toDir(child.children, level + 1); // 递归处理子项
+    if (item.items && item.items.length > 0) {
+      dirItem.items = toDir(item.items, level + 1); // 递归处理子项
     }
     dir.push(dirItem); // 添加到目录中
   }
@@ -36,8 +36,8 @@ function toDir(children: SidebarItem[], level: number): Directory {
 }
 
 watch(() => props.metadata, (newMetadata) => {
-  if (newMetadata.sidebar?.children) {
-    directory.value = toDir(newMetadata.sidebar.children, 1);
+  if (newMetadata.series?.items) {
+    directory.value = toDir(newMetadata.series.items, 1);
   } else {
     directory.value = [];
   }

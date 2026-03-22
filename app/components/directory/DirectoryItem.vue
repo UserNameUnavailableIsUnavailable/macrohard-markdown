@@ -31,8 +31,8 @@
       </a>
     </div>
   </li>
-  <ul v-if="item.children && item.children.length > 0" v-show="expanded">
-    <directory-item v-for="(child, index) in item.children" :key="index" :item="child"
+  <ul v-if="item.items && item.items.length > 0" v-show="expanded">
+    <directory-item v-for="(item, index) in item.items" :key="index" :item="item"
       @update:expanded="expanded = $event">
     </directory-item>
   </ul>
@@ -67,7 +67,7 @@ const expanded = ref(props.item.expanded);
 
 // 是否显示展开/折叠图标（隐藏状态下仍然占用空间以保持对齐）
 const isDirectory = computed(() => {
-  return props.item.children && props.item.children.length > 0;
+  return props.item.items && props.item.items.length > 0;
 });
 
 const toggleExpand = (value?: boolean) => {

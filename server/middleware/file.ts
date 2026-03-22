@@ -7,20 +7,24 @@ import mime from "mime";
 import { resolve } from "path"; // Used in generateMetadata
 import type { Metadata } from "@/assets/scripts/markdown/types";
 
-const isDev = process.env.NODE_ENV === "development";
-if (!isDev) {
-  // DOCUMENT_ROOT and SERVER_ROOT must be set in production
-  // and must be absolute paths
-  if (!process.env.DOCUMENT_ROOT || !Path.isAbsolute(process.env.DOCUMENT_ROOT)) {
-    throw new Error("In production, DOCUMENT_ROOT must be set to an absolute path");
+// todo: make runtimeConfig resolve a module
+const runtimeConfig = useRuntimeConfig();
+console.log("Runtime config:", runtimeConfig); // Log the entire runtimeConfig for debugging
+const SERVER_ROOT = runtimeConfig.serverRoot as string;
+const DOCUMENT_ROOT = runtimeConfig.documentRoot as string;
+const SEO = runtimeConfig.seo;
+const ORIGIN = (() => {
+  const protocol = runtimeConfig.protocol as string;
+  const serverName = runtimeConfig.serverName as string;
+  const outboundPort = runtimeConfig.outboundPort;
+  if (protocol === "http" && outboundPort === 80) {
+    return `http://${serverName}`;
+  } else if (protocol === "https" && outboundPort === 443) {
+    return `https://${serverName}`;
+  } else {
+    return `${protocol}://${serverName}:${outboundPort}`;
   }
-  if (!process.env.SERVER_ROOT || !Path.isAbsolute(process.env.SERVER_ROOT)) {
-    throw new Error("In production, SERVER_ROOT must be set to an absolute path");
-  }
-}
-
-const SERVER_ROOT = process.env.SERVER_ROOT || `${process.cwd()}/public`; // fallback to public directory in the project for static assets if SERVER_ROOT is not set, but in production it must be set explicitly for security reasons
-const DOCUMENT_ROOT = process.env.DOCUMENT_ROOT || `${process.cwd()}/payload`;
+})();
 
 const hrefFields = ["href", "footer", "csl", "bibliography", "logo", "homepage", "favicon", "back"];
 const inlineFields = ["csl", "bibliography", "footer"]; // we need to read the path specified in these fields and replace them with the actual content, because they are meant to be included inline in the HTML, not as links
@@ -44,9 +48,29 @@ export default defineEventHandler(async (event) => {
       // But generateMetadata handles its own errors mostly.
       return { status: "ERROR", message: "Internal Server Error" };
     }
+  } else if (url.pathname === "/sitemap.xml") {
+    if (SEO) {
+      // Serve sitemap.xml
+      const sitemapXml = await generateSitemap();
+      setResponseHeader(event, "Content-Type", "application/xml; charset=utf-8");
+      return sitemapXml;
+    } else { // generate 404
+      setResponseHeader(event, "Content-Type", "text/plain; charset=utf-8");
+      return "404 Not Found";
+    }
+  } else if (url.pathname === "/robots.txt") {
+    if (SEO) {
+      setResponseHeader(event, "Content-Type", "text/plain; charset=utf-8");
+      return `User-agent: *\n` +
+        `Sitemap: ${ORIGIN}/sitemap.xml\n`;
+    } else {
+      setResponseHeader(event, "Content-Type", "text/plain; charset=utf-8");
+      return "404 Not Found";
+    }
   } else {
-    // forr normal requests, we first search in DOCUMENT_ROOT, if not found, we fallback to public directory in the project (for static assets)
+    // for normal requests, we first search in DOCUMENT_ROOT, if not found, we fallback to public directory in the project (for static assets)
     const relativePath = decodeURIComponent(url.pathname.slice(1)); // Remove leading slash
+    console.log("Requested path:", relativePath); // Log the requested path for debugging
     const fullPath = resolve(DOCUMENT_ROOT, relativePath);
     try {
       const content = await fs.readFile(fullPath);
@@ -140,7 +164,7 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
           _mt,
           posixRelativeCurrentDir
         );
-        mt = { ...mt, ..._mt }; // child metadata overrides parent metadata
+        mt = { ...mt, ..._mt }; // item metadata overrides parent metadata
       } catch {
         // ignore YAML parsing errors
       }
@@ -223,4 +247,146 @@ async function resolveMarkdownFile(dir: string, name: string): Promise<string | 
     }
   }
   return null;
+}
+
+type SitemapUrlEntry = {
+  loc: string;
+  lastmod?: string;
+  changefreq?: string;
+  priority?: number;
+};
+const sitemapCacheTTL = 60 * 60 * 1000; // 1 hour
+let sitemapCacheTimestamp = 0; // we can cache the sitemap in memory for a certain period of time to avoid regenerating it on every request, since it usually doesn't change that often
+let sitemapCache: string = "";
+async function generateSitemap() {
+  // check if TTL expired
+  if (Date.now() - sitemapCacheTimestamp < sitemapCacheTTL && sitemapCache) {
+    return sitemapCache;
+  }
+  // traverse DOCUMENT_ROOT and find all metadata.yml files
+  // we only care about series field present in each metadata.yml
+  const metadataFiles: Record<string, string> = {}; // dir: content
+  // BFS traversal to find all metadata.yml files
+  const queue: Array<Array<string>> = [[]]; // start from document root
+  let currentDir = DOCUMENT_ROOT;
+  while (queue.length > 0) {
+    // read current directory
+    const parts = queue.shift()!;
+    const currentDir = Path.join(DOCUMENT_ROOT, ...parts);
+    try {
+      const entries = await fs.readdir(currentDir, { withFileTypes: true });
+      for (const entry of entries) {
+        if (entry.isDirectory()) {
+          queue.push([...parts, entry.name]); // add subdirectory to queue
+        } else if (entry.isFile() && entry.name === "metadata.yml") { // only look for metadata.yml files
+          const metadataPath = Path.join(currentDir, entry.name);
+          const content = await resolveTextFile(metadataPath);
+          if (content) {
+            // we join paths with `/` cuz this will be used to create urls
+            metadataFiles[parts.join('/')] = content; // store content with directory as key
+          }
+        }
+      }
+    } catch {
+    }
+  }
+  const sitemapUrls = await generateSitemapUrls(metadataFiles);
+  // update cache
+  sitemapCacheTimestamp = Date.now();
+  // make XML
+  sitemapCache = `<?xml version="1.0" encoding="UTF-8"?>
+  <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    ${sitemapUrls.map(url => `
+      <url>
+        <loc>${url.loc}</loc>
+        ${url.lastmod ? `<lastmod>${url.lastmod}</lastmod>` : ''}
+        ${url.changefreq ? `<changefreq>${url.changefreq}</changefreq>` : ''}
+        ${url.priority !== undefined ? `<priority>${url.priority}</priority>` : ''}
+      </url>
+    `).join('')}
+  </urlset>`;
+  return sitemapCache;
+}
+
+async function generateSitemapUrls(metadataRecords: Record<string, string>): Promise<SitemapUrlEntry[]> {
+  // resolve series in metadata
+  // series:
+  //   items:
+  //   - title: foo
+  //     href: bar
+  //     items:
+  //     - title: baz
+  //       href: qux
+  // Since we only care about url generation, we can ignore other fields in metadata.yml and only focus on series and href fields
+  // now we have all metadata.yml
+  const ret: SitemapUrlEntry[] = [];
+  for (const dirName in metadataRecords) {
+    const content = metadataRecords[dirName]!;
+    try {
+      const mt = YAML.load(content) as Record<string, unknown>;
+      const series = mt.series;
+      if (series && typeof series === "object") {
+        const queue = [series]; // BFS traversal of series
+        while (queue.length > 0) {
+          const node = queue.shift();
+          if (node && typeof node === "object") {
+            const href = (node as Record<string, unknown>).href;
+            if (typeof href === "string") {
+              if (href.match(/^[a-zA-Z]+:\/\//)) {
+                // if href is an absolute URL, we skip it
+                continue;
+              }
+              let path = Path.join(DOCUMENT_ROOT, href.startsWith('/') ? href.slice(1) : `${dirName}/${href}`);
+              if (path.endsWith("/")) {
+                path += "index";
+              } else if (path.endsWith(".html")) {
+                path = path.slice(0, -5); // remove .html suffix to get the markdown file path, we will resolve the actual file with markdown suffixes later in resolveMarkdownLastModifiedTime
+              }
+              // check if path is a directory, if so, we look for index in that directory
+              if (await isDirectory(path)) {
+                path += "/index"; // we will resolve the actual file with markdown suffixes later in resolveMarkdownLastModifiedTime
+              }
+              let lastModifiedTime: string | null = null;
+              for (const suffix of [".rmd", ".qmd", ".md", ".markdown"]) {
+                const markdownPath = `${path}${suffix}`;
+                if (!(await isFile(markdownPath))) {
+                  continue;
+                }
+                lastModifiedTime = await resolveFileLastModifiedTime(markdownPath);
+                if (!lastModifiedTime) {
+                  // set to current time if we fail to get last modified time, to ensure the URL is included in sitemap
+                  lastModifiedTime = new Date().toISOString();
+                }
+              }
+              if (lastModifiedTime) {
+                const pathname = href.startsWith('/') ? href : `/${dirName}/${href}`;
+                const item = {
+                  loc: `${ORIGIN}${pathname}`,
+                  lastmod: lastModifiedTime || undefined,
+                  changefreq: "daily",
+                };
+                ret.push(item);
+              }
+            }
+            const items = (node as Record<string, unknown>).items;
+            if (items && Array.isArray(items)) {
+              for (const item of items) {
+                if (typeof item === "object") {
+                  queue.push(item);
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch {
+
+    }
+  }
+  return ret;
+}
+
+async function resolveFileLastModifiedTime(filePath: string): Promise<string | null> {
+  const stat = fs.stat(filePath);
+  return stat.then(s => s.mtime.toISOString()).catch(() => null);
 }

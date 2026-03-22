@@ -2,11 +2,19 @@
 
 import tailwindcss from "@tailwindcss/vite";
 
+const isDev = process.env.NODE_ENV === "development";
+
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: true },
   runtimeConfig: {
-    documentRoot: process.env.DOCUMENT_ROOT || "public",
+    // Keys within runtimeConfig are available server-side
+    documentRoot: process.env.DOCUMENT_ROOT || "",
+    serverRoot: process.env.SERVER_ROOT || "",
+    seo: false,
+    protocol: "http",
+    serverName: "localhost",
+    outboundPort: 3000,
   },
   modules: ["@nuxt/ui"],
   fonts: {

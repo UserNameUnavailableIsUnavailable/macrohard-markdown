@@ -29,8 +29,6 @@
 <script lang="ts" setup>
 import type { Metadata } from '@/assets/scripts/markdown/types';
 
-const renderedOnServerSide = useState("renderedOnServerSide", () => import.meta.server); // track if this is the first load of the app
-
 const headerEnabled = computed(() => {
   return metadata.value?.format === 'html';
 });
@@ -60,42 +58,53 @@ const documentPath = computed(() => { // requested document path
   return pathStr;
 });
 
-console.log(`Document path: ${documentPath.value}`);
-
 const metadata = useState<Metadata | null>("metadata", () => null); // metadata required to render the document
-const mt = await useFetch(`/${documentPath.value}.metadata.json`, {
-  responseType: 'json'
-});
-metadata.value = mt.data.value as Metadata|null;
 
-const baseHref = computed(() => {
-  if (metadata.value?.__reserved__.isDirectory) {
-    return `/${documentPath.value}/`; // for directories, ensure the base href ends with a slash
+const isDirectory = useState("isDirectory", () => false);
+
+useHead(() => {
+  if (isDirectory.value) {
+    return {
+      base: { href: `/${documentPath.value}/` }
+    };
   } else {
-    return `/${documentPath.value}`; // for files, base href is the document path without trailing slash
+    return {
+      base: { href: `/${documentPath.value}` }
+    };
   }
 });
 
-useHead(() => { // Note that useHead is reactive, so it will update the base href whenever the documentPath changes, which is important for correct resolution of relative links in the rendered markdown content
-  return {
-    base: { href: baseHref.value }
-  };
-});
-
-watch(() => documentPath.value, async (newDocumentPath) => {
-    const metadataUrl = `${newDocumentPath}.metadata.json`;
-    renderedOnServerSide.value = false; // mark that the first load has completed after the initial fetch
-    try {
-      const mt = await $fetch<Metadata>(`/${metadataUrl}`, {
-        responseType: 'json'
-      });
-      console.log(`Fetched metadata for ${newDocumentPath}:`, mt);
-      metadata.value = mt;
-    } catch (err) {
-      console.error(`An error occurred while handling metadata:`, err);
-    }
-}, {
-  immediate: false // run this watcher immediately on the server to load the initial document's metadata
-});
+if (import.meta.server) {
+  const mt = await useFetch<Metadata>(`/${documentPath.value}.metadata.json`, {
+    responseType: 'json'
+  });
+  isDirectory.value = mt.data.value?.__reserved__.isDirectory ?? false;
+  metadata.value = mt.data.value as Metadata|null;
+} else {
+  watch(() => documentPath.value, async (newDocumentPath) => {
+      console.log(`Document path: ${documentPath.value}`);
+      // Reset isDirectory so the base tag immediately reflects the new documentPath
+      // (without a stale trailing slash). useHead will flush this on the next tick.
+      const metadataUrl = `${newDocumentPath}.metadata.json`;
+      try {
+        const mt = await $fetch<Metadata>(`/${metadataUrl}`, {
+          responseType: 'json'
+        });
+        console.log(`Fetched metadata for ${newDocumentPath}:`, mt);
+        isDirectory.value = mt.__reserved__.isDirectory ?? false;
+        await nextTick(); // flush the base tag DOM update
+        // The browser's resource loader doesn't pick up the new <base href> until
+        // after a repaint. nextTick uses microtasks (Promise.then), which run before
+        // the browser paints. requestAnimationFrame fires after paint, ensuring the
+        // new base is in effect before metadata triggers content rendering.
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        metadata.value = mt;
+      } catch (err) {
+        console.error(`An error occurred while handling metadata:`, err);
+      }
+  }, {
+    immediate: false
+  });
+}
 
 </script>

@@ -39,7 +39,7 @@
       <!-- The content of the article. -->
       <div class="blog-main" style="overflow: visible;">
         <!-- blog list -->
-        <ClientOnly v-if="metadata.sidebar">
+        <ClientOnly v-if="metadata.series">
           <UCard v-show="displayList && viewportWidth > 1280" class="blog-list" variant="outline">
             <blog-list :metadata="metadata" />
           </UCard>

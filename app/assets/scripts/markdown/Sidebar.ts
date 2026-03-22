@@ -1,11 +1,11 @@
-export type SidebarItem = {
+export type SeriesItem = {
   title: string;
   href: string;
   expanded?: boolean;
-  children?: SidebarItem[];
+  items?: SeriesItem[];
 }
 
-export type Sidebar = {
+export type Series = {
   back?: string; // 返回链接
-  children: SidebarItem[] | undefined;
+  items: SeriesItem[] | undefined;
 }

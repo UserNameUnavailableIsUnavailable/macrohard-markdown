@@ -8,9 +8,9 @@
       </a>
     </li>
     <directory-item
-      v-for="(child, index) in props.directory"
+      v-for="(item, index) in props.directory"
       :key="index"
-      :item="child"
+      :item="item"
       @update:expanded="expanded[index] = $event"
     >
     </directory-item>

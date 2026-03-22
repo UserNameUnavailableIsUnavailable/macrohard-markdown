@@ -1,13 +1,13 @@
-export type SidebarItem = {
+export type SeriesItem = {
   title: string;
   href: string;
   expanded?: boolean;
-  children?: SidebarItem[];
+  items?: SeriesItem[];
 }
 
-export type Sidebar = {
+export type Series = {
   back?: string; // 返回链接
-  children: SidebarItem[] | undefined;
+  items: SeriesItem[] | undefined;
 }
 
 type SlideNumber =
@@ -38,7 +38,7 @@ export type Metadata = {
   date?: string | null, // 日期
   institute?: string | string[] | null, // 机构
   content: string, // 主题内容
-  sidebar?: Sidebar, // 边栏导航
+  series?: Series, // 边栏导航
   footer?: string // 页脚
   additional?: string[] | null // 附加信息
   favicon?: string | null, // 站点图标
