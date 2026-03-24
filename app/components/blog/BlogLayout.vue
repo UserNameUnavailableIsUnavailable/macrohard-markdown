@@ -132,7 +132,7 @@ const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in 
 // On subsequent client runs (navigation) and on the server, always parse and update content.
 let isFirstLoadOnClient = import.meta.client;
 
-function resolveMetadata(mt) {
+function resolveMetadata(mt: Metadata) {
       markdownParser.value.parse(`${mt.title}`);
       const titleHtml = markdownParser.value.content;
       const { document } = parseHTML(titleHtml);

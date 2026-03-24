@@ -1,7 +1,4 @@
 <template>
-  <teleport v-if="metadata?.favicon" to="head">
-    <link rel="icon" type="image/x-icon" :href="metadata.favicon" />
-  </teleport>
   <BlogLayout v-if="metadata?.format === 'html'" :metadata="metadata" @update:ready="ready = $event" />
   <ShowLayout v-else-if="metadata?.format === 'revealjs'" :metadata="metadata" @update:ready="ready = $event" />
 </template>
@@ -17,10 +14,17 @@ import { useDark } from '@vueuse/core';
 import CodeHighlighter from '@/assets/scripts/PrismCodeHighlighter';
 import ImageViewer from '@/assets/scripts/ImageViewer';
 import MathJaxRenderer from '@/assets/scripts/MathJax';
+import MermaidRenderer from '~/assets/scripts/Mermaid';
 
 const props = defineProps<{
   metadata: Metadata;
 }>();
+
+useHead(() => ({
+  link: props.metadata?.favicon
+    ? [{ rel: 'icon', type: 'image/x-icon', href: props.metadata.favicon }]
+    : []
+}));
 
 const cdnBase = computed(() => {
   if (!props.metadata?.cdn) {
@@ -32,7 +36,8 @@ const cdnBase = computed(() => {
 const ready = ref(false);
 
 // query system preferred color scheme
-const theme = window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+// const theme = window?.matchMedia?.('(prefers-color-scheme: dark)')?.matches ? 'dark' : 'light';
+const theme = useCookie<"dark" | "light">("theme", { default: () => "dark" });
 
 const isDark = useDark({
   initialValue: theme,
@@ -113,24 +118,26 @@ onMounted(() => {
     cdnBase: `${cdnBase.value}`,
     theme: isDark.value ? 'prism-twilight' : 'prism-default'
   });
+  const mermaidRenderer = new MermaidRenderer({
+    cdnBase: cdnBase.value,
+    theme: theme.value === "dark" ? "dark" : "default",
+  });
   // flush: 'post' guarantees this runs after Vue has committed the DOM update
   // for this metadata change — no nextTick or setTimeout needed.
   // For revealjs, typeset is triggered by @update:ready from ShowLayout instead,
   // because reveal finishes layout after initialize() resolves.
-  watch(() => ready.value, (newReady) => {
+  watch(() => ready.value, async (newReady) => {
     if (newReady) {
       propertyHandler();
-      imageViewer.install(document.body);
+      await mermaidRenderer.renderAll();
       mathJaxRenderer.typeset();
       codeHighlighter.highlightAll();
+      imageViewer.install(document.body);
     }
   }, { flush: 'post' });
 
   watch(isDark, (newIsDark) => {
     codeHighlighter.setTheme(newIsDark ? 'prism-twilight' : 'prism-default');
-    // if (ready.value) {
-    //   codeHighlighter.highlightAll();
-    // }
   });
 });
 </script>

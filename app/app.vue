@@ -1,6 +1,6 @@
 <template>
   <UApp>
-      <UHeader v-show="headerEnabled"  id="__header__">
+      <UHeader v-if="headerEnabled"  id="__header__">
         <template #toggle>
           <div></div>
         </template>
@@ -20,7 +20,7 @@
         <NuxtPage :metadata="metadata" />
       </NuxtLayout>
     </UMain>
-      <UFooter v-show="footerEnabled" id="__footer__" aria-hidden="true">
+      <UFooter v-if="footerEnabled" id="__footer__" aria-hidden="true">
         <div id="__footer_default__"></div>
       </UFooter>
   </UApp>
