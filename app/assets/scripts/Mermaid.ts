@@ -6,13 +6,12 @@ export default class MermaidRenderer {
     private promise: Promise<void>;
     private init = {
         startOnLoad: false,
-        theme: "default",
+        theme: "base",
         flowchart: {
         useMaxWidth: true,
-        htmlLabels: true
         },
         themeVariables: {
-        fontSize: "var(--main-font-size)"
+            fontSize: "24px"
         },
         securityLevel: "loose", // 允许使用外部资源
     };
@@ -31,20 +30,22 @@ export default class MermaidRenderer {
             console.error(`Failed to load Mermaid: ${err}`);
         });
         this.init.theme = options.theme === "dark" ? "dark" : "default";
+        console.log("MermaidRenderer init", this.init);
         this.domParser_ = new DOMParser();
     }
     async setTheme(theme: string) {
-        this.init.theme = theme;
+        this.init.theme = theme === "dark" ? "dark" : "default";
         await this.promise.then(() => {
-            this.mermaid_.reset();
             this.mermaid_.initialize(this.init);
-        })
+        });
     }
     async render(code: string): Promise<HTMLElement | undefined> {
         await this.promise;
         return await this.mermaid_.render(`mermaid-${MermaidRenderer.instanceCount++}`, code).then(({ svg }: { svg: string }) => {
             const doc = this.domParser_.parseFromString(svg, "text/html");
-            return doc.body.firstChild;
+            const svgEl = doc.body.firstChild as HTMLElement;
+            svgEl.setAttribute("data-mermaid", ""); // 标记为 Mermaid 渲染的 SVG
+            return svgEl;
         }).catch((err: any) => {
             console.error(`Failed to render Mermaid diagram: ${err}`);
             return undefined;
@@ -65,26 +66,31 @@ export default class MermaidRenderer {
                 const pre = codeBlock;
                 const attributes = codeBlock.attributes;
                 for (const attr of attributes) {
-                    svg.setAttribute(attr.name, attr.value);
+                    if (attr.name.startsWith("data-") || attr.name in [
+                        "id", "class", "style"
+                    ]) {
+                        svg.setAttribute(attr.name, attr.value);
+                    }
                 }
                 if (pre) {
                     pre.replaceWith(svg);
                 }
             }
         }
-        // get all img[mermaid] elements (for dynamically updated diagrams)
-        const imgElements = container.querySelectorAll("svg[mermaid]");
-        for (const img of imgElements) {
-            const code = img.getAttribute("data-source-code");
+        const svgElements = container.querySelectorAll("svg[data-mermaid]");
+        for (const svg of svgElements) {
+            const code = svg.getAttribute("data-source-code");
             if (code) {
-                const newImg = await this.render(code);
-                if (newImg) {
-                    // save attributes
-                    const attributes = img.attributes;
-                    for (const attr of attributes) {
-                        newImg.setAttribute(attr.name, attr.value);
+                const newSvg = await this.render(code);
+                if (newSvg) {
+                    for (const attr of svg.attributes) {
+                        if (attr.name.startsWith("data-") || attr.name in [
+                            "id", "class", "style"
+                        ]) {
+                            newSvg.setAttribute(attr.name, attr.value);
+                        }
                     }
-                    img.replaceWith(newImg);
+                    svg.replaceWith(newSvg);
                 }
             }
         }

@@ -194,8 +194,8 @@ if (import.meta.server) {
 }
 
 const viewportWidth = ref(114514);
-const displayList = ref(true);
-const displayToc = ref(true);
+const displayList = useCookie<boolean>("displayList", { default: () => false });
+const displayToc = useCookie<boolean>("displayToc", { default: () => false });
 const displayShiftInList = ref(false);
 const displayShiftInToc = ref(false);
 

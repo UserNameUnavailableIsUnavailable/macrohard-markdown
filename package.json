@@ -16,7 +16,7 @@
     "@fortawesome/free-solid-svg-icons": "^7.1.0",
     "@fortawesome/vue-fontawesome": "^3.0.0-5",
     "@nuxt/ui": "^4.5.1",
-    "@panzoom/panzoom": "^4.6.0",
+    "@panzoom/panzoom": "^4.6.2",
     "@popperjs/core": "^2.11.8",
     "axios": "^1.10.0",
     "dayjs": "^1.11.20",
@@ -48,7 +48,6 @@
     "@citation-js/plugin-doi": "^0.7.21",
     "@element-plus/nuxt": "^1.1.5",
     "@iconify-json/heroicons": "^1.2.3",
-    
     "@types/js-yaml": "^4.0.9",
     "@types/markdown-it-anchor": "^4.0.4",
     "@types/markdown-it-attrs": "^4.1.3",

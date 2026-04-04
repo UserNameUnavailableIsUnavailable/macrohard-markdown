@@ -44,6 +44,7 @@ export type Metadata = {
   favicon?: string | null, // 站点图标
   bibliography?: string | null // 参考文献
   csl?: string | null // 引用样式
+  ["font-size"]?: string | null // 字体大小
     __reserved__: {
     // the document path is ambiguous, e.g., www.example.com/foo
     // it can be either www.example.com/foo.md or www.example.com/foo/index.md, and we have to check the filesystem to determine which one is correct

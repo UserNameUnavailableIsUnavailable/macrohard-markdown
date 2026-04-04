@@ -23,6 +23,9 @@ const props = defineProps<{
 useHead(() => ({
   link: props.metadata?.favicon
     ? [{ rel: 'icon', type: 'image/x-icon', href: props.metadata.favicon }]
+    : [],
+  style: props.metadata?.['font-size']
+    ? [{ innerHTML: `:root { --main-font-size: ${props.metadata['font-size']}; }` }]
     : []
 }));
 
@@ -120,7 +123,7 @@ onMounted(() => {
   });
   const mermaidRenderer = new MermaidRenderer({
     cdnBase: cdnBase.value,
-    theme: theme.value === "dark" ? "dark" : "default",
+    theme: isDark.value ? "dark" : "default"
   });
   // flush: 'post' guarantees this runs after Vue has committed the DOM update
   // for this metadata change — no nextTick or setTimeout needed.
@@ -136,8 +139,10 @@ onMounted(() => {
     }
   }, { flush: 'post' });
 
-  watch(isDark, (newIsDark) => {
+  watch(isDark, async (newIsDark) => {
     codeHighlighter.setTheme(newIsDark ? 'prism-twilight' : 'prism-default');
+    await mermaidRenderer.setTheme(newIsDark ? "dark" : "light");
+    await mermaidRenderer.renderAll()
   });
 });
 </script>
