@@ -1,9 +1,5 @@
-// type Mermaid {
-//   initialize: (init: object) => void;
-//   render: (id: string, spec: string) => Promise<{ svg: string; html: string }>;
-// };
-
 export default class MermaidRenderer {
+    private domParser_: DOMParser;
     private static instanceCount = 0;
     private mermaid_?: any;
     private cdnBase_: string;
@@ -35,6 +31,7 @@ export default class MermaidRenderer {
             console.error(`Failed to load Mermaid: ${err}`);
         });
         this.init.theme = options.theme === "dark" ? "dark" : "default";
+        this.domParser_ = new DOMParser();
     }
     async setTheme(theme: string) {
         this.init.theme = theme;
@@ -43,14 +40,11 @@ export default class MermaidRenderer {
             this.mermaid_.initialize(this.init);
         })
     }
-    async render(code: string): Promise<HTMLImageElement | undefined> {
+    async render(code: string): Promise<HTMLElement | undefined> {
         await this.promise;
         return await this.mermaid_.render(`mermaid-${MermaidRenderer.instanceCount++}`, code).then(({ svg }: { svg: string }) => {
-            const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-            const url = URL.createObjectURL(svgBlob);
-            const img = document.createElement("img");
-            img.src = url;
-            return img;
+            const doc = this.domParser_.parseFromString(svg, "text/html");
+            return doc.body.firstChild;
         }).catch((err: any) => {
             console.error(`Failed to render Mermaid diagram: ${err}`);
             return undefined;
@@ -64,23 +58,22 @@ export default class MermaidRenderer {
         const codeBlocks = container.querySelectorAll("pre:has(>code[mermaid])");
         for (const codeBlock of codeBlocks) {
             const code = (codeBlock.firstChild as HTMLElement).textContent;
-            const img = await this.render(code);
-            if (img) {
+            const svg = await this.render(code);
+            if (svg) {
                 // save attributes
-                img.setAttribute("data-source-code", code);
-                img.setAttribute("data-viewable", "");
+                svg.setAttribute("data-source-code", code);
                 const pre = codeBlock;
                 const attributes = codeBlock.attributes;
                 for (const attr of attributes) {
-                    img.setAttribute(attr.name, attr.value);
+                    svg.setAttribute(attr.name, attr.value);
                 }
                 if (pre) {
-                    pre.replaceWith(img);
+                    pre.replaceWith(svg);
                 }
             }
         }
         // get all img[mermaid] elements (for dynamically updated diagrams)
-        const imgElements = container.querySelectorAll("img[mermaid]");
+        const imgElements = container.querySelectorAll("svg[mermaid]");
         for (const img of imgElements) {
             const code = img.getAttribute("data-source-code");
             if (code) {

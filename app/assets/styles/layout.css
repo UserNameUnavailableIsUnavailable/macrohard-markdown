@@ -8,6 +8,7 @@
 }
 
 .column {
+  text-align:center;
   flex-grow: 1; /* allow columns to grow and fill available space */
   flex-shrink: 1;
 }

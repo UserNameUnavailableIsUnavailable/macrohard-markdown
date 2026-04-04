@@ -49,6 +49,16 @@
   figcaption {
     text-align: inherit;
     font-size: inherit;
+    margin-top: 0.5rem;
+    margin-bottom: 1rem;
     color: inherit;
   }
+}
+
+figure>svg,
+figure>img {
+  display: block;
+  text-align: inherit;
+  margin-left: auto;
+  margin-right: auto;
 }
