@@ -1,13 +1,13 @@
-export type SeriesItem = {
+export type Item = {
   title: string;
   href: string;
   expanded?: boolean;
-  items?: SeriesItem[];
+  items?: Item[];
 }
 
-export type Series = {
+export type Tree = {
   back?: string; // 返回链接
-  items: SeriesItem[] | undefined;
+  items: Item[] | undefined;
 }
 
 type SlideNumber =
@@ -18,7 +18,7 @@ type SlideNumber =
 
 export type Metadata = {
   format: "html" | "revealjs", // 输出格式
-  title: string, // 标题
+  title: string | null, // 标题
   cdn: string; // CDN 根 URL
   website?: {
     name?: string, // 网站名称
@@ -37,8 +37,8 @@ export type Metadata = {
   author?: string | string[] | null, // 作者
   date?: string | null, // 日期
   institute?: string | string[] | null, // 机构
-  content: string, // 主题内容
-  series?: Series, // 边栏导航
+  content: string | null, // 主题内容
+  tree?: Tree, // 边栏导航
   footer?: string // 页脚
   additional?: string[] | null // 附加信息
   favicon?: string | null, // 站点图标
@@ -53,6 +53,7 @@ export type Metadata = {
     // if the path resolves to www.example.com/foo/index.md, then the same relative link will resolve to www.example.com/foo/image.png
     // we store the result of this check in __reserved__.isDirectory so that it can be used later when resolving links
     isDirectory?: boolean, // the base path of the document, e.g., /foo
+    status: number // HTTP status code, e.g., 200 for success, 404 for not found
   }
 };
 

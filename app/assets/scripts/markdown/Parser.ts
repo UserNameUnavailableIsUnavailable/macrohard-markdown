@@ -20,7 +20,7 @@ import MarkdownUnderline from "markdown-it-underline";
 import MarkdownBracketedSpans from "markdown-it-bracketed-spans";
 import MarkdownBibliography from "@/assets/scripts/markdown/Citations";
 import SmartTable from "./SmartTable";
-import type { SeriesItem } from "./types";
+import type { Item } from "./types";
 import Phonetic from "@/assets/scripts/markdown/Phonetic";
 
 // Helper to handle ESM default exports for markdown-it plugins
@@ -33,7 +33,7 @@ import Phonetic from "@/assets/scripts/markdown/Phonetic";
 
 export class ParseResult {
   main_content: string = "";
-  series_content: SeriesItem[] = [];
+  series_content: Item[] = [];
   footer_content: string = "";
 };
 

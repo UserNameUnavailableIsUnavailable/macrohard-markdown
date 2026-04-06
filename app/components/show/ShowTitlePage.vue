@@ -35,11 +35,12 @@ import { computed } from 'vue';
   });
 
   const title_html = computed(() => {
+    if (!props.metadata.title) return "Untitled Presentation";
     DefaultRevealJSParser.parse(props.metadata.title);
     let html = DefaultRevealJSParser.content;
     const match = html.match(/<p>(.*?)<\/p>/);
     if (match) {
-      html = match[1];
+      html = match[1] ?? "Untitled Presentation";
     }
     return html;
   });
@@ -71,34 +72,38 @@ import { computed } from 'vue';
 </script>
 
 <style lang="scss" scoped>
-.reveal .slides #title-slide {
+#title-slide {
   display: flex !important;
   flex-direction: column;
   justify-content: end;
   align-items: center;
+  width: 100%;
   height: 100%;
 }
 
-.reveal .slides #title-slide div.title-page-main {
+#title-slide div.title-page-main {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
+  width: 100%;
   height: 100%;
   text-align: center;
 }
 
-.reveal .slides div.title-page-additional {
+.reveal .slides .title-page-additional {
   border-top: 2px solid CornflowerBlue; // blue border on top
   // gap between each div
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   gap: 0.5em;
   overflow: auto;
+  width: 80%;
   height: 25%;
 }
 
-.reveal .slides div.title-page-additional p {
+.reveal .slides .title-page-additional p {
   line-height: 1em;
   margin: 0.3em;
   padding: 0;

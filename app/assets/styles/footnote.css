@@ -3,6 +3,10 @@
   display: none;
 }
 
-.footnote-item .footnote-backref {
+.footnote-list .footnote-backref {
   display: inline;
+}
+
+.footnote-list svg {
+  display: inline-block;
 }

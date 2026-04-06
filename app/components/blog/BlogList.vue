@@ -1,13 +1,13 @@
 <template>
   <aside-container type="left">
-    <directory-container :directory="directory" :back="metadata.series?.back" />
+    <directory-container :directory="directory" :back="metadata.tree?.back" />
   </aside-container>
 </template>
 
 <script lang="ts" setup>
 import { ref, watch } from 'vue';
 import type { Metadata } from '@/assets/scripts/markdown/types';
-import type { SeriesItem } from '@/assets/scripts/markdown/types';
+import type { Item } from '@/assets/scripts/markdown/types';
 import type { Directory, DirectoryItem } from '@/components/directory/Directory';
 import DirectoryContainer from '@/components/directory/DirectoryContainer.vue';
 import AsideContainer from '@/components/aside/AsideContainer.vue';
@@ -18,7 +18,7 @@ const props = defineProps<{
 
 const directory = ref<Directory>([]);
 
-function toDir(items: SeriesItem[], level: number): Directory {
+function toDir(items: Item[], level: number): Directory {
   const dir: Directory = [];
   for (const item of items) {
     const dirItem: DirectoryItem = {
@@ -36,8 +36,8 @@ function toDir(items: SeriesItem[], level: number): Directory {
 }
 
 watch(() => props.metadata, (newMetadata) => {
-  if (newMetadata.series?.items) {
-    directory.value = toDir(newMetadata.series.items, 1);
+  if (newMetadata.tree?.items) {
+    directory.value = toDir(newMetadata.tree.items, 1);
   } else {
     directory.value = [];
   }

@@ -44,7 +44,7 @@ const theme = useCookie<"dark" | "light">("theme", { default: () => "dark" });
 
 const isDark = useDark({
   initialValue: theme,
-  selector: "html",
+  selector: "body",
   attribute: "class",
   valueDark: "dark",
   valueLight: "light"
