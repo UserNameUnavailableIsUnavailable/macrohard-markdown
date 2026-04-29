@@ -35,21 +35,16 @@ export default class ImageViewer {
     styleEl.href = styleSrc;
     document.head.appendChild(styleEl);
   }
-  install(el: HTMLElement) {
-    this.promise_
-      .then(() => {
-        if (this.viewer_) {
-          this.viewer_.destroy();
-        }
-        this.viewer_ = new Viewer(el, {
-          "url": "src",
-          filter(imgEl: HTMLImageElement) {
-            return imgEl.hasAttribute("data-viewable");
-          }
-        });
-      })
-      .catch((error) => {
-        console.error(error);
-      });
+  async install(el: HTMLElement) {
+    await this.promise_;
+    if (this.viewer_) {
+      this.viewer_.destroy();
+    }
+    this.viewer_ = new Viewer(el, {
+      "url": "src",
+      filter(imgEl: HTMLImageElement) {
+        return imgEl.hasAttribute("data-viewable");
+      }
+    });
   }
 }

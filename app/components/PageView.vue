@@ -10,6 +10,8 @@ import ShowLayout from '@/components/show/ShowLayout.vue';
 import type { Metadata } from '@/assets/scripts/markdown/types';
 import resolveTeleport from '@/assets/scripts/markdown/Teleport';
 import MakeTable from '@/assets/scripts/MakeTable';
+import { createApp } from 'vue';
+import TabsetPanel from '@/components/panel/TabsetPanel.vue';
 import { useDark } from '@vueuse/core';
 import CodeHighlighter from '@/assets/scripts/PrismCodeHighlighter';
 import ImageViewer from '@/assets/scripts/ImageViewer';
@@ -101,6 +103,12 @@ function propertyHandler() {
   // make table
   MakeTable(document.body);
   resolveTeleport();
+    document.body.querySelectorAll(".panel-tabset").forEach(panelEl => {
+      const app = createApp(TabsetPanel, { panelEl });
+      const container = document.createElement("div");
+      panelEl.replaceWith(container);
+      app.mount(container);
+    });
 };
 
 onMounted(() => {
@@ -133,9 +141,10 @@ onMounted(() => {
     if (newReady) {
       propertyHandler();
       await mermaidRenderer.renderAll();
-      mathJaxRenderer.typeset();
-      codeHighlighter.highlightAll();
-      imageViewer.install(document.body);
+      await mathJaxRenderer.typeset();
+      codeHighlighter.keepCompatibilityWithRmd();
+      await codeHighlighter.highlightAll();
+      await imageViewer.install(document.body);
     }
   }, { flush: 'post' });
 

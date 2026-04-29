@@ -103,18 +103,24 @@ export default class CodeHighlighter {
    * 高亮所有元素。
    * @param e 开始高亮的根元素，若缺省则默认为 `document.body`。
    */
-  highlightAll(e?: Element) {
-    Promise.all(this.promises_)
-      .then(() => {
-        if (e) {
-          window.Prism.highlightAllUnder(e);
-        } else {
-          window.Prism.highlightAll();
-        }
-      })
-      .catch(e => {
-        console.error(e);
-      });
+  async highlightAll(e?: Element) {
+    await Promise.all(this.promises_);
+    // Add filename labels to code blocks with data-filename
+    const root = e ?? document.body;
+    root.querySelectorAll<HTMLElement>("pre > code[data-filename]").forEach(code => {
+      const pre = code.parentElement as HTMLPreElement;
+      if (pre.querySelector(".code-filename")) return; // already added
+      const filename = code.getAttribute("data-filename")!;
+      const label = document.createElement("div");
+      label.className = "code-filename";
+      label.textContent = filename;
+      pre.insertBefore(label, pre.firstChild);
+    });
+    if (e) {
+      await window.Prism.highlightAllUnder(e);
+    } else {
+      await window.Prism.highlightAll();
+    }
   }
   /**
    * 保持与 R Markdown 兼容性。
