@@ -7,7 +7,7 @@ import mime from "mime";
 import { resolve } from "path"; // Used in generateMetadata
 import type { Metadata } from "@/assets/scripts/markdown/types";
 
-// todo: make runtimeConfig resolve a module
+// TODO: make runtimeConfig resolve a module
 const runtimeConfig = useRuntimeConfig();
 console.log("Runtime config:", runtimeConfig); // Log the entire runtimeConfig for debugging
 const SERVER_ROOT = runtimeConfig.serverRoot as string;
