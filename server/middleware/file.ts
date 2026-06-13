@@ -32,10 +32,11 @@ const inlineFields = ["csl", "bibliography", "footer"]; // we need to read the p
 export default defineEventHandler(async (event) => {
     const url = getRequestURL(event);
     const timepoint = new Date().toUTCString();
-    console.log(`[${timepoint}] Request: ${url.pathname}`);
+
     if (url.pathname.endsWith(".metadata.json")) {
         // Decode URI component to handle spaces and special chars
         const rawPath = decodeURIComponent(url.pathname.slice(0, -14)); // Remove .metadata.json
+        console.log(`[${timepoint}] Request: ${rawPath}`);
         // Ensure path is relative to DOCUMENT_ROOT by stripping leading slash
         const relativePath = rawPath.startsWith("/") ? rawPath.slice(1) : rawPath;
         // Resolve full path
@@ -131,9 +132,9 @@ function absolutizeHref(obj: unknown, posixRelativeDirectoryInDocumentRoot: stri
 
 async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
     let mt: Metadata = {
-        title: "404 Not Found",
+        title: "",
         format: "html",
-        content: "",
+        content: "404 Not Found",
         __reserved__: {
             isDirectory: false,
             status: 404
@@ -175,7 +176,7 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
     }
 
     // handle inline metadata
-    const markdownContent = await resolveMarkdownFile(containingDirectory, markdownBaseName);
+    let markdownContent = await resolveMarkdownFile(containingDirectory, markdownBaseName);
     if (markdownContent !== null) {
         mt.title = "Untitled"; // default title
         mt.__reserved__.status = 200; // found markdown file, set status to 200
@@ -193,6 +194,13 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
             } catch {
                 // ignore YAML parsing errors
             }
+        } else {
+            mt.content = markdownContent; // if no YAML metadata, use the whole content as markdown content
+        }
+    } else {
+        // index
+        if (markdownBaseName === "index" && mt.tree?.items) {
+            mt.content = mt.tree.items.map((item) => `- [${item.title}](${item.href})`).join("\n"); // generate content from tree if index markdown not found
         }
     }
 
@@ -209,6 +217,21 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
             }
         }
     }
+    
+    if (mt.tree?.items) {
+        for (const item of mt.tree.items) {
+            if (item.href.match(/^[a-zA-Z]+:\/\//)) {
+                item.type = "link"; // external link
+            } else if (item.items) {
+                item.type = "directory"; // directory if it has sub-items, even if the actual file exists, because we want to prioritize showing the sub-items in the tree
+            } else if (await isDirectory(Path.join(DOCUMENT_ROOT, item.href))) {
+                item.type = "directory"; // directory
+            } else {
+                item.type = "file"; // file
+            }
+        }
+    }
+
     return mt;
 }
 

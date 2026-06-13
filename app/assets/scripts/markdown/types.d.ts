@@ -3,6 +3,7 @@ export type Item = {
   href: string;
   expanded?: boolean;
   items?: Item[];
+  type?: "file" | "directory" | "link";
 }
 
 export type Tree = {
@@ -18,7 +19,7 @@ type SlideNumber =
 
 export type Metadata = {
   format: "html" | "revealjs", // 输出格式
-  title: string | null, // 标题
+  title?: string | null, // 标题
   cdn: string; // CDN 根 URL
   website?: {
     name?: string, // 网站名称
@@ -37,7 +38,7 @@ export type Metadata = {
   author?: string | string[] | null, // 作者
   date?: string | null, // 日期
   institute?: string | string[] | null, // 机构
-  content: string | null, // 主题内容
+  content: string, // 主题内容
   tree?: Tree, // 边栏导航
   footer?: string // 页脚
   additional?: string[] | null // 附加信息

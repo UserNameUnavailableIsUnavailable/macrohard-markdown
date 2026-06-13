@@ -23,6 +23,7 @@ function toDir(items: Item[], level: number): Directory {
   for (const item of items) {
     const dirItem: DirectoryItem = {
       name: item.title,
+      type: item.type ?? "file",
       href: item.href,
       nameType: "markdown",
       expanded: level < 3 || (item.expanded ?? false),
