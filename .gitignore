@@ -38,3 +38,6 @@ index_files
 /__pycache__/
 
 payload/
+
+Thumbds.db
+.DS_Store

@@ -10,3 +10,7 @@ table.ruby-preview-table td {
   padding: 0.25rem;
   border: 1px dashed #ccc;
 }
+
+table.ruby-preview-table button {
+  font-size: 1rem;
+}

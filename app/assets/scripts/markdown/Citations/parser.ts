@@ -60,7 +60,7 @@ export default function(context: Context) {
     }
 
     // match[1] is the bracket inner content, e.g. '@key' or '-@key'.
-    const inner = match[1];
+    const inner = match[1] ?? "";
 
     if (inner.slice(0, suppressAuthorMark.length) === suppressAuthorMark) {
       return processReference(state, inner, match[0].length, 'suppress-author');
@@ -97,7 +97,7 @@ export default function(context: Context) {
     const citationItems = ref.split(';').map((rawItem) => {
       const item = rawItem.trim();
 
-      const label = item.split('{')[0].split('#')[0].split('@')[1];
+      const label = item.split('{')[0]?.split('#')[0]?.split('@')[1] ?? "";
       const findLocator = item.match(/(?<=#)(.+?)(?=({|$))/) || [];
       const findAffixes = item.match(/(?<={)(.+?)(?=})/g) || [];
 
@@ -156,12 +156,10 @@ export default function(context: Context) {
     }
 
     const [meta, bibEntries] = context.citeproc.makeBibliography();
-    const references: { id: string, html: string }[] = [];
-    state.env.references = (bibEntries).forEach((html: string, idx: number) => {
-      const id = meta.entry_ids[idx];
-      references.push({ id, html });
-    });
-    state.env.references = references;
+    state.env.bib.bibliography = bibEntries.map((html: string, idx: number) => ({
+      id: meta.entry_ids[idx],
+      html
+    }));
 
     const token = state.push('biblatex_reference', '', 0);
     token.meta = {
@@ -185,8 +183,25 @@ export default function(context: Context) {
     return true;
   }
 
+  function createBibliographyTokens(state: StateBlock | StateCore) {
+    const entries = state.env.bib?.bibliography ?? [];
+    const tokens = [new state.Token('biblatex_bibliography_open', '', 1)];
+    for (const entry of entries) {
+      const token = new state.Token('biblatex_bibliography_entry', '', 0);
+      token.meta = entry;
+      tokens.push(token);
+    }
+    tokens.push(new state.Token('biblatex_bibliography_close', '', -1));
+    return tokens;
+  }
+
+  function pushBibliographyTokens(state: StateBlock | StateCore, target = state.tokens.length) {
+    const tokens = createBibliographyTokens(state);
+    state.tokens.splice(target, 0, ...tokens);
+  }
+
   function bibliography(state: StateBlock, startLine: number) {
-    const start = state.bMarks[startLine] + state.tShift[startLine];
+    const start = (state.bMarks[startLine] ?? 0) + (state.tShift[startLine] ?? 0);
 
     const foundMark = state.src.slice(start, start + bibliographyMark.length) === bibliographyMark;
 
@@ -194,9 +209,7 @@ export default function(context: Context) {
       return false;
     }
 
-    state.push('biblatex_bibliography_open', '', 1);
-    state.push('biblatex_bibliography_contents', '', 0);
-    state.push('biblatex_bibliography_close', '', -1);
+    state.push('biblatex_bibliography_placeholder', '', 0);
 
     state.line += 1;
 
@@ -204,10 +217,20 @@ export default function(context: Context) {
   }
 
   function appendBibliography(state: StateCore) {
-    state.tokens.push(new state.Token('biblatex_bibliography_open', '', 1));
-    state.tokens.push(new state.Token('biblatex_bibliography_contents', '', 0));
-    state.tokens.push(new state.Token('biblatex_bibliography_close', '', -1));
+    pushBibliographyTokens(state);
+    return true;
+  }
 
+  function bibliographyTail(state: StateCore) {
+    if (!state.env.bib?.bibliography?.length) {
+      return true;
+    }
+    const placeholderIndex = state.tokens.findIndex(token => token.type === 'biblatex_bibliography_placeholder');
+    if (placeholderIndex >= 0) {
+      state.tokens.splice(placeholderIndex, 1, ...createBibliographyTokens(state));
+    } else if (!state.tokens.some(token => token.type === 'biblatex_bibliography_open')) {
+      appendBibliography(state);
+    }
     return true;
   }
 
@@ -215,5 +238,6 @@ export default function(context: Context) {
     reference,
     bibliography,
     appendBibliography,
+    bibliographyTail,
   };
 }

@@ -55,17 +55,14 @@
                 </ClientOnly>
 
                 <UCard class="blog-content" variant="outline">
-                    <div v-html="contentHtml" ref="mainEl"></div>
-                    <!--
-            The references of the article.
-            If reference-container is defined, then references are placed there;
-            otherwise, references are placed in a hidden div, but the user can still check references by hovering on reference links.
-            -->
-                    <ClientOnly v-if="referenceItems?.length > 0">
-                        <div v-if="!referenceContainer" v-show="false">
-                            <InPlaceHtml :html="referenceItems.join('\n')" />
-                        </div>
-                    </ClientOnly>
+                    <div ref="mainEl">
+                        <ClientOnly>
+                            <MarkdownContent :nodes="contentNodes" />
+                            <template #fallback>
+                                <div v-html="contentHtml"></div>
+                            </template>
+                        </ClientOnly>
+                    </div>
                 </UCard>
 
                 <!-- blog toc -->
@@ -90,24 +87,34 @@
         <Teleport to="#__footer_default__" v-if="footerHtml" class="blog-footer">
             <Footer :html="footerHtml" />
         </Teleport>
+        <Teleport v-if="footnoteContainer" :to="footnoteContainer">
+            <FootnoteList :attrs="{ class: 'footnote-list' }">
+                <MarkdownContent :nodes="footnoteNodes" />
+            </FootnoteList>
+        </Teleport>
+        <Teleport v-if="referenceContainer" :to="referenceContainer">
+            <Bibliography :attrs="{ class: 'bibliography' }">
+                <MarkdownContent :nodes="referenceNodes" />
+            </Bibliography>
+        </Teleport>
     </ClientOnly>
 </template>
 
 <script lang="ts" setup>
-import { DefaultHTMLParser, Parser } from '@/assets/scripts/markdown/Parser';
+import { DefaultHTMLParser, Parser, type FootnoteRenderNode, type MarkdownRenderNode, type ReferenceRenderNode } from '@/assets/scripts/markdown/Parser';
 import BlogList from './BlogList.vue';
 import BlogToc from "./BlogToc.vue";
 import Footer from './BlogFooter.vue';
+import Bibliography from '@/components/markdown/Bibliography.vue';
+import FootnoteList from '@/components/markdown/FootnoteList.vue';
+import MarkdownContent from '@/components/markdown/MarkdownContent.vue';
 import type { Metadata } from '@/assets/scripts/markdown/types';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/material.css';
-import InPlaceHtml from '../InPlaceHtml.vue';
-import { ScrutinizeRuby } from '@/assets/scripts/ScrutinizeRuby';
 import { useToggle } from '@vueuse/core';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
 import { faListUl, faMoon, faSection, faSun } from '@fortawesome/free-solid-svg-icons';
 import { parseHTML } from "linkedom";
-import parser from '~/assets/scripts/markdown/Citations/parser';
 
 const props = defineProps<{
     metadata: Metadata
@@ -118,12 +125,16 @@ const emit = defineEmits<{
 }>();
 
 const contentHtml = useState("contentHtml", () => ""); // parsed html
-const referenceItems = useState<string[]>("referenceItems", () => []); // references
+const contentNodes = useState<MarkdownRenderNode[]>("contentNodes", () => []);
+const footnoteNodes = useState<FootnoteRenderNode[]>("footnoteNodes", () => []);
+const referenceNodes = useState<ReferenceRenderNode[]>("referenceNodes", () => []);
 const title = useState("title", () => "Untitled");
+const footnoteContainer = ref<HTMLElement | null>(null);
 const referenceContainer = ref<HTMLElement | null>(null);
 
 // client side
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
+provide('rubyPreviewTheme', 'material');
 const toggleDark = useToggle(isDark) as (arg: boolean) => void;
 const mainEl = useTemplateRef<HTMLElement>("mainEl");
 const markdownParser = computed(() => new Parser(props.metadata));
@@ -134,11 +145,25 @@ const headings: Ref<HTMLHeadingElement[]> = ref([]); // all heading elements in 
 // On subsequent client runs (navigation) and on the server, always parse and update content.
 let isFirstLoadOnClient = import.meta.client;
 
+function filterRelocatedNodes(nodes: MarkdownRenderNode[], relocateFootnotes: boolean, relocateReferences: boolean) {
+    return nodes.flatMap(node => {
+        if (relocateFootnotes && node.type === "footnote_list") return [];
+        if (relocateReferences && node.type === "bibliography") return [];
+        if ("children" in node) {
+            return [{
+                ...node,
+                children: filterRelocatedNodes(node.children, relocateFootnotes, relocateReferences)
+            } as MarkdownRenderNode];
+        }
+        return [node];
+    });
+}
+
 function resolveMetadata(mt: Metadata) {
     const websiteSuffix = mt.website?.name ? ` - ${mt.website.name}` : "";
     if (mt.title) {
-        markdownParser.value.parse(`${mt.title}`);
-        const titleHtml = markdownParser.value.content;
+        const titleResult = markdownParser.value.parse(`${mt.title}`);
+        const titleHtml = titleResult.content;
         const { document } = parseHTML(titleHtml);
         const titleText = document.body.parentNode?.textContent || "Untitled";
         title.value = mt.title ? `${titleText}${websiteSuffix}` : `Untitled${websiteSuffix}`;
@@ -148,20 +173,32 @@ function resolveMetadata(mt: Metadata) {
     // content
     const fullMarkdown = mt.title ? `# ${mt.title}\n${mt.content}` : mt.content;
     const parser = new Parser(mt);
-    parser.parse(fullMarkdown);
-    contentHtml.value = parser.content;
-    // references
-    const references = parser.bibliography;
-    referenceItems.value = references.map(ref => {
-        const { document } = parseHTML(ref.html);
-        const el = document.body.parentNode;
-        if (el) {
-            Object.assign(el, { id: `ref-${ref.id}` });
-            return document.toString();
-        } else {
-            return ref.html;
+    const result = parser.parse(fullMarkdown);
+    const relocateFootnotes = Boolean(mt["footnote-container"]);
+    const relocateReferences = Boolean(mt["reference-container"]);
+    contentHtml.value = result.content;
+    contentNodes.value = filterRelocatedNodes(result.contentNodes, relocateFootnotes, relocateReferences);
+    footnoteNodes.value = relocateFootnotes ? result.footnotes : [];
+    referenceNodes.value = relocateReferences ? result.references : [];
+}
+
+function resolveRelocationContainers() {
+    footnoteContainer.value = null;
+    referenceContainer.value = null;
+    const footnoteContainerId = props.metadata["footnote-container"];
+    if (footnoteContainerId && footnoteNodes.value.length > 0) {
+        footnoteContainer.value = document.getElementById(footnoteContainerId);
+        if (!footnoteContainer.value) {
+            console.warn(`Footnote container with Id "${footnoteContainerId}" not found.`);
         }
-    });
+    }
+    const referenceContainerId = props.metadata["reference-container"];
+    if (referenceContainerId && referenceNodes.value.length > 0) {
+        referenceContainer.value = document.getElementById(referenceContainerId);
+        if (!referenceContainer.value) {
+            console.warn(`Reference container with Id "${referenceContainerId}" not found.`);
+        }
+    }
 }
 
 if (import.meta.server) {
@@ -178,16 +215,8 @@ if (import.meta.server) {
             // Wait for Vue to commit the contentHtml update to the DOM before running DOM operations.
             emit("update:ready", false);
             await nextTick(); // contentHtml is updated and mounted
-            console.log("References:", referenceItems.value);
-            if (referenceItems.value.length > 0 && props.metadata["reference-container"]) {
-                referenceContainer.value = document.getElementById(props.metadata["reference-container"]);
-                if (!referenceContainer.value) {
-                    console.warn(`Reference container with Id "${props.metadata["reference-container"]}" not found. A hidden reference container will be used instead.`);
-                } else {
-                    referenceContainer.value.innerHTML = referenceItems.value.join('\n');
-                }
-            }
-            installFootnoteList();
+            resolveRelocationContainers();
+            await nextTick();
             installPreviewer();
             numberTitle();
             headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
@@ -207,8 +236,7 @@ const displayShiftInToc = ref(false);
 
 const footerHtml = computed(() => {
     if (!props.metadata.footer) return null;
-    DefaultHTMLParser.parse(props.metadata.footer);
-    return DefaultHTMLParser.content;
+    return DefaultHTMLParser.parse(props.metadata.footer).content;
 });
 
 function installPreviewer() {
@@ -258,36 +286,6 @@ function installPreviewer() {
             instance.setContent(content);
         }
     });
-    tippy(
-        "ruby",
-        {
-            appendTo: document.body,
-            theme: 'material',
-            allowHTML: true,
-            maxWidth: "100%",
-            placement: 'top',
-            interactive: true,
-            onShow(instance) {
-                const ruby = instance.reference as HTMLElement;
-                const el = ScrutinizeRuby(ruby);
-                instance.setContent(el ?? "");
-            }
-        }
-    );
-}
-
-function installFootnoteList() {
-    const footnoteList = document.querySelector(".footnote-list") as HTMLElement | null;
-    if (props.metadata["footnote-container"] && footnoteList) {
-        const container = document.getElementById(props.metadata["footnote-container"]);
-        if (container) {
-            // it is okay to move the footnote list element like this
-            // appendChild moves rather than clones
-            container.appendChild(footnoteList);
-        } else {
-            console.warn(`Footnote container with Id "${props.metadata["footnote-container"]}" not found.`);
-        }
-    }
 }
 
 function numberTitle() {
@@ -295,9 +293,9 @@ function numberTitle() {
     if (props.metadata["title-numbering"]) {
         const headings = document.querySelectorAll("h2, h3, h4, h5, h6");
         headings.forEach((heading) => {
-            const level = parseInt(heading.tagName[1]) - 2; // h2 -> 0, h3 -> 1, ...
+            const level = parseInt(heading.tagName.slice(1), 10) - 2; // h2 -> 0, h3 -> 1, ...
             // h_x++, h_{x+1} = 0, h_{x+2} = 0, ...
-            numbers[level]++;
+            numbers[level] = (numbers[level] ?? 0) + 1;
             for (let i = level + 1; i < numbers.length; i++) {
                 numbers[i] = 0; // Reset lower levels
             }

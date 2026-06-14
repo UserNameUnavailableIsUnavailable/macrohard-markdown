@@ -88,12 +88,16 @@ export default function (md: MarkdownIt, _options: Partial<Options> = {}) {
     alt: ['paragraph', 'reference'],
   });
 
-  if (_options.appendBibliography) {
-    md.core.ruler.push('biblatex_append_bibliography', parse.appendBibliography);
-  }
+  md.core.ruler.after('inline', 'biblatex_bibliography_tail', parse.bibliographyTail);
 
   // Rendering
   md.renderer.rules.biblatex_reference = GetRenderer();
+  md.renderer.rules.biblatex_bibliography_open = () => '<div class="bibliography">\n';
+  md.renderer.rules.biblatex_bibliography_close = () => '</div>\n';
+  md.renderer.rules.biblatex_bibliography_entry = (tokens: Token[], idx: number) => {
+    const meta = tokens[idx].meta as { id?: string, html?: string };
+    return `<div id="ref-${meta.id ?? ''}">${meta.html ?? ''}</div>\n`;
+  };
 }
 
 function createProcessor(options: Options) {

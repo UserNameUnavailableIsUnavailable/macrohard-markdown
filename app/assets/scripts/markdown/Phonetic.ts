@@ -1,5 +1,9 @@
 import type MarkdownIt from "markdown-it";
-import type { StateInline } from "markdown-it/index.js";
+import type { StateInline, Token } from "markdown-it/index.js";
+
+export type RubyTokenMeta = {
+	items: Array<{ base: string, reading: string }>
+};
 
 const LPAREN = 0x28;   // (
 const RPAREN = 0x29;   // )
@@ -12,6 +16,8 @@ const CARET = 0x5E;    // ^
 // "active" characters, and '(' is not one of them. Anchoring on '^' lets us scan
 // backward for the (base) segment(s) and forward for the (reading) segment(s).
 export default function Phonetic(md: MarkdownIt) {
+	md.renderer.rules.ruby = (tokens: Token[], idx: number) => renderRubyToken(md, tokens[idx]);
+
 	function parsePhonetic(state: StateInline, silent: boolean): boolean {
 		const src = state.src;
 		const pos = state.pos;
@@ -83,22 +89,18 @@ export default function Phonetic(md: MarkdownIt) {
 		if (readings.length !== bases.length) return false;
 
 		if (!silent) {
-			// Discard any pending text that belongs to the base segment(s):
-			// rewind state.pos to the start of the first base and reset pending.
-			// (Nothing after the last consumed text boundary has been pushed yet.)
-			const parts: string[] = [];
-			for (let idx = 0; idx < bases.length; idx++) {
-				// We do not use <rb> because it is deprecated in HTML5.
-				// See: https://developer.mozilla.org/zh-CN/docs/Web/HTML/Reference/Elements/rb
-				parts.push(`${md.utils.escapeHtml(bases[idx]!)}<rt>${md.utils.escapeHtml(readings[idx]!)}</rt>`);
-			}
 			// Remove the already-accumulated base text from pending.
 			const consumedBack = state.pos - startPos;
 			if (consumedBack > 0 && state.pending.length >= consumedBack) {
 				state.pending = state.pending.slice(0, state.pending.length - consumedBack);
 			}
-			const token = state.push("html_inline", "", 0);
-			token.content = `<ruby>${parts.join("")}</ruby>`;
+			const token = state.push("ruby", "ruby", 0);
+			token.meta = {
+				items: bases.map((base, idx) => ({
+					base,
+					reading: readings[idx] ?? ""
+				}))
+			} satisfies RubyTokenMeta;
 		}
 
 		state.pos = readingEnd;
@@ -106,6 +108,13 @@ export default function Phonetic(md: MarkdownIt) {
 	}
 
 	md.inline.ruler.before("emphasis", "phonetic", parsePhonetic);
+}
+
+function renderRubyToken(md: MarkdownIt, token: Token | undefined): string {
+	const meta = token?.meta as RubyTokenMeta | null | undefined;
+	const items = meta?.items ?? [];
+	const content = items.map(item => `${md.utils.escapeHtml(item.base)}<rt>${md.utils.escapeHtml(item.reading)}</rt>`).join("");
+	return `<ruby>${content}</ruby>`;
 }
 
 function countBackslashes(str: string, idx: number): number {

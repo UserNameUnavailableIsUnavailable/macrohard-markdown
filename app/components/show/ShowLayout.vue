@@ -13,19 +13,24 @@
         <!-- The title page, containing the presentation title, authors, and other info. -->
           <TitlePage :metadata="metadata" />
           <!-- The main content of the presentation. -->
-          <InPlaceHtml :html="contentHtml" />
+          <MarkdownContent :nodes="contentNodes" />
       </div>
     </div>
     </ClientOnly>
     <!-- only on server side, for SEO only -->
     <div v-if="isServer" v-show="false" aria-hidden="true" v-html="contentHtml"></div>
   </div>
-  <!-- references -->
-  <template v-if="referenceItems.length > 0">
-    <!-- put references in client side's reference container -->
-    <div v-show="false" aria-hidden="true" v-if="!referenceContainer" v-html="referenceItems.join('\n')"></div>
-  </template>
   <ClientOnly>
+    <Teleport v-if="footnoteContainer" :to="footnoteContainer">
+      <FootnoteList :attrs="{ class: 'footnote-list' }">
+        <MarkdownContent :nodes="footnoteNodes" />
+      </FootnoteList>
+    </Teleport>
+    <Teleport v-if="referenceContainer" :to="referenceContainer">
+      <Bibliography :attrs="{ class: 'bibliography' }">
+        <MarkdownContent :nodes="referenceNodes" />
+      </Bibliography>
+    </Teleport>
     <UModal v-model:open="showPrintModeTip" @close="showPrintModeTip = false;">
       <template #content>
         <UCard>
@@ -63,12 +68,13 @@
 <script lang="ts" setup>
 import TitlePage from './ShowTitlePage.vue';
 import type { Metadata } from "@/assets/scripts/markdown/types";
-import { Parser } from '@/assets/scripts/markdown/Parser';
-import InPlaceHtml from '@/components/InPlaceHtml.vue';
+import { Parser, type FootnoteRenderNode, type MarkdownRenderNode, type ReferenceRenderNode } from '@/assets/scripts/markdown/Parser';
+import Bibliography from '@/components/markdown/Bibliography.vue';
+import FootnoteList from '@/components/markdown/FootnoteList.vue';
+import MarkdownContent from '@/components/markdown/MarkdownContent.vue';
 import SlideWidgets from './ShowWidgets.vue';
 import tippy from 'tippy.js';
 import 'tippy.js/themes/light-border.css';
-import { ScrutinizeRuby } from '@/assets/scripts/ScrutinizeRuby';
 import RevealSlideshow from "@/assets/scripts/Reveal";
 import { parseHTML } from 'linkedom';
 import { useToggle } from '@vueuse/core';
@@ -82,23 +88,41 @@ const emit = defineEmits<{
 
 const title = useState("title", () => "Untitled"); // The title of the presentation
 const contentHtml = useState("contentHtml", () => ""); // The parsed HTML content of the presentation
-const referenceItems = useState<string[]>("referenceItems", () => []); // references
+const contentNodes = useState<MarkdownRenderNode[]>("contentNodes", () => []);
+const footnoteNodes = useState<FootnoteRenderNode[]>("showFootnoteNodes", () => []);
+const referenceNodes = useState<ReferenceRenderNode[]>("showReferenceNodes", () => []);
 
 // client side only
 const revealDeck = useTemplateRef("revealDeck");
 const isCleanMode = import.meta.server || window.location.search.includes('print-pdf');
 const showPrintModeTip = ref(isCleanMode);
 const parser = computed(() => new Parser(props.metadata)); // Markdown Parser for RevealJS
-const referenceContainer = ref<HTMLElement | null>();
+const footnoteContainer = ref<HTMLElement | null>(null);
+const referenceContainer = ref<HTMLElement | null>(null);
 const isDark = inject<Ref<boolean>>("isDark") ?? ref(true);
+provide('rubyPreviewTheme', 'light-border');
 const toggleDark = useToggle(isDark) as (arg: boolean) => void;
 const isServer = ref(import.meta.server);
 
 let isFirstLoadOnClient = import.meta.client;
 
-function resolveMetadata(mt) {
-  parser.value.parse(mt.title);
-  const html = parser.value.content;
+function filterRelocatedNodes(nodes: MarkdownRenderNode[], relocateFootnotes: boolean, relocateReferences: boolean) {
+  return nodes.flatMap(node => {
+    if (relocateFootnotes && node.type === "footnote_list") return [];
+    if (relocateReferences && node.type === "bibliography") return [];
+    if ("children" in node) {
+      return [{
+        ...node,
+        children: filterRelocatedNodes(node.children, relocateFootnotes, relocateReferences)
+      } as MarkdownRenderNode];
+    }
+    return [node];
+  });
+}
+
+function resolveMetadata(mt: Metadata) {
+  const titleResult = parser.value.parse(mt.title ?? "");
+  const html = titleResult.content;
   const { document } = parseHTML(html);
   const titleText = document.body.parentNode?.textContent || "Untitled"; // set document title, fallback to "Untitled" if title is empty
   title.value = props.metadata.website?.name ? `${titleText} - ${props.metadata.website.name}` : titleText;
@@ -107,20 +131,32 @@ function resolveMetadata(mt) {
   });
   // content
   const content = `${props.metadata.content}`;
-  parser.value.parse(content);
-  contentHtml.value = parser.value.content;
-  // references
-  const references = parser.value.bibliography;
-  referenceItems.value = references.map(ref => {
-    const { document } = parseHTML(ref.html);
-    const el = document.body.parentNode;
-    if (el) {
-      Object.assign(el, { id: `ref-${ref.id}` }); // set id for reference item, used for linking from citation
-      return document.toString();
-    } else {
-      return ref.html;
+  const result = parser.value.parse(content);
+  const relocateFootnotes = Boolean(mt["footnote-container"]);
+  const relocateReferences = Boolean(mt["reference-container"]);
+  contentHtml.value = result.content;
+  contentNodes.value = filterRelocatedNodes(result.contentNodes, relocateFootnotes, relocateReferences);
+  footnoteNodes.value = relocateFootnotes ? result.footnotes : [];
+  referenceNodes.value = relocateReferences ? result.references : [];
+}
+
+function resolveRelocationContainers() {
+  footnoteContainer.value = null;
+  referenceContainer.value = null;
+  const footnoteContainerId = props.metadata["footnote-container"];
+  if (footnoteContainerId && footnoteNodes.value.length > 0) {
+    footnoteContainer.value = document.getElementById(footnoteContainerId);
+    if (!footnoteContainer.value) {
+      console.warn(`Footnote container with Id "${footnoteContainerId}" not found.`);
     }
-  });
+  }
+  const referenceContainerId = props.metadata["reference-container"];
+  if (referenceContainerId && referenceNodes.value.length > 0) {
+    referenceContainer.value = document.getElementById(referenceContainerId);
+    if (!referenceContainer.value) {
+      console.warn(`Reference container with Id "${referenceContainerId}" not found.`);
+    }
+  }
 }
 
 const cdnBase = computed(() => {
@@ -142,19 +178,12 @@ if (import.meta.server) {
       if (import.meta.client) {
         emit('update:ready', false);
         await nextTick();
-        if (referenceItems.value.length > 0 && props.metadata["reference-container"]) {
-          referenceContainer.value = document.getElementById(props.metadata["reference-container"]);
-          if (!referenceContainer.value) {
-            console.warn(`Reference container with Id "${props.metadata["reference-container"]}" not found. A hidden reference container will be used instead.`);
-          } else {
-            referenceContainer.value.innerHTML = referenceItems.value.join('\n');
-          }
-        }
         if (isCleanMode) {
           inlineSectionPreamble();
         }
         sectionize();
-        installFootnoteList();
+        resolveRelocationContainers();
+        await nextTick();
         installPreviewer();
         setupReveal(() => {
           emit('update:ready', true);
@@ -172,23 +201,6 @@ const toggleChalkboard = ref();
 const toggleChalk = ref();
 const toggleHelp = ref();
 const toggleOverview = ref();
-
-function installFootnoteList() {
-  const fl = document.querySelector(".footnote-list") as HTMLElement | null;
-  // If footnote-container is defined, move footnotes to that location
-  if (props.metadata["footnote-container"] && fl) {
-    const container = document.getElementById(props.metadata["footnote-container"]);
-    if (container) {
-      container.appendChild(fl);
-      fl.style.setProperty("display", "block"); // show footnotes
-    } else {
-      fl.style.setProperty("display", "none"); // hide footnotes
-      console.warn(`Footnote container with Id "${props.metadata["footnote-container"]}" not found.`);
-    }
-  } else {
-    fl?.style.setProperty("display", "none"); // hide footnotes by default
-  }
-}
 
 function sectionize() {
   // Hoist h2 sections out of the h1 wrapper so that Reveal sees exactly 2 levels:
@@ -284,22 +296,6 @@ function installPreviewer() {
     theme: 'light-border',
     placement: "bottom",
   });
-  tippy(
-    "ruby",
-    {
-      appendTo: document.body,
-      theme: 'light-border',
-      allowHTML: true,
-      maxWidth: "100%",
-      placement: 'top',
-      interactive: true,
-      onShow(instance) {
-        const ruby = instance.reference as HTMLElement;
-        const html = ScrutinizeRuby(ruby);
-        instance.setContent(html ?? "");
-      }
-    }
-  );
 }
 
 // for nested sections, e.g.,

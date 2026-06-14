@@ -2,11 +2,38 @@ import type MarkdownIt from "markdown-it"
 import type { Token } from "markdown-it/index.js"
 import StateCore from "markdown-it/lib/rules_core/state_core.mjs"
 
+function is_custom_container_open(token: Token) {
+  return token.type === "container_CustomContainer_open" && token.nesting === 1;
+}
+
+function find_closing_token(tokens: Token[], open_index: number) {
+  let nesting = 0;
+  const open_type = tokens[open_index]?.type;
+  const close_type = open_type?.endsWith("_open") ? open_type.replace(/_open$/, "_close") : open_type;
+  for (let i = open_index; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (!token) {
+      continue;
+    }
+    if (token.type === open_type || token.type === close_type) {
+      nesting += token.nesting;
+    }
+    if (nesting === 0) {
+      return i;
+    }
+  }
+  return open_index;
+}
+
 // 根据文章标题级别构建章节
 function build_section(section_tokens: Token[], state: StateCore, index: number, max_allowed_level: number, heading_tag: string, nesting: number): number {
   const tokens = state.tokens;
   while (index < tokens.length) {
     const token = tokens[index];
+    if (!token) {
+      index++;
+      continue;
+    }
 
     if (token.type === "footnote_block_open") {
       if (nesting !== 0) {
@@ -21,7 +48,11 @@ function build_section(section_tokens: Token[], state: StateCore, index: number,
       }
       return index; // 如果 nesting 变为负数，说明遇到外部标签，已经离开 section 作用域
     } else {
-      if (token.type === "heading_open") { // 遇到标题开始
+      if (is_custom_container_open(token)) {
+        const close_index = find_closing_token(tokens, index);
+        section_tokens.push(...tokens.slice(index, close_index + 1));
+        index = close_index + 1;
+      } else if (token.type === "heading_open") { // 遇到标题开始
         if (token.tag > heading_tag) { // 子章节
           if (parseInt(token.tag.slice(1), 10) <= max_allowed_level) { // 检查标题级别是否超过最大允许级别
             const section_open = new state.Token("section_open", "section", 1);

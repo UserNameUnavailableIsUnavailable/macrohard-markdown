@@ -4,23 +4,19 @@
         <div class="item">
             <span class="item-icon">
                 <template v-if="props.item.type === 'directory'">
-                    <template v-if="expanded">
-                        <UIcon @click="toggleExpand()" name="catppuccin:folder-open" />
-                    </template>
-                    <template v-else>
-                        <UIcon name="catppuccin:folder" @click="toggleExpand()" />
-                    </template>
+                    <UIcon v-if="expanded && props.item.items && props.item.items.length > 0" name="catppuccin:folder-open" @click="onClickDirectoryItem()"/>
+                    <UIcon v-else name="catppuccin:folder" @click="onClickDirectoryItem()"/>
                 </template>
                 <template v-else-if="props.item.type === 'link'">
-                    <UIcon v-if="props.item.href" @click="goto(props.item.href)" name="catppuccin:url" />
+                    <UIcon v-if="props.item.href" @click="jumpTo(props.item.href)" name="catppuccin:url" />
                 </template>
                 <template v-else>
-                    <UIcon v-if="props.item.href" @click="goto(props.item.href)" name="catppuccin:file" />
+                    <UIcon v-if="props.item.href" @click="jumpTo(props.item.href)" name="catppuccin:file" />
                     <UIcon v-else name="mdi:file-alert-outline" />
                 </template>
                 &nbsp;
             </span>
-            <a :href="props.item.href" @click.prevent="goto(props.item.href); toggleExpand(true);"
+            <a :href="props.item.href" @click.prevent="jumpTo(props.item.href); onClickDirectoryItem();"
                 :class="{ activated: activated }">
                 <!-- 项目名称 -->
                 <span v-if="props.item.nameType === 'html'" v-html="props.item.name"></span>
@@ -52,11 +48,11 @@ const emits = defineEmits<{
 
 const router = useRouter();
 
-function goto(href?: string) {
+function jumpTo(href?: string) {
     if (typeof href !== "string") {
         return;
     }
-    if (router.currentRoute.value.path === href) {
+    if (activated.value) {
         return;
     }
     router.push(href);
@@ -64,15 +60,13 @@ function goto(href?: string) {
 
 const expanded = ref(props.item.expanded);
 
-const toggleExpand = (value?: boolean) => {
-    if (props.item.type === "directory") {
-        if (typeof value === "boolean") {
-            expanded.value = value;
-        } else {
-            expanded.value = !expanded.value;
-        }
+const onClickDirectoryItem = () => {
+    if (props.item.href && !props.item.items) {
+        jumpTo(props.item.href);
+    } else {
+        expanded.value = !expanded.value;
     }
-};
+}
 
 const activated = computed(
     () => {
@@ -110,8 +104,7 @@ const markdownParser = new Parser({
 });
 
 function resolveMarkdownName(str: string) {
-    markdownParser.parse(str);
-    const html = markdownParser.content;
+    const html = markdownParser.parse(str).content;
     const tempDiv = document.createElement("div");
     tempDiv.innerHTML = html;
     // <div><p>{ get this }</p></div>

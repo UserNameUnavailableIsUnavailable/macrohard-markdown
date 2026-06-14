@@ -29,15 +29,13 @@ import { computed } from 'vue';
   const additional = computed(() => {
     if (!props.metadata.additional) return [];
     return props.metadata.additional.map(item => {
-      DefaultRevealJSParser.parse(item);
-      return DefaultRevealJSParser.content;
+      return DefaultRevealJSParser.parse(item).content;
     });
   });
 
   const title_html = computed(() => {
     if (!props.metadata.title) return "Untitled Presentation";
-    DefaultRevealJSParser.parse(props.metadata.title);
-    let html = DefaultRevealJSParser.content;
+    let html = DefaultRevealJSParser.parse(props.metadata.title).content;
     const match = html.match(/<p>(.*?)<\/p>/);
     if (match) {
       html = match[1] ?? "Untitled Presentation";
@@ -48,24 +46,20 @@ import { computed } from 'vue';
   const author_html = computed(() => {
     if (!props.metadata.author) return null;
     if (typeof props.metadata.author === 'string') {
-      DefaultRevealJSParser.parse(props.metadata.author);
-      return [DefaultRevealJSParser.content];
+      return [DefaultRevealJSParser.parse(props.metadata.author).content];
     }
     return props.metadata.author.map(author => {
-      DefaultRevealJSParser.parse(author);
-      return DefaultRevealJSParser.content;
+      return DefaultRevealJSParser.parse(author).content;
     });
   });
 
   const institute_html = computed(() => {
     if (!props.metadata.institute) return null;
     if (typeof props.metadata.institute === 'string') {
-      DefaultRevealJSParser.parse(props.metadata.institute);
-      return [DefaultRevealJSParser.content];
+      return [DefaultRevealJSParser.parse(props.metadata.institute).content];
     }
     return props.metadata.institute.map(institute => {
-      DefaultRevealJSParser.parse(institute);
-      return DefaultRevealJSParser.content;
+      return DefaultRevealJSParser.parse(institute).content;
     });
   });
 

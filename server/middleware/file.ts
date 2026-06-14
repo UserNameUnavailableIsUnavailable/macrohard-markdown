@@ -217,22 +217,25 @@ async function generateMetadata(localAbsolutePath: string): Promise<Metadata> {
             }
         }
     }
-    
     if (mt.tree?.items) {
-        for (const item of mt.tree.items) {
-            if (item.href.match(/^[a-zA-Z]+:\/\//)) {
-                item.type = "link"; // external link
-            } else if (item.items) {
-                item.type = "directory"; // directory if it has sub-items, even if the actual file exists, because we want to prioritize showing the sub-items in the tree
-            } else if (await isDirectory(Path.join(DOCUMENT_ROOT, item.href))) {
-                item.type = "directory"; // directory
-            } else {
-                item.type = "file"; // file
-            }
+        await setTreeItemsType(mt.tree.items);
+    }
+    return mt;
+}
+
+async function setTreeItemsType(items: NonNullable<NonNullable<Metadata["tree"]>["items"]>) {
+    for (const item of items) {
+        if (item.href.match(/^[a-zA-Z]+:\/\//)) {
+            item.type = "link"; // external link
+        } else if (item.items) {
+            item.type = "directory"; // directory if it has sub-items, even if the actual file exists, because we want to prioritize showing the sub-items in the tree
+            await setTreeItemsType(item.items); // recursively set type for sub-items
+        } else if (await isDirectory(Path.join(DOCUMENT_ROOT, item.href))) {
+            item.type = "directory"; // directory
+        } else {
+            item.type = "file"; // file
         }
     }
-
-    return mt;
 }
 
 async function isFile(pathStr: string): Promise<boolean> {

@@ -37,6 +37,7 @@ export default class CodeHighlighter {
     private cdnBase_: string;
     private promises_: Promise<void>[] = [];
     private themeElement_: HTMLLinkElement;
+    private theme_: string;
     constructor(options: { cdnBase: string; theme?: string }) {
         this.cdnBase_ = options.cdnBase.endsWith("/") ? options.cdnBase : options.cdnBase + "/";
         this.cdnBase_ = `${this.cdnBase_}prismjs/`;
@@ -44,6 +45,7 @@ export default class CodeHighlighter {
         if (!(theme in Themes)) {
             throw new Error(`Unknown theme: ${theme}`);
         }
+        this.theme_ = theme;
         const corePromise = new Promise<void>((resolve, reject) => {
             const scriptEl = document.createElement("script");
             scriptEl.src = `${this.cdnBase_}${coreScript}`;
@@ -123,12 +125,32 @@ export default class CodeHighlighter {
         }
     }
     /**
-     * 保持与 R Markdown 兼容性。
+     * 在指定根元素下完成代码块的预处理（文件名标签、行号兼容）并高亮。
+     * 供 Vue 代码块组件复用，使高亮逻辑集中在此处。
+     * @param root 根元素，仅处理其内部的 `pre > code`。
      */
-    keepCompatibilityWithRmd() {
+    async prepareAndHighlight(root: HTMLElement) {
+        await Promise.all(this.promises_);
+        this.keepCompatibilityWithRmd(root);
+        root.querySelectorAll<HTMLElement>("pre > code[data-filename]").forEach(code => {
+            const pre = code.parentElement as HTMLPreElement;
+            if (pre.querySelector(".code-filename")) return; // already added
+            const filename = code.getAttribute("data-filename")!;
+            const label = document.createElement("div");
+            label.className = "code-filename";
+            label.textContent = filename;
+            pre.insertBefore(label, pre.firstChild);
+        });
+        await window.Prism.highlightAllUnder(root);
+    }
+    /**
+     * 保持与 R Markdown 兼容性。
+     * @param root 处理范围的根元素，缺省为 `document`。
+     */
+    keepCompatibilityWithRmd(root: ParentNode = document) {
         // R Markdown 中使用 code-line-numbers="true" 来显示代码行号
         // 使用 code-line-numbers="1-2,3,4,5" 来高亮指定行
-        document.querySelectorAll("pre > code").forEach(e => {
+        root.querySelectorAll("pre > code").forEach(e => {
             const code_line_numbers = e.getAttribute("code-line-numbers")?.trim() ?? "";
             if (code_line_numbers === "true") {
                 (e.parentNode as HTMLPreElement).classList.add("line-numbers");
@@ -147,14 +169,32 @@ export default class CodeHighlighter {
         if (!(theme in Themes)) {
             throw new Error(`Unknown theme: ${theme}`);
         }
+        if (theme === this.theme_) {
+            return;
+        }
         this.themeElement_.remove(); // remove the style from DOM
         const linkEl = document.createElement("link");
         linkEl.rel = "stylesheet";
         linkEl.href = `${this.cdnBase_}${Themes[theme]}`;
         document.head.appendChild(linkEl);
         this.themeElement_ = linkEl;
+        this.theme_ = theme;
         linkEl.onload = () => {
             document.documentElement.offsetHeight; // force reflow to ensure the new theme takes effect immediately
         }
     }
+}
+
+const sharedHighlighters = new Map<string, CodeHighlighter>();
+
+export function getSharedCodeHighlighter(options: { cdnBase: string; theme?: string }) {
+    const theme = options.theme || "prism-default";
+    const cdnBase = options.cdnBase.endsWith("/") ? options.cdnBase : `${options.cdnBase}/`;
+    const key = cdnBase;
+    let highlighter = sharedHighlighters.get(key);
+    if (!highlighter) {
+        highlighter = new CodeHighlighter({ cdnBase, theme });
+        sharedHighlighters.set(key, highlighter);
+    }
+    return highlighter;
 }

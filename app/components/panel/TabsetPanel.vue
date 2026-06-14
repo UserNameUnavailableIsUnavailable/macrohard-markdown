@@ -1,68 +1,53 @@
 <template>
-    <UTabs :items="items" class="tabset-panel w-full" :unmount-on-hide="false" variant="link">
-        <template #content="{ item, index }">
-            <div v-html="item.content" />
+    <UTabs v-bind="htmlAttrs" :items="items" :default-value="defaultValue" :class="tabsetClass" :unmount-on-hide="false" variant="link">
+        <template #content="{ item }">
+            <slot name="content" :item="item as TabsetTabsItem" />
         </template>
     </UTabs>
 </template>
 
 <script setup lang="ts">
-import { faPlaneLock } from '@fortawesome/free-solid-svg-icons';
-import TableOfContentsItem from '../toc/TableOfContentsItem.vue';
 import type { TabsItem } from '@nuxt/ui';
+import type { MarkdownRenderNode, MarkdownTabsetItem } from '@/assets/scripts/markdown/Parser';
 
 const props = defineProps<{
-    panelEl: HTMLElement;
+    attrs?: Record<string, string>;
+    items: MarkdownTabsetItem[];
 }>();
 
-type TabPanel = {
-    tab: string;
-    panel: string;
+type TabsetTabsItem = TabsItem & {
+    children: MarkdownRenderNode[];
 };
 
-const items = computed(() => {
-    const list = new Array<TabPanel>();
-    // <div class="panel-tabset">
-    // <element role="tab"></element>
-    // panel elements
-    // <element role="tab"></element>
-    // panel elements
-    // </div>
-    const elements = Array.from(props.panelEl.children) as HTMLElement[];
-    elements.forEach((el, index) => {
-        if (index === 0) {
-            if (el.getAttribute('role') === 'tab') {
-                list.push({
-                    tab: el.innerHTML || '',
-                    panel: '',
-                });
-            } else {
-                list.push({
-                    tab: `Tab ${list.length + 1}`,
-                    panel: el.outerHTML,
-                });
-                console.warn('Expected a tab element with role="tab", but found:', el);
-            }
-        } else {
-            if (el.getAttribute("role") == "tab") {
-                list.push({
-                    tab: el.innerHTML || '',
-                    panel: '',
-                });
-            } else {
-                if (list.length > 0) {
-                    list[list.length - 1].panel += el.outerHTML;
-                }
-            }
+const htmlAttrs = computed(() => {
+    const attrs: Record<string, string> = {};
+    for (const [name, value] of Object.entries(props.attrs ?? {})) {
+        if (name !== 'class') {
+            attrs[name] = value;
         }
-    });
-    const ret = new Array<TabsItem>();
-    list.forEach((item, index) => {
-        ret.push({
-            label: item.tab,
-            content: item.panel,
-        });
-    });
-    return ret;
+    }
+    return attrs;
 });
+
+const tabsetClass = computed(() => {
+    const className = props.attrs?.class ?? '';
+    return ['tabset-panel', 'w-full', className].filter(Boolean).join(' ');
+});
+
+const items = computed(() => {
+    return props.items.map((item, index): TabsetTabsItem => ({
+        label: stripHtml(item.labelHtml) || `Tab ${index + 1}`,
+        value: String(index),
+        children: item.children
+    }));
+});
+
+const defaultValue = computed(() => {
+    const activeIndex = props.items.findIndex(item => item.active);
+    return String(activeIndex >= 0 ? activeIndex : 0);
+});
+
+function stripHtml(html: string) {
+    return html.replace(/<[^>]*>/g, '').trim();
+}
 </script>

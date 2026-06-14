@@ -26,7 +26,7 @@ function toDir(items: Item[], level: number): Directory {
       type: item.type ?? "file",
       href: item.href,
       nameType: "markdown",
-      expanded: level < 3 || (item.expanded ?? false),
+      expanded: item.expanded || level < 3,
     };
     if (item.items && item.items.length > 0) {
       dirItem.items = toDir(item.items, level + 1); // 递归处理子项
@@ -38,6 +38,7 @@ function toDir(items: Item[], level: number): Directory {
 
 watch(() => props.metadata, (newMetadata) => {
   if (newMetadata.tree?.items) {
+    console.log('Converting metadata tree to directory structure:', newMetadata.tree.items);
     directory.value = toDir(newMetadata.tree.items, 1);
   } else {
     directory.value = [];

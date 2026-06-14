@@ -52,13 +52,39 @@ export default class MathJaxRenderer {
       document.head.appendChild(script);
     });
   }
+  public async typesetElement(el: Element) {
+    await this.promise_;
+    await window.MathJax.typesetPromise([el]).catch((err: any) => {
+      console.error("MathJax typeset error:", err);
+    });
+  }
   public async typeset() {
     await this.promise_;
     const elements = document.querySelectorAll(".math.inline, .math.block");
     for (const el of elements) {
-      await window.MathJax.typesetPromise([el]).catch((err: any) => {
-        console.error("MathJax typeset error:", err);
-      });
+      await this.typesetElement(el);
     }
   }
+}
+
+const sharedRenderers = new Map<string, MathJaxRenderer>();
+
+export function getSharedMathJaxRenderer(options: Options) {
+  const cdnBase = options.cdnBase.endsWith("/") ? options.cdnBase.slice(0, -1) : options.cdnBase;
+  const key = JSON.stringify({
+    cdnBase,
+    inlineIndicator: options.inlineIndicator,
+    blockIndicator: options.blockIndicator,
+    processEscapes: options.processEscapes,
+    scale: options.scale ?? 1
+  });
+  let renderer = sharedRenderers.get(key);
+  if (!renderer) {
+    renderer = new MathJaxRenderer({
+      ...options,
+      cdnBase
+    });
+    sharedRenderers.set(key, renderer);
+  }
+  return renderer;
 }

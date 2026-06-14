@@ -9,6 +9,7 @@ const PATTERN = /^\{.+?\}$/
 /// 大括号内允许定义各种 HTML 属性，如： `{ #Foo .Bar width="114" }`，
 /// 指定此容器 `id` 为 `Foo`，`class` 为 `Bar`，`width` 为 `114`。
 /// 输出为 `<div id="Foo" class="Bar" width="114"></div>`
+/// `teleport="target"` 会将容器内容移动到 `id="target"` 的元素中；旧的 `teleport-to` 不再生效。
 ///
 /// 容器允许多层嵌套，嵌套时，外层的 `:` 数量需要大于内层（至少 3 个），例如：
 /// :::: { .columns }
@@ -37,6 +38,9 @@ export function validate(params: string) {
   const illegalChars = ['"', "'", '{', '}']
   while (end < content.length) {
     const char = content[end];
+    if (!char) {
+      break;
+    }
     if (!isQuoted) {
       if (char === '"' || char === "'") {
         isQuoted = true;
@@ -52,7 +56,7 @@ export function validate(params: string) {
         } else {
           return false;
         }
-      } else if (char in illegalChars) { // illegal quote
+      } else if (illegalChars.includes(char)) { // illegal quote
         return false;
       }
     } else {
@@ -75,12 +79,17 @@ export function validate(params: string) {
 
 export const render = (tokens: Token[], index: number) => {
   const token = tokens[index]
+  if (!token) {
+    return "";
+  }
   const m = token.attrs || []
   const attrList: string[] = []
+  const customTag = token.attrGet("is") || token.attrGet("data-is");
+  if (customTag) {
+    token.tag = customTag;
+  }
   m.forEach(e => {
-    if (e[0] === "data-is") {
-      token.tag = e[1];
-    } else {
+    if (e[0] !== "is" && e[0] !== "data-is") {
       attrList.push(`${e[0]}="${e[1]}"`);
     }
   });
@@ -89,6 +98,9 @@ export const render = (tokens: Token[], index: number) => {
     let nesting = 1;
     for (let i = index + 1; i < tokens.length; i++) {
       const test = tokens[i]; // the token to be tested
+      if (!test) {
+        continue;
+      }
       nesting += test.nesting;
       if (nesting === 0) { // if nesting is reset to 0, then we have found the matching token
         test.tag = token.tag;
@@ -99,7 +111,7 @@ export const render = (tokens: Token[], index: number) => {
   }
   const open = `<${token.tag} ${attrList.join(' ')}>\n`;
   const close = `</${token.tag}>\n`;
-  if (tokens[index].nesting === 1) {
+  if (token.nesting === 1) {
     return open;
   } else {
     return close;

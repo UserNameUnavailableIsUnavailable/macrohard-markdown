@@ -8,14 +8,10 @@ import BlogLayout from '@/components/blog/BlogLayout.vue';
 import { provide, watch, computed } from 'vue';
 import ShowLayout from '@/components/show/ShowLayout.vue';
 import type { Metadata } from '@/assets/scripts/markdown/types';
-import resolveTeleport from '@/assets/scripts/markdown/Teleport';
 import MakeTable from '@/assets/scripts/MakeTable';
-import { createApp } from 'vue';
-import TabsetPanel from '@/components/panel/TabsetPanel.vue';
 import { useDark } from '@vueuse/core';
-import CodeHighlighter from '@/assets/scripts/PrismCodeHighlighter';
+import { getSharedCodeHighlighter } from '@/assets/scripts/PrismCodeHighlighter';
 import ImageViewer from '@/assets/scripts/ImageViewer';
-import MathJaxRenderer from '@/assets/scripts/MathJax';
 import MermaidRenderer from '~/assets/scripts/Mermaid';
 
 const props = defineProps<{
@@ -37,6 +33,7 @@ const cdnBase = computed(() => {
   }
   return props.metadata?.cdn.endsWith("/") ? props.metadata.cdn : props.metadata?.cdn + "/" ;
 });
+provide("cdnBase", cdnBase);
 
 const ready = ref(false);
 
@@ -102,30 +99,13 @@ function propertyHandler() {
   });
   // make table
   MakeTable(document.body);
-  resolveTeleport();
-    document.body.querySelectorAll(".panel-tabset").forEach(panelEl => {
-      const app = createApp(TabsetPanel, { panelEl });
-      const container = document.createElement("div");
-      panelEl.replaceWith(container);
-      app.mount(container);
-    });
 };
 
 onMounted(() => {
   const imageViewer = new ImageViewer({
     cdnBase: `${cdnBase.value}`
   });
-  // reveal.js applies CSS transform:scale() to slides, which MathJax doesn't
-  // account for when computing its inline font-size%. Use a higher scale for
-  // revealjs so the math remains readable after reveal's transform shrinks it.
-  const mathJaxRenderer = new MathJaxRenderer({
-    cdnBase: `${cdnBase.value}`,
-    inlineIndicator: [["$", "$"], ["\\(", "\\)"]],
-    blockIndicator: [["$$", "$$"], ["\\[", "\\]"]],
-    processEscapes: true,
-    scale: 1.5
-  });
-  const codeHighlighter = new CodeHighlighter({
+  const codeHighlighter = getSharedCodeHighlighter({
     cdnBase: `${cdnBase.value}`,
     theme: isDark.value ? 'prism-twilight' : 'prism-default'
   });
@@ -141,7 +121,6 @@ onMounted(() => {
     if (newReady) {
       propertyHandler();
       await mermaidRenderer.renderAll();
-      await mathJaxRenderer.typeset();
       codeHighlighter.keepCompatibilityWithRmd();
       await codeHighlighter.highlightAll();
       await imageViewer.install(document.body);
