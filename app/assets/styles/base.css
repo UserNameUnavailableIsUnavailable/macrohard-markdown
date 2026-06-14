@@ -67,9 +67,9 @@ p {
   height: inherit;
 }
 
-li {
-  margin-top: 1rem;
-  margin-bottom: 1rem;
+ol p,
+ul p {
+    margin: inherit;
 }
 
 figure {
