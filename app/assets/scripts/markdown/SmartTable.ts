@@ -54,20 +54,26 @@ function escapedSplit(str: string) {
     } else if (DELIM_UNITS.includes(str.charAt(cell_item_end))) {
       const delim = determine_delimiter(str.slice(cell_item_end), str.charCodeAt(cell_item_end))
       cell_item_end += delim.length;
-      cell_item_end = str.indexOf(delim, cell_item_end) // 找到与之匹配的定界符
-      cell_item_end += delim.length; // skip
+      const closeIndex = str.indexOf(delim, cell_item_end) // 找到与之匹配的定界符
+      if (closeIndex === -1) {
+        // 未闭合定界符：将余下内容视为当前单元格，避免扫描位置回退导致死循环
+        cell_item_end = str.length;
+        break;
+      }
+      cell_item_end = closeIndex + delim.length; // skip
     } else if (DELIM_PAIRS.some((pair, index) => {
       if (str.startsWith(pair[0], cell_item_end)) { delim_pair_index = index; return true; }
       else { return false; }
     })) {
       const pair = DELIM_PAIRS[delim_pair_index]
       cell_item_end += pair[0].length;
-      cell_item_end = str.indexOf(pair[1], cell_item_end) // 找到与之匹配的定界符
-      if (cell_item_end === -1) {
+      const closeIndex = str.indexOf(pair[1], cell_item_end) // 找到与之匹配的定界符
+      if (closeIndex === -1) {
         // 如果没有找到匹配的定界符，直接跳出循环
+        cell_item_end = str.length;
         break;
       }
-      cell_item_end += pair[1].length;
+      cell_item_end = closeIndex + pair[1].length;
     } else if (str.charAt(cell_item_end) === '\\') { // 转义下一个字符
       cell_item_end += 2;
     } else {
