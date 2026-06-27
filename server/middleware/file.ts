@@ -231,7 +231,17 @@ async function setTreeItemsType(items: NonNullable<NonNullable<Metadata["tree"]>
             item.type = "directory"; // directory if it has sub-items, even if the actual file exists, because we want to prioritize showing the sub-items in the tree
             await setTreeItemsType(item.items); // recursively set type for sub-items
         } else if (await isDirectory(Path.join(DOCUMENT_ROOT, item.href))) {
-            item.type = "directory"; // directory
+            try {
+                const metadataPath = Path.join(DOCUMENT_ROOT, item.href, "metadata.yml");
+                const metadataStat = await fs.stat(metadataPath);
+                if (metadataStat.isFile()) {
+                    item.type = "directory"; // directory if metadata.yml exists
+                } else {
+                    item.type = "file"; // file if metadata.yml does not exist
+                }    
+            } catch {
+                item.type = "file"; // file if metadata.yml does not exist or error occurs
+            }
         } else {
             item.type = "file"; // file
         }
