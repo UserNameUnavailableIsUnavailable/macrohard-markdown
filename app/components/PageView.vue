@@ -121,8 +121,6 @@ onMounted(() => {
     if (newReady) {
       propertyHandler();
       await mermaidRenderer.renderAll();
-      codeHighlighter.keepCompatibilityWithRmd();
-      await codeHighlighter.highlightAll();
       await imageViewer.install(document.body);
     }
   }, { flush: 'post' });

@@ -5,6 +5,8 @@ import type { RubyTokenMeta } from "../Phonetic";
 import { fenceLang, findClosingToken, getImageOnlyParagraphToken, isCustomContainerToken, isVueCodeBlock, rangeHasVueRenderNode, tokenAttrs } from "./utils";
 
 type RenderOptions = {
+  titleNumbering?: boolean,
+  headingNumbers?: number[]
 };
 
 function renderDefault(md: MarkdownIt, tokens: Token[], env: unknown) {
@@ -18,14 +20,13 @@ function renderInlineDefault(md: MarkdownIt, tokens: Token[], env: unknown, opti
 function renderImageNode(md: MarkdownIt, token: Token, env: unknown, display: "block" | "inline", options: RenderOptions = {}): MarkdownRenderNode {
   const attrs = tokenAttrs(token);
   const caption = token.children?.length ? renderInlineNodes(md, token.children, env, options) : [];
-  const alt = token.children?.length ? md.renderer.renderInlineAsText(token.children, md.options, env) : token.content;
+  const alt = token.content;
   attrs.alt = alt;
   return {
     type: "image",
     display,
     attrs,
-    caption,
-    alt
+    caption
   };
 }
 
@@ -311,7 +312,6 @@ export function renderNodes(
 
     if (isVueCodeBlock(md, token)) {
       const attrs = tokenAttrs(token);
-      delete attrs.class;
       nodes.push({
         type: "code_block",
         code: token.content,
@@ -348,6 +348,33 @@ export function renderNodes(
         attrs: tokenAttrs(token),
         children: renderNodes(md, tokens, env, index + 1, closeIndex, options),
         unwrap: false
+      });
+      index = closeIndex + 1;
+      continue;
+    }
+
+    if (token.type === "heading_open") {
+      const closeIndex = findClosingToken(tokens, index);
+      const level = headingLevel(token);
+      let number: string | undefined;
+
+      if (options.titleNumbering && level >= 2 && level <= 6) {
+        const headingNumbers = options.headingNumbers ?? [0, 0, 0, 0, 0];
+        options.headingNumbers = headingNumbers;
+        const numberLevel = level - 2;
+        headingNumbers[numberLevel] = (headingNumbers[numberLevel] ?? 0) + 1;
+        for (let i = numberLevel + 1; i < headingNumbers.length; i++) {
+          headingNumbers[i] = 0;
+        }
+        number = headingNumbers.slice(0, numberLevel + 1).filter(n => n > 0).join(".");
+      }
+
+      nodes.push({
+        type: "heading",
+        tag: token.tag,
+        attrs: tokenAttrs(token),
+        number,
+        children: renderNodes(md, tokens, env, index + 1, closeIndex, options)
       });
       index = closeIndex + 1;
       continue;

@@ -29,8 +29,10 @@ function collectReferences(nodes: MarkdownRenderNode[]): ReferenceRenderNode[] {
 
 export class Parser {
   private parser_: MarkdownIt;
+  private options_: ParserOptions;
 
   public constructor(options: ParserOptions) {
+    this.options_ = options;
     this.parser_ = createMarkdownIt(options);
   }
 
@@ -39,7 +41,9 @@ export class Parser {
       toc: []
     };
     const tokens = this.parser_.parse(blob, env);
-    const contentNodes = renderNodes(this.parser_, tokens, env);
+    const contentNodes = renderNodes(this.parser_, tokens, env, 0, tokens.length, {
+      titleNumbering: Boolean(this.options_["title-numbering"])
+    });
     const content = this.parser_.renderer.render(tokens, this.parser_.options, {
       toc: [],
       bib: env.bib,

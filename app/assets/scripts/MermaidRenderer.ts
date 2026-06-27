@@ -1,5 +1,3 @@
-import { v4 as uuidv4 } from 'uuid';
-
 type Config = {
   js: string;
   init: object;
@@ -27,26 +25,22 @@ export class MermaidRenderer {
       console.error(`Failed to load Mermaid: ${err}`);
     });
   }
-  render(image: HTMLImageElement, code: string): Promise<HTMLImageElement> {
-    const ret = new Promise<HTMLImageElement>((resolve, reject) => {
-      this.promise
-      .then(() => {
-        const id = `mermaid-${uuidv4()}`;
-        this.mermaid?.render(id, code)
-        .then(({ svg }) => {
-          const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-          const url = URL.createObjectURL(svgBlob);
-          image.src = url;
-          resolve(image);
-        })
-        .catch(err => {
-          reject(`Failed to render Mermaid diagram: ${err}`);
-        });
-      })
-      .catch(err => {
-        reject(`Mermaid is not initialized: ${err}`);
-      });
-    });
-    return ret;
+
+  async renderSvg(code: string): Promise<string> {
+    await this.promise;
+    if (!this.mermaid) {
+      throw new Error("Mermaid is not initialized.");
+    }
+    const id = `mermaid-${MermaidRenderer.instanceCount++}`;
+    const { svg } = await this.mermaid.render(id, code);
+    return svg;
+  }
+
+  async render(image: HTMLImageElement, code: string): Promise<HTMLImageElement> {
+    const svg = await this.renderSvg(code);
+    const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    image.src = url;
+    return image;
   }
 }

@@ -107,17 +107,6 @@ export default class CodeHighlighter {
      */
     async highlightAll(e?: Element) {
         await Promise.all(this.promises_);
-        // Add filename labels to code blocks with data-filename
-        const root = e ?? document.body;
-        root.querySelectorAll<HTMLElement>("pre > code[data-filename]").forEach(code => {
-            const pre = code.parentElement as HTMLPreElement;
-            if (pre.querySelector(".code-filename")) return; // already added
-            const filename = code.getAttribute("data-filename")!;
-            const label = document.createElement("div");
-            label.className = "code-filename";
-            label.textContent = filename;
-            pre.insertBefore(label, pre.firstChild);
-        });
         if (e) {
             await window.Prism.highlightAllUnder(e);
         } else {
@@ -125,22 +114,13 @@ export default class CodeHighlighter {
         }
     }
     /**
-     * 在指定根元素下完成代码块的预处理（文件名标签、行号兼容）并高亮。
+        * 在指定根元素下完成代码块的预处理（行号兼容）并高亮。
      * 供 Vue 代码块组件复用，使高亮逻辑集中在此处。
      * @param root 根元素，仅处理其内部的 `pre > code`。
      */
     async prepareAndHighlight(root: HTMLElement) {
         await Promise.all(this.promises_);
         this.keepCompatibilityWithRmd(root);
-        root.querySelectorAll<HTMLElement>("pre > code[data-filename]").forEach(code => {
-            const pre = code.parentElement as HTMLPreElement;
-            if (pre.querySelector(".code-filename")) return; // already added
-            const filename = code.getAttribute("data-filename")!;
-            const label = document.createElement("div");
-            label.className = "code-filename";
-            label.textContent = filename;
-            pre.insertBefore(label, pre.firstChild);
-        });
         await window.Prism.highlightAllUnder(root);
     }
     /**

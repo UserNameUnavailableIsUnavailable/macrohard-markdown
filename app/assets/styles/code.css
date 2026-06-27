@@ -16,11 +16,3 @@ pre[class*=language-]>code[class*=language-] {
     "calt" 0; /* disable font ligatures for better code readability */
 }
 
-.code-filename {
-  font-family: "FiraCode-Medium", sans-serif;
-  padding: 0.25em;
-  margin-bottom: 0.25em;
-  border: 2px solid;
-  opacity: 0.8;
-  width: fit-content;
-}

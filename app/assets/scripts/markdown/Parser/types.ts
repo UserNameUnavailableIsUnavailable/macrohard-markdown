@@ -2,7 +2,8 @@ export type ParserOptions = {
   format: "html" | "revealjs",
   bibliography?: string | null,
   csl?: string | null,
-  locale?: string | null
+  locale?: string | null,
+  ["title-numbering"]?: boolean | null
 };
 
 export type ParseEnv = {
@@ -46,10 +47,11 @@ export type MarkdownRubyItem = {
 export type MarkdownRenderNode =
   | { type: "html", html: string }
   | { type: "ruby", items: MarkdownRubyItem[], attrs: Record<string, string> }
-  | { type: "image", display: "block" | "inline", attrs: Record<string, string>, caption: MarkdownRenderNode[], alt: string }
+  | { type: "image", display: "block" | "inline", attrs: Record<string, string>, caption: MarkdownRenderNode[] }
   | { type: "inline_code", code: string, attrs: Record<string, string> }
   | { type: "inline_math", formula: string, attrs: Record<string, string> }
   | { type: "block_math", formula: string, attrs: Record<string, string> }
+  | { type: "heading", tag: string, attrs: Record<string, string>, number?: string, children: MarkdownRenderNode[] }
   | { type: "paragraph", attrs: Record<string, string>, children: MarkdownRenderNode[], unwrap: boolean }
   | { type: "container", attrs: Record<string, string>, children: MarkdownRenderNode[] }
   | { type: "tabset", attrs: Record<string, string>, items: MarkdownTabsetItem[] }

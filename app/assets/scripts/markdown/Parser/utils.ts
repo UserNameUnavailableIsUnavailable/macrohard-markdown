@@ -19,11 +19,15 @@ export function isVueCodeBlock(md: MarkdownIt, token: Token): boolean {
   if (token.type !== "fence") {
     return false;
   }
+  const hasMermaidAttr = token.attrs?.some(([name]) => name.toLowerCase() === "mermaid") ?? false;
+  if (hasMermaidAttr) {
+    return true;
+  }
   const lang = fenceLang(md, token).toLowerCase();
   if (lang === "mermaid") {
     return false;
   }
-  return !(token.attrs?.some(([name]) => name.toLowerCase() === "mermaid") ?? false);
+  return true;
 }
 
 export function isVueInlineToken(token: Token): boolean {

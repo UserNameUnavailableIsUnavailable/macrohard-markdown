@@ -11,7 +11,6 @@
       :display="node.display"
       :attrs="node.attrs"
       :caption="node.caption"
-      :alt="node.alt"
     />
     <CodeInline
       v-else-if="node.type === 'inline_code'"
@@ -33,6 +32,14 @@
       :formula="node.formula"
       :attrs="node.attrs"
     />
+    <Heading
+      v-else-if="node.type === 'heading'"
+      :tag="node.tag"
+      :attrs="node.attrs"
+      :number="node.number"
+    >
+      <MarkdownContent :nodes="node.children" />
+    </Heading>
     <Paragraph
       v-else-if="node.type === 'paragraph'"
       :attrs="node.attrs"
@@ -127,6 +134,7 @@ import FootnoteInline from './FootnoteInline.vue';
 import FootnoteItem from './FootnoteItem.vue';
 import FootnoteList from './FootnoteList.vue';
 import FootnoteRef from './FootnoteRef.vue';
+import Heading from './Heading.vue';
 import MarkdownImage from './Image.vue';
 import MathBlock from './MathBlock.vue';
 import MathInline from './MathInline.vue';

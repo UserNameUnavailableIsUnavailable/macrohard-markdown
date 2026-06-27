@@ -17,8 +17,14 @@ import MarkdownSup from "markdown-it-sup";
 // @ts-expect-error external
 import MarkdownUnderline from "markdown-it-underline";
 // @ts-expect-error external
+import MarkdownSpan from "@/assets/scripts/markdown/DoubleColonSpan";
+// @ts-expect-error external
+import MarkdownIns from "markdown-it-ins";
+// @ts-expect-error external
 import MarkdownBracketedSpans from "markdown-it-bracketed-spans";
 import MarkdownBibliography from "@/assets/scripts/markdown/Citations";
+// @ts-expect-error external
+import { full as MarkdownEmoji } from "markdown-it-emoji";
 import SmartTable from "../SmartTable";
 import Phonetic from "@/assets/scripts/markdown/Phonetic";
 import type { ParserOptions } from "./types";
@@ -104,14 +110,18 @@ function createMathHandler() {
 
 function installCommonPlugins(md: MarkdownIt) {
   return md
-    .use((MarkdownAttrs)) // 自定义属性，如 { #Foo .Bar width="200" }
+    .use((MarkdownSpan)) // ::span:: -> <span>span</span>
     .use((MarkdownBracketedSpans)) // [Foo]{ #Foo } -> Foo
+    .use((MarkdownEmoji)) // 表情符号，如 :smile:
     .use((Phonetic)) // 语音注释（ruby）
+    .use((MarkdownIns)) // 插入线
     .use((MarkdownSub)) // 下标
     .use((MarkdownSup)) // 上标
     .use((MarkdownUnderline)) // 下划线
     .use((MarkdownInlineCodeHandler)) // 内联代码块
-    .use((MarkdownBlockQuoteHandler)); // 引用块
+    .use((MarkdownBlockQuoteHandler)) // 引用块
+    .use((MarkdownAttrs)) // 自定义属性，如 { #Foo .Bar width="200" }
+    ;
 }
 
 function installHtmlPlugins(md: MarkdownIt, mathRenderer: MathHandler) {

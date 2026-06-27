@@ -218,7 +218,6 @@ if (import.meta.server) {
             resolveRelocationContainers();
             await nextTick();
             installPreviewer();
-            numberTitle();
             headings.value = Array.from(mainEl.value?.querySelectorAll("h1, h2, h3, h4, h5, h6") ?? []) as HTMLHeadingElement[];
             console.log("Headings:", headings.value);
             emit("update:ready", true);
@@ -286,24 +285,6 @@ function installPreviewer() {
             instance.setContent(content);
         }
     });
-}
-
-function numberTitle() {
-    const numbers = [0, 0, 0, 0, 0]; // h1 used for the article title only, h2 ~ h6 for section titles
-    if (props.metadata["title-numbering"]) {
-        const headings = document.querySelectorAll("h2, h3, h4, h5, h6");
-        headings.forEach((heading) => {
-            const level = parseInt(heading.tagName.slice(1), 10) - 2; // h2 -> 0, h3 -> 1, ...
-            // h_x++, h_{x+1} = 0, h_{x+2} = 0, ...
-            numbers[level] = (numbers[level] ?? 0) + 1;
-            for (let i = level + 1; i < numbers.length; i++) {
-                numbers[i] = 0; // Reset lower levels
-            }
-            // join numbers with dots, ignoring zeros
-            const number = numbers.slice(0, level + 1).filter(n => n > 0).join('.');
-            heading.innerHTML = `<span class="heading-number">${number}&emsp;</span>${heading.innerHTML}`;
-        });
-    }
 }
 
 function onResize() {

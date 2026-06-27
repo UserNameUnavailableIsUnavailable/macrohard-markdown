@@ -1,7 +1,7 @@
 <template>
   <figure v-if="isFigure" v-bind="figureAttrs">
     <img v-bind="imgAttrs" data-viewable />
-    <figcaption><MarkdownContent :nodes="caption" /></figcaption>
+    <figcaption ref="figcaptionEl"><MarkdownContent :nodes="caption" /></figcaption>
   </figure>
   <img v-else v-bind="imgAttrs" data-viewable />
 </template>
@@ -14,18 +14,22 @@ const props = withDefaults(defineProps<{
   display?: 'block' | 'inline';
   attrs?: Record<string, string>;
   caption?: MarkdownRenderNode[];
-  alt?: string;
 }>(), {
   display: 'inline',
   attrs: () => ({}),
   caption: () => [],
-  alt: ''
 });
 
-const imageAttributeNames = new Set(['id', 'alt', 'src']);
+const figcaptionEl = ref<HTMLElement>();
+
+const imageAttributeNames = new Set(['id', 'src', 'alt']);
 
 const hasCaption = computed(() => props.caption.length > 0);
 const isFigure = computed(() => props.display === 'block' && hasCaption.value);
+
+const alt = computed(() => {
+  return figcaptionEl.value?.textContent ?? props.attrs?.alt ?? '';
+});
 
 const imgAttrs = computed(() => {
   const attrs: Record<string, string> = {};
@@ -36,7 +40,7 @@ const imgAttrs = computed(() => {
     }
     attrs[name] = value;
   }
-  attrs.alt = props.alt || source.alt || '';
+  attrs.alt = alt.value;
   return attrs;
 });
 
@@ -51,5 +55,9 @@ const figureAttrs = computed(() => {
     }
   }
   return attrs;
+});
+
+onMounted(() => {
+    console.log(props.attrs);
 });
 </script>
