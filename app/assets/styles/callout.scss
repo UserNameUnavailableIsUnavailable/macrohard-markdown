@@ -16,16 +16,6 @@
     background-position: center;
 }
 
-blockquote {
-    border-color: #cccccc;
-    background-color: rgba(#cccccc, 0.2);
-}
-
-blockquote::before {
-    // FIXME: this does not work
-    background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
-}
-
 .callout-tip,
 .callout-note,
 .callout-important,
@@ -40,7 +30,7 @@ blockquote {
 .callout-important::before,
 .callout-warning::before,
 .callout-caution::before,
-div:has(> blockquote)::before {
+blockquote::before {
     @extend %callout-base-before;
 }
 
@@ -87,4 +77,13 @@ div:has(> blockquote)::before {
 
 .callout-caution::before {
     background: url(/assets/icons/callout-caution.svg) no-repeat center / contain;
+}
+
+blockquote {
+    border-color: #cccccc;
+    background-color: rgba(#cccccc, 0.2);
+}
+
+blockquote::before {
+    background: url(/assets/icons/callout-quote.svg) no-repeat center / contain;
 }
